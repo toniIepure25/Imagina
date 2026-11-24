@@ -25,7 +25,7 @@ decision. The model definitions are in `analysis/crt/full_model.py`; the NumPyro
 | Analysed N | 432 |
 | Trials per participant | 240 |
 | Occasions | 2 |
-| Primary contrast | prediction consistency, diagnostic vs non-diagnostic |
+| Primary contrast | prediction-condition effect, diagnostic vs non-diagnostic |
 | Co-primary | source accuracy; false-seen rate for imagined items |
 
 ## 4. Computational checks

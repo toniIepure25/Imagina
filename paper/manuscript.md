@@ -24,10 +24,10 @@ prediction improves discrimination while increasing false-seen attribution for i
 
 **Method.** Participants complete a preregistered source-monitoring task with a fixed sequence of
 diagnostic tests. Confirmatory hierarchical Bayesian models `M0`, `M2`, `M4`, `M6`, and `M7` encode
-signal-strength, prediction-consistency/dual-cost, vividness, and confidence/precision-proxy accounts.
-The target design is evaluated with simulation-based calibration and model recovery before any human
-data are collected. The primary outcome is a model-based prediction contrast; source accuracy and
-false-seen rate are co-primary.
+signal-strength, active-prospective/dual-counterfactual, vividness, and confidence/precision-proxy
+accounts. The target design is evaluated with simulation-based calibration and model recovery before
+any human data are collected. The primary outcome is a model-based prediction contrast; source accuracy
+and false-seen rate are co-primary.
 
 **Results.** Not available. No human participants have been run.
 
@@ -63,19 +63,20 @@ These accounts are not mutually exclusive, and standard tasks often confound the
 
 The design manipulates whether a prediction is diagnostic or non-diagnostic, whether the test sequence
 is chosen actively or yoked, and whether vividness and confidence are manipulated orthogonally. The
-confirmatory model set includes a strength-only model, prediction-consistency and dual-cost models, a
-vividness model, and a confidence/precision-proxy model. The analysis is adversarial: a common evidence
-metric, pre-specified priors, calibrated posteriors, and a decision rule that can return a null result.
+confirmatory model set includes a strength-only model, active-prospective and dual-counterfactual
+models, a vividness model, and a confidence/precision-proxy model. The analysis is adversarial: a common
+evidence metric, pre-specified priors, calibrated posteriors, and a decision rule that can return a null
+result.
 
 This is not a priority claim. A systematic review is required before the manuscript uses "first" or
 "novel" in a bibliographic sense.
 
 ### 1.3 Hypotheses
 
-- **H1 (active prediction).** Prediction-consistency terms (`M2`/`M4`) improve source discrimination
-  beyond signal strength and vividness.
-- **H2 (dual cost).** The dual counterfactual term (`M4` vs `M2`) increases false-seen attribution for
-  imagined items relative to single prediction.
+- **H1 (active prediction).** Prediction-condition terms (`M2`/`M4`) improve out-of-sample source
+  attribution beyond signal strength and vividness.
+- **H2 (dual cost).** The dual counterfactual term (`M4` vs `M2`) changes source attribution, with a
+  pre-specified directional prediction for false-seen attribution of imagined items.
 - **H3 (precision proxy).** A prediction-confidence term (`M7`) explains variance that the strength-only
   model does not.
 - **H0 (measurement).** The target design does not separate the confirmatory models; the study is
@@ -96,7 +97,7 @@ The prediction report is a precision-weighted transform,
 `P(P=1) = sigmoid(π_i logit(q_i(a)))`,
 
 where `π_i` is a participant-level precision parameter. The source report is a categorical choice with
-discriminability `d_i`, response bias `b_i`, vividness `γ_v`, confidence `γ_c`, and prediction-consistency
+discriminability `d_i`, response bias `b_i`, vividness `γ_v`, confidence `γ_c`, and prediction-condition
 terms `δ_b` and `δ_dual`.
 
 The confirmatory models differ in which source-report terms are free. All models include the
@@ -105,13 +106,15 @@ prediction-readout precision `α_π`; the table lists only the terms that distin
 | Model | Interpretation | Distinguishing source-report terms |
 |---|---|---|
 | `M0` | Signal strength only | `d`, `b` |
-| `M2` | Prediction consistency | `d`, `b`, `δ_b` |
-| `M4` | Prediction consistency plus dual cost | `d`, `b`, `δ_b`, `δ_dual` |
-| `M6` | Vividness | `d`, `b`, `γ_v` |
-| `M7` | Prediction confidence (precision proxy) | `d`, `b`, `γ_c` |
+| `M2` | Active prospective single prediction | `d`, `b`, `δ_b` |
+| `M4` | Dual counterfactual plus consistency bias | `d`, `b`, `δ_b`, `δ_dual` |
+| `M6` | Signal strength / vividness | `d`, `b`, `γ_v` |
+| `M7` | Higher-order precision / confidence proxy | `d`, `b`, `γ_c` |
 
-`M2` and `M4` are the active-prediction contrasts. `M6` is a vividness manipulation check, not an
-active-prediction model. `M7` is a confidence/precision proxy, not a full hierarchical precision model.
+`δ_b` is the prediction-condition term and `δ_dual` the dual-condition term; the sign and size are
+estimated, not assumed. `M2` and `M4` are the active-prediction contrasts. `M6` is the vividness
+manipulation check, not an active-prediction model. `M7` is a confidence/precision proxy, not a full
+hierarchical precision model.
 The full implementation is in `analysis/crt/full_model.py`; the NumPyro mirror is in
 `analysis/crt/numpyro_model.py`. The latent source is marginalized with the participant's belief; the
 true source is not required for fitting.
@@ -126,7 +129,7 @@ true source is not required for fitting.
 - 240 trials per participant, two occasions.
 - Fixed test sequence with yoked active and passive arms.
 - Vividness and confidence manipulated orthogonally in the calibration stage.
-- Primary contrast: prediction consistency on diagnostic versus non-diagnostic tests.
+- Primary contrast: prediction-condition effect on diagnostic versus non-diagnostic tests.
 - Co-primary: source accuracy and false-seen rate for imagined items.
 
 ### 3.2 Simulation gates
