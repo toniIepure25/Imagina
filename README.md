@@ -147,8 +147,8 @@ Participants encounter items through different routes — **seen**, **imagined**
 explained by:
 
 - a simple baseline (`M0`);
-- prediction consistency (`M2`);
-- prediction consistency plus a dual-cost term (`M4`);
+- active prospective single prediction (`M2`);
+- dual counterfactual plus consistency bias (`M4`);
 - vividness weighting (`M6`);
 - confidence-weighted integration (`M7`).
 
@@ -387,6 +387,10 @@ scripts/                    verification and UI-driving scripts
 | [Program status](docs/program/PROGRAM_STATUS.md) | Canonical gate and claim status, generated from the registry |
 | [CRT Stage 0I protocol](docs/research/CRT_STAGE0I_PROTOCOL.md) | Identifiability, target-scale design, SBC, and readiness blockers |
 | [CRT Stage 0J protocol](docs/research/CRT_STAGE0J_PROTOCOL.md) | Target-scale NUTS SBC/recovery, compute rules, and failure modes |
+| [CRT target-scale compute runbook](docs/program/CRT_TARGET_SCALE_COMPUTE_RUNBOOK.md) | GPU preflight, benchmark, target command, stop rules, and cost log |
+| [CRT model semantics](docs/research/CRT_MODEL_SEMANTICS.md) | Canonical `M0`/`M2`/`M4`/`M6`/`M7` labels and identification boundaries |
+| [CRT claim traceability](docs/research/CRT_CLAIM_TRACEABILITY.md) | Source-to-claim map and wording rules for the paper |
+| [CRT data strategy](docs/program/CRT_DATA_STRATEGY.md) | Why public datasets cannot substitute for new human CRT data |
 | [CRT preregistration](docs/program/CRT_PREREGISTRATION.md) | Hypotheses, endpoints, stopping rules, and claim ceiling |
 | [CRT analysis plan](docs/program/CRT_ANALYSIS_PLAN.md) | Model space, estimands, and analysis sequence |
 | [CRT source audit](docs/research/CRT_SOURCE_AUDIT.md) | Primary-source verification and corrections |

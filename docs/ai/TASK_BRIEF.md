@@ -1,6 +1,38 @@
 # TASK_BRIEF.md
 
-## Current task — Phase 0I: identification-first adjudication and policy layer (2026-10-31)
+## Current task — Phase 1: credibility, paper, and funding package (2026-11-17)
+
+**Goal:** make the repository defensible to a scientific reviewer and a pre-seed funder without
+fabricating human evidence. Implement the credibility, product, paper, business, and governance
+artifacts; verify locally; document external blockers; commit and push what is ready.
+
+**Scope**
+- Stage 0J target-scale readiness gate, schema, artifact, and protocol.
+- Public landing, release extras, public-claims guard, and E2E smoke.
+- Paper workspace, verified core references, figure provenance, and model-label correction.
+- Business, ethics, data-management, registration, operations, and accessibility scaffolds.
+- Compute runbook, data strategy, model semantics, and claim traceability.
+
+**Non-goals**
+- No human data, pilot, IRB approval, recruitment, clinical sample, or neural data.
+- No claim upgrade; `L1_BEHAVIORAL_ASSISTED` remains the ceiling.
+- No invented customer, LOI, revenue, advisor, or funder.
+- No target-scale GPU run in this environment.
+
+**Acceptance**
+- Public claims guard, docs links, ruff, ledger, Stage 0J tests, and `verify.py --quick` pass.
+- Stage 0J artifact is honestly `BLOCKED`; no threshold tuning.
+- Paper and business prose carry explicit status and blockers.
+- External requirements are documented rather than simulated.
+- Changes are committed and pushed; CI is green.
+
+**Status:** implemented; local quick verification and CI green. External blockers remain: GPU
+target-scale run, PI/statistician/ethics approval, calibration and human data, registration,
+customer discovery, legal entity, and grant submission.
+
+---
+
+## Previous task — Phase 0I: identification-first adjudication and policy layer (2026-10-31)
 
 **Goal:** make the CRT package top-tier by fixing the full-model likelihood bug, auditing sources,
 adding formal pairwise identifiability and full-joint-model design screening, a policy-choice layer,

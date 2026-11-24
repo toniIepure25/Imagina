@@ -5990,9 +5990,11 @@ claims audit, target-scale readiness scaffolding, and paper/business/governance 
 - Added `paper/` (manuscript, supplement, references, SVG figure generator), `business/` (one-pager,
   deck outline, financial model, discovery protocol, funding roadmap, data room, claims guardrails),
   `docs/research/review/` templates, ethics/data/registration checklists, and operations docs.
-- Corrected the manuscript model table to match `analysis/crt/full_model.py`: `M2` prediction
-  consistency, `M4` dual cost, `M6` vividness, `M7` confidence/precision proxy. The earlier draft
-  mislabelled `M6` as active prediction.
+- Corrected the manuscript model table to match `analysis/crt/full_model.py` and the Stage 0H protocol:
+  `M2` active prospective single prediction, `M4` dual counterfactual plus consistency bias, `M6`
+  vividness, `M7` confidence/precision proxy. The earlier draft mislabelled `M6` as active prediction
+  and over-labelled `M2` as "prediction consistency"; `M2`/`M4` use a prediction-condition term, not a
+  prediction-accuracy term.
 - Verified the six core references against Crossref and PubMed; exact titles/authors/DOIs/PMIDs now
   match, and no PubMed notice was returned. Added the Dijkstra & Fleming preprint as a labelled
   precision-competitor, not peer-reviewed evidence.
@@ -6016,3 +6018,35 @@ claims audit, target-scale readiness scaffolding, and paper/business/governance 
 **Known gaps:** target-scale compute, npm-driven Playwright/axe execution in this environment,
 automated axe/WCAG gate, SBOM/signed releases, named PI/statistician/ethics partner, and real
 customer discovery remain open. The claim ceiling remains `L1_BEHAVIORAL_ASSISTED`.
+
+---
+
+## 2026-11-17 — Phase 1 runbooks, model semantics, and claim traceability
+
+**Task:** close the documentation gap between the Stage 0J gate, the paper language, and the external
+compute/data dependencies.
+
+**Changes:**
+- Added `docs/program/CRT_TARGET_SCALE_COMPUTE_RUNBOOK.md`: GPU preflight, one-model benchmark,
+  guarded target command, stop rules, post-run ledger steps, and a cost-log template. No compute is
+  claimed.
+- Added `docs/program/CRT_DATA_STRATEGY.md`: why no public dataset can substitute for the joint
+  source/prediction/test structure, the calibration/confirmatory collection gates, and the sharing
+  boundary.
+- Added `docs/research/CRT_MODEL_SEMANTICS.md`: canonical labels, exact active terms, naming rules,
+  and identification limits. It records that `δ_b`/`δ_dual` are free condition terms, not directional
+  findings.
+- Added `docs/research/CRT_CLAIM_TRACEABILITY.md`: source-to-claim table, prohibited claims, sentence
+  patterns, and a review procedure.
+- Corrected `paper/manuscript.md` and `README.md`: `M2` is active prospective single prediction,
+  `M4` is dual counterfactual plus consistency bias; H1 now refers to prediction-condition terms, not
+  "prediction consistency".
+- Added a current Phase 1 task brief and linked the four new documents from the README.
+
+**Verification:**
+- `python scripts/check_docs_links.py`: 148 files OK. `python scripts/audit_public_claims.py`: 14 files,
+  0 affirmative prohibited phrases. `git diff --check`: clean.
+- No code, artifact, threshold, or claim status changed. No human data or GPU run exist.
+
+**Known gaps:** the new runbook is not evidence that the target run succeeds; public-dataset screening
+does not create CRT data; the paper still needs independent review and a named PI.
