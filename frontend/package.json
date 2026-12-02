@@ -9,6 +9,9 @@
     "lint": "eslint",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "test": "vitest run",
+    "test:a11y": "node scripts/a11y-platform.mjs",
+    "test:mobile": "node scripts/mobile-platform.mjs",
+    "test:e2e": "node scripts/e2e-platform.mjs",
     "audit:claims": "node scripts/audit-claims.cjs",
     "audit:claims:write": "node scripts/audit-claims.cjs --write",
     "budget:bundle": "node scripts/check-bundle-budget.cjs"
