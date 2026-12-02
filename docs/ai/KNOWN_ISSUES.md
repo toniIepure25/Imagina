@@ -817,7 +817,152 @@ The deck and one-pager say pre-traction. Add axe and interview records before cl
 
 ---
 
-*Last updated: 2026-11-17 - RISK-066/067/068 Stage 0J recovery scope, release compose not locally
+## RISK-069: Session status can say "completed" while a follow-up is still scheduled
+
+**Risk:** In the platform session lifecycle, advancing past reflection marks the session `completed`
+while `phase=followup` and the retention follow-up remains `scheduled`. A user or researcher may read
+"completed" as "all evidence collected" when a delayed check is still open.
+**Impact:** Medium — misstates the evidence state and could inflate perceived completion in any future
+analysis.
+**Mitigation:** Fixed. The session stays `active` while the follow-up is `scheduled` and becomes
+`completed` with a `completed_at` timestamp only when the follow-up is completed. Regression tests
+cover the transition and the final status.
+**Owner:** Platform engineering.
+**Status:** Closed 2026-11-25; verified by `test_flagship_flow_persists_all_phases`.
+
+---
+
+## RISK-070: Non-clinical preparation has no expert content review
+
+**Risk:** HYPNOS contains three enabled non-clinical protocols written in code. No clinician or
+hypnosis expert has reviewed wording, contraindications, or stop instructions. Experimental and
+clinical protocols are disabled, but the enabled set is still unreviewed.
+**Impact:** High for user safety and regulatory positioning if the product is presented as
+therapeutic or if a vulnerable user encounters it.
+**Mitigation:** Consent gate, visible stop control, "not hypnosis / not treatment" language, and
+disabled experimental protocols. `docs/platform/ROADMAP.md` P1 requires an expert-review workflow
+before any new protocol is enabled.
+**Owner:** TBD (needs named expert).
+**Status:** Open; no review exists.
+
+---
+
+## RISK-071: No platform encryption or multi-user isolation
+
+**Risk:** Platform data is local SQLite with encryption-at-rest beyond the filesystem absent and no
+multi-user separation. A shared machine exposes all local sessions.
+**Impact:** Medium privacy risk; blocks clinician handoff and research data-management claims.
+**Mitigation:** Local-only architecture, no telemetry, no external generation. Sessions can be
+exported as versioned JSON (answer keys omitted) or as an AES-256-GCM/PBKDF2 encrypted envelope,
+deleted with cascading removal, and verified offline. The SQLite database and its filesystem backups
+remain unencrypted, and there is no multi-user isolation.
+**Owner:** Platform engineering.
+**Status:** Partially mitigated 2026-12-02 (portable export encryption); database-at-rest encryption
+and multi-user isolation remain open (P1).
+
+---
+
+## RISK-072: Verification screenshots were not visually reviewed
+
+**Risk:** The Playwright run asserted content, zero console errors, and completion, and captured
+screenshots. No image-capable reviewer inspected the PNGs in this session, so visual hierarchy,
+contrast, and overlap are not independently verified.
+**Impact:** Low for functional correctness; medium for launch-quality design claims.
+**Mitigation:** TypeScript/build/ESLint and DOM assertions passed; screenshots are available for human
+review in `docs/platform/assets/`. Do not claim a visual design review until someone performs one.
+**Owner:** Product design.
+**Status:** Open.
+
+---
+
+## RISK-073: APIT capture previously had no in-product runner
+
+**Risk:** The APIT protocol, balanced enrollment, assessment validation, and export existed, but
+`/platform/research` did not capture assessment scores from a real task session. A manual score box
+would have invented evidence.
+**Impact:** Resolved for the local slice; the remaining limitation is that no participants have been
+enrolled and no effect estimate exists.
+**Mitigation:** Added migration v024 and a three-trial server-scored stage runner. The answer key
+stays server-side, the page accepts only task responses, and the aggregate assessment records trial
+identifiers.
+**Owner:** Research engineering.
+**Status:** Closed 2026-11-25; E2E covers a transfer stage end to end.
+
+---
+
+## RISK-074: Accessibility verified automatically, not by assistive-technology users
+
+**Risk:** The platform now has one main landmark and h1 per audited page, a skip link, focus
+management on phase changes, live regions, named intervals, and reduced-motion CSS. The smoke test
+checks accessible names and markup, but no screen-reader, switch-access, or low-vision user has
+tested the flow, and contrast has not been measured independently.
+**Impact:** Medium for an accessibility claim; low for functional correctness.
+**Mitigation:** Automated check (`npm run test:a11y`) covers home, research, and session pages.
+Do not claim accessibility conformance until an independent AT review is performed.
+**Owner:** Product design / frontend.
+**Status:** Open for independent audit; automated baseline passing.
+
+---
+
+## RISK-075: Global erase has no undo or pre-delete backup
+
+**Risk:** `/platform/settings` deletes all `platform_*` records after an exact confirmation phrase.
+The action is immediate and irreversible; the UI recommends export first but does not force a
+backup. Legacy ANIMUS/research tables are outside its scope by design.
+**Impact:** High if triggered accidentally, though the phrase requirement and local-only data limit
+exposure.
+**Mitigation:** Exact phrase, clear scope text, and a full export control on the same page. Backend
+tests verify the phrase gate and cascade. A future version should write an export snapshot before
+deletion.
+**Owner:** Platform engineering.
+**Status:** Open; documented.
+
+---
+
+## RISK-076: Audit digest is a checksum, not a signature
+
+**Risk:** The session audit endpoint returns a SHA-256 digest over local event rows. It detects
+accidental or post-hoc row changes only if the digest was recorded elsewhere; it is not a digital
+signature, has no trusted timestamp, and cannot prove who created the record.
+**Impact:** Medium for evidentiary use; low for product transparency.
+**Mitigation:** The API and UI state this explicitly. The ordered event list and contiguity check
+remain useful for reconstruction. Signed exports remain roadmap work.
+**Owner:** Platform engineering.
+**Status:** Open by design; claim boundary documented.
+
+---
+
+## RISK-077: Device narration was not audibly reviewed
+
+**Risk:** Preparation steps can be read with the browser Web Speech API. Voices differ by platform,
+may be absent, and pronunciation/pace were not audibly reviewed in this environment. The feature is
+optional and does not upload text, but it is not a validated narration delivery.
+**Impact:** Low for safety, medium for experience quality and accessibility.
+**Mitigation:** No autoplay; explicit controls including stop; text always visible; unsupported
+browsers hide the player. No clinical or hypnotic claim is attached.
+**Owner:** Frontend / HYPNOS.
+**Status:** Open for independent listening and voice review.
+
+---
+
+## RISK-078: Authored scenarios are not identity-isolated or expert-reviewed
+
+**Risk:** User-authored scenarios are keyed by a self-declared local pseudonym. There is no
+authentication, so anyone with local database access or the same pseudonym can list them. Content is
+not clinically or editorially reviewed and is not scientific evidence.
+**Impact:** Low in a single-user local install; would be high in any multi-user deployment.
+**Mitigation:** Scenarios are labelled `user_authored` and simulations; the UI states they are not
+evidence; the global erase removes them; no remote sync exists.
+**Owner:** Platform / security.
+**Status:** Open; must be resolved before multi-user or hosted use.
+
+---
+
+*Last updated: 2026-11-25 - RISK-069 and RISK-073 closed; RISK-071 partially mitigated; RISK-074
+accessibility baseline added; RISK-075 global erase scope documented; RISK-076 audit digest boundary
+added; RISK-077 narration review added; RISK-078 scenario identity boundary added*
+
+*Prior update: 2026-11-17 - RISK-066/067/068 Stage 0J recovery scope, release compose not locally
 validated, and public-surface accessibility/customer-discovery gaps*
 
 *Prior update: 2026-11-15 - RISK-065 combined-candidate single-replicate readout; RISK-062/063/064
@@ -826,3 +971,232 @@ remain current*
 *Prior update: 2026-10-25 - RISK-050 epistemic overclaiming, RISK-051 Beta/local-scene validity,
 RISK-052 threshold overclaiming, RISK-053 feature-level reliability limits, RISK-054 generated-skybox
 overclaiming*
+
+## RISK-079: APIT expectancy is a single unvalidated item
+
+**Risk:** Expectancy is measured with one 1–7 rating. Export and analysis now show it, and per-arm
+baseline/expectancy means expose imbalance, but the item is not validated and the exploratory effect
+estimate is not adjusted for it. Readers may over-interpret balance as confounding control.
+
+**Mitigation:** Analysis notes and the UI state that expectancy is unvalidated and descriptive, arms
+with missing expectancy show a smaller `expectancy_n`, and the effect still requires three transfer
+scores per primary arm and is labelled non-causal. A covariate model requires a prespecified plan and
+a larger sample.
+---
+
+## RISK-080: Protocol review attestations are unverified declarations
+
+**Status:** Open · **Owner:** scientific governance
+
+Review records are written locally and bind a reviewer id/role and scope to a protocol content
+digest. The software does not authenticate the reviewer, verify credentials or independence, check
+conflicts, confirm ethics approval, or assess review quality. A recorded `approved_with_scope`
+decision therefore means only that someone entered that attestation; it is displayed as
+`recorded_pending_authorization` and cannot enable playback.
+
+**Mitigation:** authorization stays a code-level gate; UI copy says recording never enables a
+protocol; exports label records as local attestations. A real deployment needs an organizational
+identity and approval workflow outside this repository.
+---
+
+## RISK-081: Parallel retention forms are not a reliability study
+
+**Status:** Open · **Owner:** HYPERION measurement
+
+The optional second retention form uses a different scene at the same nominal difficulty. The two
+scores and their absolute difference describe agreement at one occasion only. They do not estimate
+test–retest reliability, internal consistency, an intraclass correlation, or measurement error, and
+the two generated scenes may differ in effective difficulty. A single participant cannot support a
+reliability coefficient.
+
+**Mitigation:** the payload and UI label the metric descriptive; the primary score remains form 1;
+no progress or claim is derived from the difference. A reliability study would require repeated
+occasions, a participant sample, and a pre-specified analysis.
+---
+
+## RISK-082: “Challenging” rehearsal hides a hint but is not a validated difficulty level
+
+**Status:** Open · **Owner:** EIDOLON product
+
+The three rehearsal settings differ only in whether the stage objective is visible before
+completion. They do not change scenario content, character behaviour, timing, or outcome difficulty,
+and no calibration study supports calling one level harder. Participants may also reveal the
+objective at any time, so adherence is self-directed.
+
+**Mitigation:** the API and UI describe the setting as scaffolding, store it for analysis, and avoid
+difficulty or ability claims. A real difficulty manipulation would need independent calibration and
+outcome measurement.
+---
+
+## RISK-083: APIT omits two planned conditions and has no executed study
+
+**Status:** Open · **Owner:** APIT research
+
+`apit-v2` assigns only fixed, adaptive, and active-control conditions. Interactive external
+presentation and scene-free imagery practice are not implemented; the protocol lists them as not
+offered and excludes them from blocks. The remaining arms still have no participants, no
+preregistration, no power analysis, and no completed retention data.
+
+**Mitigation:** the protocol, UI, export, and tests all state the three implemented conditions and
+the unimplemented ones. No effect, superiority, or mechanism claim is made. Adding either condition
+requires a protocol revision, implementation, and tests before assignment.
+### RISK-084: APIT registration is local and does not block enrollment
+
+**Status:** Open · **Owner:** APIT research
+
+The pre-analysis lock is stored in the same local SQLite database it governs. It is immutable through
+the API, but a local operator can delete or replace the database. Enrollment and analysis remain
+available without a lock; the analysis response labels such a contrast exploratory. There is no
+external timestamp, signature, or third-party preregistration identifier.
+
+**Mitigation:** the protocol digest, plan digest, creation time, and registration list are exported;
+the UI and docs call the lock local, not external. Confirmatory use requires an external registry and
+an independent custodian, neither of which exists here.
+### RISK-085: externally posted APIT retention timing is unverified
+
+**Status:** Open · **Owner:** APIT research
+
+The trial runner enforces a 24-hour minimum delay before retention. The direct assessment endpoint
+accepts externally captured retention rows and cannot verify when they were collected, so a caller
+can submit a retention assessment immediately. Mixed protocol versions are reported by analysis but
+not automatically excluded.
+
+**Mitigation:** the export includes protocol versions and timestamps; the UI and APIT docs state the
+limitation. Confirmatory retention analysis should use only trial-runner data with an audit trail,
+or an external capture system with its own timestamp evidence.
+### RISK-086: APIT content digest is not a signature
+
+**Status:** Open · **Owner:** APIT research
+
+`export_digest` and the manifest detect accidental or naive post-hoc changes. They are unkeyed
+SHA-256 values: anyone who edits the JSON can recompute the digest, and no trusted timestamp or
+identity is bound to the file.
+
+**Mitigation:** docs and UI state the limitation. A signed manifest and an external custodian are
+required before treating the digest as evidence of authorship or timing.
+### RISK-087: APIT recovery check is not a power analysis
+
+**Status:** Open · **Owner:** APIT research
+
+`/apit/model-recovery` uses a simple independent-participant generator with normal residuals and no
+task measurement model. Good coverage under those assumptions says the estimator and bootstrap are
+wired correctly; it says nothing about power for a real study, clustering, dropout, or the validity
+of the task.
+
+**Mitigation:** endpoint and UI state the assumptions and the warning. A real power analysis requires
+pilot variance components, a prespecified analysis model, and a statistician.
+### RISK-088: offline sensor replay is unverified input
+
+**Status:** Open · **Owner:** NeuroAI research
+
+`imagina-sensor-replay-v1` validates structure, modality, ordering, finite values, and authorization
+labels. It cannot verify device identity, clock alignment, preprocessing, that the file came from a
+real sensor, or that the features measure what their names imply.
+
+**Mitigation:** every record is labelled `research_local` or `simulated`, does not feed progress, and
+is described as replay-only. Attestation, signed device manifests, and a preprocessing audit are
+required before any scientific use.
+---
+
+## RISK-089: local export signatures do not establish identity or time
+
+**Status:** Open · **Owner:** Security / research operations
+
+Ed25519 signing proves a manifest matches the private key held on this installation. The key is
+self-generated, unauthenticated, and stored on the same host as the data. Anyone with filesystem
+access can read or replace it, and no external timestamp or identity binds a signature to a person,
+laboratory, or date.
+
+**Mitigation:** key generation is explicit, the private key is never returned by the API, the UI
+and verifier state the limit, and the design does not claim authorship or preregistration. A trusted
+external identity, hardware-backed key, or RFC 3161-style timestamp is required before treating a
+signature as institutional evidence.
+---
+
+## RISK-090: interim looks are descriptive and do not control error
+
+**Status:** Open · **Owner:** APIT research
+
+The registered planned sample and interim looks let the analysis state where it sits, but the
+platform does not compute alpha-spending boundaries, enforce a stopping rule, or provide independent
+monitoring. Looking repeatedly at an unadjusted interval inflates false-positive risk.
+
+**Mitigation:** the API, UI, and docs label maturity as descriptive and state that no stopping
+authority exists. A real group-sequential design needs prespecified boundaries, a statistician, and
+independent oversight before any interim decision.---
+
+## RISK-091: integrity diagnostics are read-only and structural
+
+**Status:** Open · **Owner:** Platform reliability
+
+The local integrity check detects orphaned rows, foreign-key violations, invalid phases, and
+content-digest drift. It does not detect semantically wrong but structurally valid records, and it
+offers no repair path. A user who sees an issue must export the data and decide how to proceed.
+
+**Mitigation:** the UI and API describe the check as read-only and non-repairing. Foreign keys are
+enabled on every store connection, so ordinary operation should prevent most orphan classes; the
+check exists for corrupted files, manual edits, or interrupted migrations.
+
+---
+
+## RISK-092: WebKit reports canceled Next.js RSC prefetches as access-control errors
+
+**Status:** Mitigated in test · **Owner:** Platform reliability
+
+WebKit intermittently logs `Fetch API cannot load ...?_rsc=... due to access control checks` for a
+Next.js client-router prefetch that is abandoned during navigation. The request is not a user action,
+the page completes, and no API call fails. The message appeared in roughly one of three clean-room
+runs and moved to different routes when session-link prefetch was disabled, so it is a browser
+diagnostic of a canceled request rather than evidence of a broken same-origin request.
+
+**Mitigation:** the flagship E2E records console location, page URL, recent `_rsc` request, and
+`requestfailed` events, and classifies only exact same-origin `_rsc` access-control messages as
+`known_prefetch_cancellations`. Every other console error or page error still fails the run. The
+count is reported rather than hidden. An RSC-only response header was tested but did not remove the
+message and was reverted. Users inspecting WebKit devtools may still see the canceled prefetch; it
+has no observed functional effect.
+---
+
+## RISK-093: N-of-1 attachments are self-selected and do not prove adherence
+
+**Risk:** A user chooses which completed sessions to attach and when to detach them. Attachments are
+constrained to the next planned slot and validated against the primary dimension, but the platform
+does not schedule sessions, verify the interval between slots, record expectancy, or prove that the
+attached sessions are representative of the planned contrast.
+**Impact:** High for inference — a paired median from self-selected sessions can reflect session
+selection, practice, or time trends rather than a condition contrast.
+**Mitigation:** The API always labels the summary `descriptive_only`, reports complete-pair count
+and a fixed-seed bootstrap interval without a p-value, emits self-selection/adherence/no-causal-claim
+warnings, and the UI repeats the boundary. Detach is latest-slot only to prevent arbitrary reshuffling.
+**Owner:** Research lead.
+**Status:** Open until automatic scheduling, adherence capture, expectancy measurement, and an
+independent analysis plan are implemented; no efficacy claim may be made.
+---
+
+## RISK-094: APIT trial rows are not linked to platform sessions
+
+**Risk:** APIT assessments may carry an optional platform `session_id`, and the export joins that
+session's follow-up retention checks. Trial-level provenance was previously absent.
+**Impact:** Medium for audit — stage-level links were available, but trial-level provenance required
+joining by participant and timestamps.
+**Mitigation:** APIT trials now carry a nullable session link chosen before the stage starts. The
+stage result inherits the link when all answered trials agree, the export and CSV expose it, and the
+API rejects mixed links. This records provenance only; it does not import platform condition,
+outcomes, or observations into APIT scoring.
+**Owner:** Research engineering.
+**Status:** Resolved 2026-12-02 for trial-level provenance; links remain optional and operator-entered,
+so they are not proof that a trial occurred in that session.
+---
+
+## RISK-096: SBOM is an inventory, not a vulnerability or licence audit
+
+**Risk:** `scripts/generate_sbom.py` covers declared direct Python dependencies and production npm
+lock entries. It does not resolve Python transitives (there is no Python lockfile), scan for known
+vulnerabilities, determine licences, or attest a reproducible build.
+**Impact:** Medium for commercial or regulated distribution; consumers may mistake the SBOM for a
+compliance artifact.
+**Mitigation:** The document carries explicit coverage and limitation properties, `RELEASE.md` states
+the same boundary, and the release manifest marks its quick-gate field as not run by the script.
+**Owner:** Release engineering.
+**Status:** Open; add a Python lock/transitive inventory, vulnerability scanning, and licence review
+before any distribution claim.

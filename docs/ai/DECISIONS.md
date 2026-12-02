@@ -2226,3 +2226,940 @@ also lacked a single auditable target-scale decision artifact.
 promotes deprecated legacy scores. The public claims guard is narrow and does not replace review.
 Target-scale NUTS SBC/recovery remains unrun; the BIC recovery limitation is explicit. No claim is
 upgraded and no human data are authorized.
+
+---
+
+## ADR-081: The product platform is an additive namespace, not a rewrite
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** IMAGINA already has a legacy `/api/imagina` closed-loop API, ANIMUS studio surfaces, and
+research routes with their own migrations and tests. A product-layer rewrite would risk user data and
+invalidate existing evidence.
+
+**Decision:** Add `/api/platform`, `backend/app/core/platform/`, `platform_*` tables, and `/platform`
+routes. Do not modify or redirect the legacy surfaces. Keep the existing migration runner and add
+`v022` as an additive migration.
+
+**Consequences:** Two API generations coexist until a deliberate deprecation. The platform has its
+own contracts and can evolve without breaking ANIMUS tests. Shared claim governance remains in
+`science/registry/`.
+
+---
+
+## ADR-082: Answers stay server-side and trial counts are phase-scoped
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** A client-side generator would leak answers and make scores untrustworthy. A session-wide
+trial counter would let baseline answers satisfy training quotas.
+
+**Decision:** Generate public items and answers together on the server from an explicit seed, persist
+the answer, and send only the public item. Store `phase` with each trial and count answered trials per
+phase when deciding whether a phase is complete.
+
+**Consequences:** Offline client-only play is impossible by design. Replays must use persisted items.
+Phase quotas are correct, and the regression is covered by a flagship test.
+
+---
+
+## ADR-083: Preparation is consent-gated and non-clinical by default
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** Hypnosis-adjacent content carries foreseeable harm and regulatory risk. The repository
+has no clinical validation, no expert panel, and no ethics approval for such content.
+
+**Decision:** Enable only three non-clinical protocols (`calm-baseline-v1`, `guided-scene-v1`,
+`rehearsal-v1`). Require a consent object with local-processing, non-clinical, and stop-control
+acknowledgements. Expose pause/resume/stop. Keep `hypnosis-research-v1` and `clinical-hypnosis-v1`
+disabled and raise `ProtocolDisabled` if requested. Scan protocol text for prohibited claims.
+
+**Consequences:** The platform cannot claim hypnotic depth or treatment. Enabling any experimental
+protocol requires an expert-review workflow and a separate decision record.
+
+---
+
+## ADR-084: No composite imagination score
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** A single "imagination score" is attractive for dashboards and marketing but has no
+validated construct behind it. Averaging vividness, task accuracy, and self-report would create a
+number that looks scientific and is not.
+
+**Decision:** Report each goal dimension separately with sample count, posterior mean, 95% interval,
+Brier score, and trend. Return `composite: null` from the progress API and show "composite: none" in
+the UI. No engagement or streak term enters the adaptive policy.
+
+**Consequences:** The product is less immediately comparable across users. That is accepted. Any
+future composite requires a validated instrument and a claim upgrade, not a UI decision.
+
+---
+
+## ADR-085: Follow-up keeps a session active until resolved
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** Advancing past reflection marked a session `completed` while `phase=followup` and the
+retention follow-up was still `scheduled`. The label overstated the evidence state.
+
+**Decision:** A session remains `active` while any follow-up is open and becomes `completed` only
+when `complete_followup` runs and writes `completed_at`. Workflows that end without a follow-up
+complete at the last phase.
+
+**Consequences:** Follow-up work appears in the active-session list rather than the completed list.
+Status and evidence state now agree, and regression tests cover both transitions.
+
+---
+
+## ADR-086: APIT conditions use deterministic permuted blocks
+
+**Status:** Superseded by ADR-134 (2026-11-27)
+**Context:** APIT needs condition assignment that is reproducible, auditable, and approximately
+balanced without a remote randomization service.
+
+**Decision:** Assign the five conditions in blocks of five. Within each block, order arms by
+SHA-256 of `protocol_version|experiment_id|block_index|arm` and take the participant's position
+modulo five. Reveal the condition after consent. Export block index and position with every
+enrollment so incomplete blocks can be reported.
+
+**Consequences:** Assignment is deterministic given enrollment order and is balanced only within
+complete blocks. Concurrent enrollment is not safe across multiple processes; the current
+single-process local deployment is the supported scope. No allocation-concealment claim is made
+beyond the fact that assignment is not shown before consent.
+---
+
+## ADR-087: APIT scores come only from server-scored trials
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** The APIT API accepted an assessment score from the caller. That is useful for an
+external instrument but unsafe as a primary product flow: a manual score box would let a user or
+demo fabricate evidence.
+
+**Decision:** Add `platform_apit_trials` and a three-trial runner. The server generates the item,
+holds the answer key, scores the submitted response, and aggregates three trials into one stage
+assessment with trial identifiers. The research page exposes task responses only; no numeric score
+input exists. The generic assessment endpoint remains for externally captured data and is labelled
+as such.
+
+**Consequences:** APIT capture is slower (three trials per stage) but auditable. Trial score is not
+the same as transfer; the stage summary remains descriptive. Any external assessment import must be
+distinguished by provenance in analysis.
+
+---
+
+## ADR-088: v024 trial answers stay server-side
+
+**Status:** Accepted
+**Date:** 2026-11-25
+**Context:** Answer keys in the browser would allow rehearsal of the exact item and invalidate the
+held-out transfer claim.
+
+**Decision:** Store `answer_json` only in SQLite; return the public item, score, correctness, and
+non-revealing feedback. Trial exports omit the answer key. The participant sees the score but not the
+expected response.
+
+**Consequences:** Debugging a scoring dispute requires server-side inspection, not the UI. This is
+the intended tradeoff for assessment integrity.
+### ADR-089 — User-authored scenarios are local first-class rows
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** EIDOLON shipped three fixed scenarios. Users need interview, feedback, and presentation
+variants without code changes.
+
+**Decision.** Store authored scenarios in `platform_custom_scenarios` (v025) with validated 2–6 stage
+JSON, a known procedural world, and a self-declared owner pseudonym. Resolve built-in and authored
+scenarios through one service helper so session create, snapshot, stage completion, and phase advance
+share behaviour. Include authored scenarios in the local export and global erase. Label them
+`user_authored` simulations, never evidence.
+
+**Consequences.** No authentication or expert review exists; acceptable for a single-user local
+install, not for hosted or multi-user use. A future authoring UI should add draft/approved states,
+scenario duplication, and deletion of individual scenarios.
+### ADR-090 — Session goal dimensions are user-selected and persisted
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** Training workflows carried fixed `goal_dimensions`; the home form only captured a
+free-text goal. A user could not say which constructs they wanted to practise.
+
+**Decision.** Add `goal_dimensions` to session creation, validate against `tasks.DIMENSIONS`, store
+the effective and user-selected lists in session context, expose both in the snapshot, and use the
+session value when the adaptive policy assigns a trial. Coverage of under-sampled dimensions still
+precedes goal fit; the policy never optimizes engagement.
+
+**Consequences.** Goal selection is limited to five current dimensions. A future version needs
+protocol-level goal definitions and a user-facing explanation of why a non-goal dimension may still
+be sampled during coverage.
+### ADR-091 — Saved worlds are read from session records
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** EIDOLON needed a persistent world library. Worlds already travel with each session as a
+seeded specification, so a second world table would create two sources of truth.
+
+**Decision.** Add `GET /worlds/library?user_id=` that reads `world_json` from that pseudonym’s
+sessions. The UI renders the same `WorldStage` used in sessions and labels the provider honestly.
+Worlds are not independently deletable yet; deleting the session removes its world.
+
+**Consequences.** One source of truth and no migration. Users cannot save a world detached from a
+session or edit it after creation; those require a later authored-world model with provenance.
+### ADR-092 — Difficulty is capped per session, not tuned by engagement
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** The adaptive policy chose difficulty from the posterior, but users had no explicit
+control. Uncapped growth could exceed comfort or recovery needs.
+
+**Decision.** Accept an optional `difficulty_cap` (0.2–1.0), persist it in session context, apply it
+to both fixed baseline and adaptive trials, and expose it in the snapshot. The Lab offers three
+transparent levels. The cap is a ceiling, not a target; it never raises difficulty and the policy
+never optimizes engagement or compliance.
+
+**Consequences.** The cap is fixed for a session. Changing it requires a new session, which keeps
+the policy record auditable. Rest/recovery controls beyond pause/stop remain open.
+### ADR-093 — Replay derives from events and never fabricates missing steps
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** The audit endpoint exposed raw events, but users could not step through a session. A
+"replay" could easily overclaim by re-rendering content that was never recorded.
+
+**Decision.** Derive a deterministic state timeline from the append-only events, reuse the audit
+digest, and list unrecognized event types explicitly. The UI labels the result as a state timeline,
+not audiovisual replay.
+
+**Consequences.** Replay fidelity is limited to what events carry. Adding a new event type requires
+a summary mapping or it will be disclosed as unrecognized. Signed exports and media replay remain
+open.
+### ADR-094 — Export integrity hashes normalized numbers, and is not a signature
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** A digest over raw Python JSON did not survive a browser `JSON.stringify` round-trip
+because `1.0` becomes `1`, so a downloaded export could fail verification despite being intact.
+
+**Decision.** Canonicalize every number to a tagged decimal string before hashing, in both the
+backend and `scripts/verify_export.py`. Hash every field except `integrity`. Label the result a
+checksum, not a signature or trusted timestamp.
+
+**Consequences.** Browser- and PowerShell-round-tripped bundles verify; a one-character edit is
+detected. Without a key, the checksum cannot prove who produced a bundle. Signing requires local key
+management and remains open.
+### ADR-095 — Saved worlds are first-class local records, separate from session history
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** Worlds existed only as snapshots inside sessions, so a user could not name, rename, or
+reuse a world without creating a session.
+
+**Decision.** Add `platform_worlds` (migration v026) storing the template, seed, atmosphere, and
+generated specification under a local pseudonym. Expose create/list/rename/delete. Keep session
+world history as a separate read-only view. Do not let a saved world alter a past session.
+
+**Consequences.** Worlds become reusable objects and export/erase stay complete. Starting a session
+from a saved world, editing composition, and branching require further work.
+### ADR-096 — Sessions may reference a saved world by id, with pseudonym ownership check
+
+**Status:** Accepted (2026-11-25)
+
+**Context.** The saved-world library was disconnected from session creation, so “Rehearse” could
+only be decorative.
+
+**Decision.** Accept `experience.saved_world_id`; load the stored world, require the same pseudonym,
+and copy its seed/template/atmosphere into the session. Record the id in context and the creation
+event. The simulator carries the id in its URL state.
+
+**Consequences.** A session reproduces exactly the world the user saved, and deleting the world does
+not mutate existing sessions. Editing that world still requires creating a new saved record.
+### ADR-097 — APIT effect estimates are gated at three completed transfer scores per primary arm
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** An analysis endpoint that returns a difference from one or two participants invites
+overreading and is not a finding.
+
+**Decision.** Report arm counts, coverage, and missing data always. Return an exploratory
+adaptive-minus-control transfer difference only when both primary arms have at least three transfer
+scores; use a fixed-seed percentile bootstrap, label it non-causal and unreplicated, and never report
+a p-value. This gate is a display guardrail, not a sample-size plan.
+
+**Consequences.** The endpoint is usable immediately without generating a false positive from the
+demo database. The real study still requires pre-registration and an adequate sample.
+### ADR-098 — APIT withdrawal deletes research rows but not platform sessions
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The consent said a participant could withdraw, but only whole-database deletion existed.
+
+**Decision.** Add a phrase-confirmed participant withdrawal that deletes APIT enrollment, assessments,
+and stage trials. Do not silently delete platform sessions or observations, which may be linked to
+other workflows; report that boundary explicitly.
+
+**Consequences.** Withdrawal is real for the research record and cannot be undone. A complete
+cross-table erasure by pseudonym remains open and must be designed before any multi-user deployment.
+### ADR-099 — delayed checks are shown as self-report, never as an objective retention score
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Follow-up reflections were stored and exportable but invisible after completion, so the
+progress view could show a due check and then nothing.
+
+**Decision.** Include completed follow-ups in the progress report and show vividness, control, comfort,
+and agency per check with an explicit self-report label. Do not compute a retention delta or call the
+change learning.
+
+**Consequences.** Longitudinal subjective trajectory is visible and exportable. Objective retention
+still requires a held-out task at the delayed stage, which APIT provides separately.
+### ADR-100 — saved-world variants copy the parent specification instead of editing it
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Users need to try different atmosphere without losing a world they already rehearsed in,
+and saved-world ids were not owner-checked for rename or delete.
+
+**Decision.** Add an explicit branch operation that reuses the parent template and seed, generates a
+new specification, stores `parent_world_id`, and never mutates the parent. Require the owning pseudonym
+for branch, rename, and delete. Deleting a parent leaves variants intact.
+
+**Consequences.** World history stays append-friendly and rehearsal provenance remains stable. Full
+in-place editing and multi-level branch trees are still open.
+### ADR-101 — EIDOLON walkthrough is a bounded WebGL preview, not an XR or collision claim
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The world library had only a top-down SVG plan view, which does not let a user experience
+scale or atmosphere from inside the specification.
+
+**Decision.** Render the same procedural objects, palette, and fog on an R3F canvas with eye-height
+movement clamped to the stage and drag-to-look. Detect WebGL first and show a textual fallback. Label
+props as non-collidable and XR as untested.
+
+**Consequences.** The browser experience is materially more immersive and testable. Collision,
+first-person audio, controller input, and headset support remain future work, and no XR capability is
+claimed.
+### ADR-102 — walkthrough collision uses padded axis-aligned footprints, not a physics engine
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The walkthrough let a user pass through every prop, which undermines spatial credibility
+and mental rehearsal.
+
+**Decision.** Derive axis-aligned footprints from each prop kind and render scale, pad them by a player
+radius, and resolve X and Z separately to allow sliding. Exclude windows and lights. Keep the policy in
+a pure function with unit tests instead of adding a physics dependency.
+
+**Consequences.** Walls, benches, frames, and trees block movement with predictable behavior. Slopes,
+stairs, moving objects, and precise shape geometry are not modelled.
+### ADR-103 — walkthrough ambience is synthesized locally and remains opt-in
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** World specifications carry an ambience descriptor, but no audio was produced, and adding
+audio files or a service would introduce licensing, privacy, and autoplay problems.
+
+**Decision.** Synthesize two oscillators through HRTF panners from a deterministic recipe keyed by the
+ambience descriptor and seed. Start only on a user click, keep volume low, publish camera
+position/orientation to the listener, and stop/close the context when disabled. Do not change the
+scientific claim or the stored descriptor status.
+
+**Consequences.** The walkthrough has positioned local ambience with no assets or network calls.
+Audibility, loudness, and accessibility have not been reviewed by a human, and the synthesis is not a
+validated environmental simulation.
+### ADR-104 — authored scenario deletion is owner-scoped and irreversible
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Custom scenarios are private local records, but the API only supported creation and
+listing. A deletion path is required for data control.
+
+**Decision.** Delete only a custom scenario whose stored `user_id` matches the query pseudonym; refuse
+built-in identifiers; return 404 when no owned row matches. The UI requires an explicit browser
+confirmation and clears the selection. No export or backup snapshot is retained for the scenario.
+
+**Consequences.** Users can remove authored content. Deletion is irreversible, and sessions that
+referenced the scenario keep their own stored snapshot rather than breaking.
+### ADR-105 — pseudonym erasure is scoped to platform rows and excludes APIT participants
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Global erasure was the only removal path, which is disproportionate when a user wants to
+remove one local pseudonym. APIT enrolments are keyed by a separate `participant_id` that is not
+derived from or joined to the pseudonym.
+
+**Decision.** Add `DELETE /data/users/{user_id}` with a fixed `ERASE USER` phrase. Delete platform
+sessions (children count and cascade), saved worlds, and authored scenarios for that pseudonym only.
+Do not delete APIT records, and state that exclusion in the response and UI. No backup snapshot is
+kept.
+
+**Consequences.** Selective deletion is possible and tested. APIT withdrawal remains a separate,
+confirmation-gated action. Cross-referencing a session to an APIT participant is not supported, so
+erasure cannot guarantee removal of APIT data for the same person.
+### ADR-106 — delayed retention adds one objective held-out reconstruction
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Follow-ups captured only subjective vividness, control, comfort, and agency, so the
+platform could not report any objective delayed retention.
+
+**Decision.** At the follow-up phase, assign one novel `scene-recall-v1` item at fixed difficulty 0.6
+with a seed derived from the session and a fixed retention index. Score it with the existing
+reconstruction scorer, store a behavioural observation marked `held_out`, and merge the score into the
+follow-up payload. The UI reports the percentage and never calls it evidence of generalization.
+
+**Consequences.** There is now one objective, unpractised retention observation per follow-up. It is a
+single item, not a validated test, and it does not estimate transfer or a learning effect.
+### ADR-107 — walkthrough viewpoints live in local storage, capped and validated
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Exploration had no way to return to a useful position, which limits rehearsal and spatial
+orientation.
+
+**Decision.** Store up to six named viewpoints per world under `imagina:waypoints:<world_id>` in local
+storage. Parse defensively, drop malformed or duplicate records, number new locations automatically,
+and teleport through a window event. Do not add a database table or transmit locations.
+
+**Consequences.** Viewpoints are instant, offline, and private to the browser profile. They are not
+exported, do not follow the user across browsers, and are deleted with site data.
+### ADR-108 — walkthrough exposes pointer-pad controls over the same input state
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Keyboard movement and drag-look exclude touch-only and switch users from navigating.
+
+**Decision.** Add on-screen move and look pads that dispatch `imagina:virtual-key` press/release
+events. The walker merges them into the existing held-key set, so physical and virtual input share one
+code path. Pointer capture keeps a press active, and pitch is clamped.
+
+**Consequences.** Touch and switch users can navigate. Controls overlay the canvas but are ordinary
+focusable buttons with labels. They are not a full accessibility solution: no haptics, no XR
+controllers, and no automated screen-reader walkthrough.
+### ADR-109 — interactive props use proximity cues, not behavioural scoring
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Worlds declared interactive objects, but exploration had no interaction with them.
+
+**Decision.** Detect the nearest interactive object within 2.4 m, highlight it, and expose a short
+examine cue selected by object kind. Cues direct attention to spatial or perceptual detail. Do not
+record examinations as performance, do not time them, and do not score them.
+
+**Consequences.** The scene becomes explorable and usable for attention anchoring. Interaction depth
+is limited to a cue; objects cannot be moved or scripted, and no effect on learning is claimed.
+### ADR-110 — atmosphere edits update a saved world in place
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Branching created a new record for every atmosphere change, so simple corrections
+accumulated near-duplicate worlds.
+
+**Decision.** Add an owner-scoped atmosphere update that regenerates the world from its stored
+template and seed, writes the new spec, time, weather, and `updated_at`, and leaves name, lineage,
+and object IDs unchanged. The UI states that geometry is unchanged.
+
+**Consequences.** Users can correct atmosphere without duplicate records. Edits overwrite the previous
+atmosphere, so the prior state is not retained; users who want both should branch. No version history
+is added.
+### ADR-111 — stage timers are user-controlled and store elapsed seconds as an event
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Scenario stages had suggested durations, but elapsed time was neither shown nor retained.
+
+**Decision.** Add a user-started timer with pause and reset. Report elapsed seconds with stage
+completion, validate the range, and store it in the append-only stage event. Do not auto-advance, warn
+audibly, or score adherence to the suggested time.
+
+**Consequences.** Rehearsal pacing becomes observable in audit and export. Elapsed time is descriptive,
+not a performance metric; it is not included in progress estimates and no timing target is enforced.
+### ADR-112 — breathing pacer is optional, visual, and unmeasured
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Guided preparation needs a simple pacing aid that does not depend on following narration
+or imply physiological inference.
+
+**Decision.** Provide a user-started 4-second inhale and 6-second exhale visual pacer with pause, reset,
+and cycle count. Keep it purely visual and local. Do not capture breathing, infer relaxation, score
+adherence, or claim clinical benefit.
+
+**Consequences.** Users can self-pace during preparation. The pacer is not a breathing measurement, not
+a treatment, and not evidence of any outcome; a comfort caveat tells users not to force the count.
+### ADR-113 — narration exposes only local device voices
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Device speech worked but offered no voice or pace choice, which matters for accessibility
+and preference.
+
+**Decision.** Extract `NarrationPlayer`, populate it only from voices whose `localService` flag is true,
+persist the chosen voice URI and rate locally, and bound rate to 0.70–1.10×. Continue to synthesize
+on-device only.
+
+**Consequences.** Users can choose a local voice and pace. Remote or cloud voices are excluded even if
+the browser exposes them, and the chosen voice may be unavailable on another device, in which case the
+system default is used.
+### ADR-114 — N-of-1 registrations are design records, not studies
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The platform needs single-person design infrastructure with a comparator, schedule,
+analysis plan, stopping rule, and delayed transfer check before any efficacy statement, but it does
+not schedule or attach sessions automatically.
+
+**Decision.** Store immutable registration records in `platform_protocols` with a SHA-256 digest over
+canonical plan JSON. Generate a seeded counterbalanced A/B schedule and a fixed analysis description
+server-side. Attach no sessions, compute no outcome, and state the boundary in API, UI, and export.
+
+**Consequences.** Researchers can record and export an a-priori plan and withdraw it. Registration
+is not external preregistration, not an executed study, and not evidence; a registration must not be
+cited as a finding.
+### ADR-115 — world library filtering stays client-side
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Saved worlds are capped at fifty per pseudonym and were listed by recency only.
+
+**Decision.** Filter and sort in the browser over the already-loaded list, with a pure helper and
+unit tests. Do not add a search API or index while the list cap is small.
+
+**Consequences.** Search is instant and works offline with no schema change. Filtering does not
+search world contents beyond name, template, time, and weather; revisit if the cap or fields grow.
+### ADR-116 — APIT expectancy is required before assignment
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Condition assignment is open-label after enrollment, so participants can form expectations
+that differ across arms. Without a pre-assignment rating, expectancy cannot even be described.
+
+**Decision.** Require a single 1–7 expected-improvement rating under the versioned `expectancy-v1`
+prompt, stored on the enrollment before the condition is returned. Publish anchors in the protocol
+response. Treat the rating as a descriptive covariate: no outcome, no prediction, no subgroup test.
+
+**Consequences.** Existing API clients must send the field and receive 422 without it. A single-item
+rating is coarse and unvalidated; it cannot remove expectancy effects and must not be interpreted as
+a mechanism.
+### ADR-117 — Accessibility preferences are browser-local and additive
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The platform supported system reduced-motion but had no in-product motion or text-size
+controls. Storing preferences server-side would create another pseudonymous data record for a purely
+presentational choice.
+
+**Decision.** Keep `reduceMotion` and `largeText` in browser `localStorage` under one versionless JSON
+key, expose them through a cached external store read with `useSyncExternalStore`, and apply them as
+`data-motion` and `data-text` attributes on the document root. The shell synchronizes on mount and on
+cross-tab storage events. Preferences only add restrictions or scale text; they do not override OS
+settings.
+
+**Consequences.** Clearing site storage resets the preferences. Server-rendered HTML uses defaults and
+the client re-renders from storage after hydration. Automated checks cover presence, persistence,
+computed font size, and horizontal overflow, but cannot replace an independent assistive-technology
+audit.
+### ADR-118 — Frontend lint is a release gate, and inert polling is fixed rather than hidden
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Repository ESLint carried 25 warnings across legacy imagina surfaces. Five `catch { /silent/ }`
+blocks were regex literals evaluated and discarded, so they documented nothing. `autoPoll` in the live
+neuroadaptive hook was returned to callers but never started an interval, so enabling it had no effect.
+
+**Decision.** Treat a warning-free repository lint as a release gate. Replace no-op regex catches with
+explicit comments. Make `autoPoll` start a 4-second interval that calls the newest `refresh` through an
+effect-updated ref and clears on cleanup. Remove unused props, imports, and local values instead of
+suppressing them, and fix exhaustive-dependency warnings by binding stable callbacks locally.
+
+**Consequences.** Removing unused props is a breaking change for any out-of-tree consumer of these legacy
+components; none exist in this repository. The polling interval has no dedicated automated test, so it is
+reported as E2, not E3. Lint cleanliness does not establish runtime correctness.
+### ADR-119 — World bundles contain recipes, not generated graphs
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Saved worlds lived only in one SQLite file. Sharing the generated object graph would couple
+imports to the current generator, trust untrusted geometry, and risk carrying pseudonyms or session
+references.
+
+**Decision.** Export `imagina-world-bundle-v1` with only name, template, seed, atmosphere, timestamp, and
+provenance. Import validates the schema version, owner pseudonym, name, known template, non-boolean
+32-bit seed, and non-empty atmosphere, then regenerates through the local generator. The bundle omits
+pseudonym, saved-world id, objects, sessions, and measurements.
+
+**Consequences.** Imports always match the current generator version and can differ visually after a
+generator change; the seed/template recipe is preserved even when the render is not byte-identical.
+Import does not merge or overwrite; it creates a new local world. There is no signature, so bundles are
+data, not trusted code.
+### ADR-120 — Spacing is a transparent heuristic, not an optimized scheduler
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The progress surface reported counts and uncertainty but no next-practice view. A learned
+scheduler or streak mechanic would optimize return frequency, which the product explicitly does not
+want, and would imply validated scheduling evidence that does not exist.
+
+**Decision.** Compute `spacing-v1` deterministically from answered trials: 1, 2, 4, then 7 days after
+each practised block; order goal-selected dimensions first, then due/new, then next-due. Return source
+counts, interval, next-due, suggested exercise/difficulty, and a rest message when the user already
+practised today. No engagement, streak, or compliance term exists. The note states the schedule is not
+optimized or validated.
+
+**Consequences.** The plan is reproducible and explainable, but spacing is not personalized to memory
+decay and has no efficacy evidence. It is a suggestion, never a gate; users can practise any dimension
+at any time.
+### ADR-121 — Scripted reactions, not model-generated characters
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The scenarios declared a cast and lines, but no character ever appeared. A model-generated
+character would require provider credentials, add uncontrolled content, and complicate consent and
+scientific framing. The smallest honest slice is authored, deterministic dialogue attached to choices
+the user already makes.
+
+**Decision.** Decision points may declare `{option: {character_id, line}}`. Stage completion validates
+the option, stores the matched reaction in the append-only `experience.stage_completed` event, returns
+it, and exposes a derived `character_turns` history in the session snapshot. The UI shows cast roles,
+objectives, and history. Unmatched decisions produce no reaction; custom scenarios keep their
+participant-only cast.
+
+**Consequences.** Dialogue is reproducible, offline, and auditable, but it is not adaptive and has a
+small authored branch space. There is no conversational AI, no free-text character response, and no
+claim of autonomous or emotionally responsive characters. Adding model dialogue later requires a
+provider abstraction, consent, and content controls.
+### ADR-122 — Mental folding is generated and scored server-side
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** HYPERION covered rotation, navigation, scene recall, source attribution, and sequence
+order, but no transformation task that requires tracking a changing spatial structure. A free-text or
+image-based task would add rendering and scoring ambiguity.
+
+**Decision.** Add `fold-v1`: 1–3 folds of a 3×3 sheet, one punched cell, four distinct cell-set
+choices. The server simulates each cell through the fold chain, derives the pierced set, generates
+distractors by dropping/adding/shifting cells, and stores the correct set. The client renders the fold
+sequence and choices; it never receives the answer before submission. Chance level is 0.25.
+
+**Consequences.** The item is deterministically generated, self-contained, and objectively scored. It
+uses simplified fold geometry (columns/rows fold onto the centre, not arbitrary creases), so it is a
+behavioural transformation exercise, not a validated measure of mental imagery or spatial ability.
+### ADR-123 — Expectancy is exported and balanced descriptively, never adjusted
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** APIT recorded pre-assignment expectancy but omitted it from the analysis-ready export and
+showed no baseline or expectancy balance. Analysts could not inspect a plausible source of
+confounding, and the primary effect estimate silently ignored it.
+
+**Decision.** Include `expectancy` and `expectancy_prompt_version` in the export. Add per-arm baseline
+and expectancy n/mean plus recorded/missing counts to `/apit/analysis`. Render them as a descriptive
+table with an explicit note that the single item is unvalidated and that the effect estimate is not
+adjusted for it.
+
+**Consequences.** Analysts can see baseline and expectancy imbalance before interpreting any effect.
+The analysis remains exploratory: no p-value, no adjustment, no causal claim. A future covariate model
+requires a larger sample, a prespecified analysis plan, and governance review.
+### ADR-124 — Authored scenarios may include one fixed scene partner
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Built-in scenarios had scripted reactions, but user-authored scenarios were limited to a
+participant-only cast. Authors could not rehearse a conversation with a second person, and the
+dialogue-history feature disappeared for exactly the situations users cared about.
+
+**Decision.** Accept one optional `character_name` and, per decision stage, two fixed `reaction_one` /
+`reaction_two` lines keyed to the two options. Persist the partner as `scene_partner` with an explicit
+“Authored scene partner with fixed lines; not an AI character” objective. Reject lines without a
+partner or decision prompt, a single missing line, or overlong text. Reuse the existing event payload
+and `character_turns` snapshot path.
+
+**Consequences.** Authored scenarios gain reproducible dialogue without a model provider or free-text
+generation. The limit is one partner, two options, and no branching beyond the stage sequence. The
+feature is still local and unvalidated as a rehearsal outcome measure.
+### ADR-125 — Object manipulation uses a two-peg state simulation
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** HYPERION had rotation and folding tasks but no exercise that required tracking labelled
+objects through a sequence of moves. A freely authored block scene would add rendering and ambiguity.
+
+**Decision.** Add `assembly-v1`: three labelled blocks split across two pegs, 2–5 valid top-block
+moves, and four final configurations. The server applies each move, labels pegs bottom-to-top, and
+generates distractors by reversing pegs, swapping top blocks, and seeded fills. Scoring is exact;
+chance is 0.25. The UI renders the initial pegs and move list through the shared choice renderer.
+
+**Consequences.** The task is deterministic and self-contained, and tracks object state without a
+3D dependency. It is a behavioural tracking exercise, not a validated measure of motor imagery,
+working memory, or object-manipulation ability; the simplified two-peg world limits ecological
+validity.
+### ADR-126 — Expert review is an immutable attestation, never an authorization switch
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** Gated HYPNOS protocols carried a static `disabled_pending_expert_review` label but no
+auditable record of what was reviewed, by whom, or against which content. Making an approval toggle
+would let a local checkbox bypass scientific governance.
+
+**Decision.** Hash each protocol's canonical JSON with SHA-256 and store immutable review records
+against that digest, version, reviewer role, decision, scope, conditions, conflicts, and date.
+Expose counts and digest in the catalogue and export. A record is displayed as
+`recorded_pending_authorization` and never mutates `authorization` or enables playback. Playback
+continues to require a code-level authorization change and, for hypnosis protocols, a new decision.
+
+**Consequences.** Review provenance is auditable and content-bound. The record is a self-declared
+local attestation; the software cannot verify credentials, independence, ethics approval, or the
+quality of the review, and it does not constitute scientific validation.
+### ADR-127 — A second retention form is descriptive, not a reliability estimate
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** One held-out retention score cannot show whether performance is stable across
+equivalent stimuli. Calling a retest of the same item “test–retest reliability” would confound
+memory for the answers with measurement consistency, and two forms at one occasion cannot estimate
+an intraclass correlation at the participant level.
+
+**Decision.** Keep form 1 as the pre-existing primary `objective_score` and offer an optional form 2
+from a different seed at the same fixed difficulty. Store both scores, their mean, and absolute
+difference under `parallel_form`, labelled a descriptive parallel-form difference. The UI says
+explicitly that this is not test–retest reliability, not an ICC, and not transfer evidence.
+
+**Consequences.** Users can inspect form-to-form agreement without changing the historical primary
+outcome. A real reliability study still needs repeated occasions, multiple participants, and a
+pre-specified model; none of that is created by this feature.
+### ADR-128 — Rehearsal difficulty changes scaffolding, not hidden content difficulty
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** The simulator offered one presentation of each scenario. A “difficulty” control that
+only changed a label would be theatre; varying character behaviour or outcomes without calibration
+would create an unsupported psychological manipulation.
+
+**Decision.** Offer `guided`, `standard`, and `challenging`. The only implemented difference is
+whether the stage objective is visible before completion; `challenging` hides it until the
+participant reveals it or completes the stage. The session stores the choice and the snapshot
+returns an explicit `scaffolding` contract and support note. The UI states that this is a scaffolding
+choice, not a validated difficulty manipulation.
+
+**Consequences.** Participants can choose the support they want, and the choice is analysable.
+Objective visibility is not a validated manipulation of task difficulty, and it must not be used as
+evidence that training intensity or imagery ability changed.
+### ADR-130 — Assign only APIT conditions whose procedures exist
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** `apit-v1` balanced five condition labels. In the implementation, every practice stage
+generated `scene-recall-v1` at difficulty 0.5 regardless of assignment, the scene remained visible in
+both supported and independent reconstruction, and the active control never ran navigation. The
+labels therefore implied experimental manipulations that did not exist.
+
+**Decision.** `apit-v2` assigns only three conditions with distinct, testable procedures: fixed
+scene presentation at 0.5, adaptive scene difficulty via a documented staircase, and an active
+navigation control during practice stages. Baseline, transfer, and retention remain common. Practice
+trials now carry `condition`, `difficulty`, and `scaffold_visible`; independent reconstruction
+requires hiding the scene before responding. Interactive presentation and scene-free imagery
+practice are explicitly listed as not offered and excluded from balanced blocks.
+
+**Consequences.** The design has fewer arms but each arm is real. Any future protocol that adds the
+omitted conditions must implement and test their procedures before including them in assignment.
+`apit-v1` data, if any existed, cannot be pooled with `apit-v2`.
+### ADR-131 — APIT analysis plans are locked locally to the protocol digest
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** APIT had a versioned protocol and an analysis narrative, but nothing prevented an
+analyst from changing the primary contrast, missing-data rule, or multiplicity stance after seeing
+data. External preregistration is unavailable in this environment.
+
+**Decision.** The protocol exposes a canonical SHA-256 digest. A new
+`platform_apit_registrations` table stores one immutable analysis plan per experiment and protocol
+version, including the plan digest, protocol digest, and creation time. A changed protocol version or
+digest is rejected; duplicate registration is a conflict. Enrollment is not blocked, but `/analysis`
+marks an unregistered contrast as exploratory and the export includes every registration.
+
+**Consequences.** This is a local audit lock, not external preregistration or ethics approval. A
+determined operator can still delete the database or register after collecting data; the record makes
+that visible rather than impossible. Any future external registration must store its identifier and
+must not be conflated with this local lock.
+### ADR-132 — Protocol version increments when content changes; retention is server-gated
+
+**Status:** Accepted (2026-11-26)
+
+**Context.** A registration is unique per experiment and protocol version but bound to a content
+digest. Adding the retention policy changed the digest while the version stayed `apit-v2`, which
+would make re-registration impossible and leave old registrations looking current. Separately, the
+retention stage could be run immediately, so "delayed retention" was only a label.
+
+**Decision.** Any digest-affecting protocol change increments the version; the retention policy moved
+the version to `apit-v2.1`. Retention now requires a completed independent-reconstruction assessment
+and at least 24 hours since that assessment; the server returns the due time otherwise. Analysis
+reports all protocol versions present and flags mixed-version experiments.
+
+**Consequences.** Old `apit-v2` registrations remain historical and do not authorize `apit-v2.1`
+analyses. The 24-hour gate makes same-day retention impossible by design. Externally posted
+assessments bypass the timing check and are not independently verified.
+### ADR-133 — APIT exports use content digests, not signatures
+
+**Status:** Accepted (2026-11-27)
+
+**Context.** APIT export files are the analysis handoff. Without a digest, accidental edits or
+selective post-hoc changes are invisible.
+
+**Decision.** The export includes `export_digest`, computed as SHA-256 over canonical JSON after
+removing `export_digest` and the volatile `exported_at`. `/apit/export/manifest` returns the same
+digest plus protocol and registration digests. The UI labels this as change detection, not
+authorship. No signing key, trusted timestamp, or external custodian exists.
+
+**Consequences.** A digest mismatch proves the content changed after export; a match does not prove
+who produced or when. Anyone who rewrites the content can recompute the digest. Signed manifests
+remain future work requiring key management.
+### ADR-134 — APIT block orders are sealed and persisted
+
+**Status:** Accepted (2026-11-27)
+
+**Context.** ADR-086 derived each block order from the experiment id, protocol version, and block
+index. Anyone who knew those values could precompute the assignment sequence, which defeats
+allocation concealment even when the condition is hidden until consent.
+
+**Decision.** Protocol `apit-v2.2` generates a system-random arm order when a block opens, persists
+it in `platform_apit_block_allocations`, and assigns subsequent positions from the stored order.
+Every enrollment records `allocation_method` (`sealed_block_v1` for new records;
+`derived_block_v1` for migrated history). Analysis reports both methods and warns when they are
+mixed. The protocol digest changes because randomization metadata changed.
+
+**Consequences.** Assignment can no longer be derived from public metadata. The local operator can
+still read the database, so this is prediction resistance, not central concealment. No external
+custodian or registration exists. Legacy v2.1 enrollments remain readable but must not be pooled
+with v2.2 as one randomization sequence without an explicit plan.
+### ADR-135 — Authored preparation protocols are immutable and non-clinical
+
+**Status:** Accepted (2026-11-27)
+
+**Context.** The platform could play only three built-in preparation protocols. Users and researchers
+need to compose local protocols, but free-form authoring can introduce coercive suggestions or
+clinical framing, and mutable protocol text would invalidate session history.
+
+**Decision.** Authors submit a title, purpose, eligibility, limitations, enabled content class, and
+one to six steps. The server validates lengths and timing, rejects clinical/hypnosis vocabulary and
+the existing coercive-suggestion patterns, and derives a content-addressed ID. The full protocol is
+stored as an immutable snapshot with a SHA-256 digest verified on load. Authored protocols use the
+same session lifecycle, consent, comfort threshold, pause, and stop controls. Review attestations may
+be recorded, but recording one does not change authorization.
+
+**Consequences.** Users can play their own non-clinical sequences without a code change. Typos cannot
+be edited in place; a corrected protocol is a new record. The validator is a content filter, not
+expert review, and cannot certify safety or efficacy. Clinical and hypnosis classes remain
+unavailable regardless of authoring.
+### ADR-136 — Export signatures use an explicit local Ed25519 key
+
+**Status:** Accepted (2026-11-27)
+
+**Context.** SHA-256 manifests detect accidental corruption, but a recipient cannot tell whether a
+manifest and its digest were edited together. A signature raises integrity assurance, yet the
+platform is local-first with no accounts, certificate authority, or trusted timestamp.
+
+**Decision.** Key generation is an explicit local action. The Ed25519 private key is written outside
+the database with owner-only permissions where supported and is never returned by the API. Signed
+APIT manifests embed the public key, a fingerprint, the signed digest, and a base64 signature over
+canonical JSON excluding the signature object. `scripts/verify_signed_export.py` verifies offline.
+The UI and docs state that this is not a trusted identity, timestamp, or external registration.
+
+**Consequences.** A recipient can detect post-signing changes given the public key. Losing the key
+prevents verifying past signatures but does not damage data. Anyone with filesystem access can
+replace the key and sign new files, so signatures are not institutional evidence without an external
+trust anchor.
+### ADR-137 — APIT interim looks are descriptive, not sequential-testing boundaries
+
+**Status:** Accepted (2026-11-27)
+
+**Context.** Without a planned denominator, an APIT analysis cannot distinguish interim from final
+data. Implementing alpha spending or stopping rules without a statistician and independent oversight
+would create false assurance.
+
+**Decision.** Registration may record a planned complete sample per primary arm and up to five
+strictly increasing looks. Analysis reports the minimum completed primary-arm count, crossed and next
+looks, and a maturity label. No p-value, alpha boundary, or stop decision is produced.
+
+**Consequences.** Teams can see whether data are interim or at the planned denominator. Repeated
+unadjusted looks remain a risk, documented as RISK-090, until a group-sequential design is adopted.
+### ADR-138 - N-of-1 sessions attach only in planned order and remain descriptive
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** Registered N-of-1 designs had no data path. Letting users attach arbitrary sessions to
+arbitrary arms would break the pre-registered alternation and invite post-hoc selection. Presenting
+a paired difference as an effect would exceed single-person, self-selected data.
+
+**Decision.** A session attaches only to the next empty planned slot, only when owned by the same
+pseudonym, complete, and containing answered training trials in the plan's primary dimension. The
+stored value is the mean over those trials; baseline and other dimensions are excluded. A session
+may appear once per design, and only the latest slot can be detached. After three complete pairs the
+API reports pair differences, median, mean, and a fixed-seed percentile bootstrap interval labelled
+`descriptive_only`, with warnings about self-selection, adherence, and causal interpretation.
+
+**Consequences.** The fixed A/B sequence survives ordinary user behaviour. Automatic scheduling,
+adherence evidence, expectancy control, and delayed-transfer joining remain absent, so the summary
+cannot support efficacy or causal claims.
+### ADR-139 - APIT export is trial-level but never answer-key bearing
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** Stage aggregates were insufficient to audit item difficulty and response patterns, while
+shipping answer keys in a research export risks accidental reuse in later trials.
+
+**Decision.** The APIT bundle adds raw presented items, responses, scores, and timestamps but omits
+answer keys, and the trials CSV mirrors those fields with a row count. An optional assessment session
+id joins only session structure and follow-up retention summaries; it does not become a condition or
+trial-level assignment.
+
+**Consequences.** Researchers can audit scoring inputs and reproduce stage aggregates, but cannot
+re-score from the export. Trial-to-session provenance remains a documented gap.
+### ADR-140 - Portable exports are encrypted in the browser; the database is not
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** Local SQLite is the source of truth and is not SQLCipher-encrypted. Plain JSON exports
+are easy to copy and were unprotected outside the machine. Sending passphrases to the backend would
+create a credential path that the local-first architecture does not otherwise need.
+
+**Decision.** The browser derives an AES-256-GCM key from a 12+ character passphrase using
+PBKDF2-SHA256 with 600,000 iterations, a random salt and IV, and a versioned associated-data string.
+Only the envelope leaves the browser. `scripts/decrypt_export.py` validates the envelope parameters
+and decrypts offline. UI and docs distinguish file encryption from database encryption at rest.
+
+**Consequences.** A copied export is confidential without the passphrase, and the passphrase is
+never stored. Record contents remain readable in the local SQLite file, backups, and process memory;
+full at-rest encryption still requires a database-level solution and key management.
+### ADR-141 - APIT trial links are optional, single-valued, and provenance-only
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** Stage assessments could name a platform session, but individual trial rows could not,
+weakening audit joins to observations and retention checks.
+
+**Decision.** Store a nullable `session_id` on each APIT trial. The runner may select one session
+before a stage starts. An open trial keeps its link, later trials inherit or must match it, and
+completing a stage copies the shared link to the assessment. The API rejects unknown or malformed
+sessions and mixed links. Exports label the field as an operator-entered provenance link.
+
+**Consequences.** Stage summaries and trial rows can be joined to a session timeline without
+changing APIT scoring or condition assignment. The link is not proof that the trial occurred in that
+session, is not required, and does not import platform outcomes into the APIT analysis.
+### ADR-142 - Release provenance is generated locally and signed only optionally
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** IMAGINA has many local dependencies and no release inventory. A signed artifact could
+easily be mistaken for institutional approval or a trusted build.
+
+**Decision.** Provide a CycloneDX 1.5 SBOM generator and a release manifest that records git state,
+runtime, project version, claim ceiling, and the SBOM digest. Signing uses the existing local Ed25519
+format and is optional. Verification requires the SBOM for digest comparison and reports only local
+integrity. Both documents state their coverage limits, and the manifest records that it did not run
+the verification gate.
+
+**Consequences.** A release tree can be inventoried and its manifest checked offline. The SBOM omits
+Python transitives, vulnerability status, licences, and reproducible-build attestations; the
+signature proves no identity or time. Those remain release-engineering work.

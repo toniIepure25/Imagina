@@ -6050,3 +6050,1747 @@ compute/data dependencies.
 
 **Known gaps:** the new runbook is not evidence that the target run succeeds; public-dataset screening
 does not create CRT data; the paper still needs independent review and a named PI.
+
+---
+
+## 2026-11-25 — Unified IMAGINA platform vertical slice (HYPERION / EIDOLON / HYPNOS)
+
+**Objective:** turn the separate ANIMUS, world, and research surfaces into one usable product session
+without upgrading any scientific claim. Ship a working flagship, not only a design document.
+
+**Delivered**
+- Backend platform layer under `backend/app/core/platform/`: session contracts, four workflows,
+  five deterministic exercise families, `adaptive-v1` policy, four procedural worlds, three scripted
+  scenarios, three enabled non-clinical preparation protocols, and a SQLite store with an append-only
+  event sequence.
+- Additive migration `v022_platform_sessions` with `platform_sessions`, `platform_events`,
+  `platform_observations`, `platform_trials`, `platform_followups`.
+- `/api/platform` router with capabilities/catalog, session lifecycle, trials, reflection,
+  observations, stage/step progress, follow-ups, and per-dimension progress.
+- Product UI: `/platform` home (consent, start, resume), `/platform/session/[sessionId]` full runner,
+  `/platform/progress` interval view. Typed client `frontend/lib/platformApi.ts`; "Imagine" added to
+  primary navigation.
+- Documentation: `docs/platform/NORTH_STAR.md`, `ARCHITECTURE.md`, `CAPABILITY_MATRIX.md`,
+  `ROADMAP.md`, `DEMO.md`, `EXECUTION_LEDGER.md`, plus screenshots.
+
+**Verification**
+- `python -m pytest app/tests/test_platform.py`: 22 passed in ~5.5s.
+- `ruff check` on all new backend files: clean.
+- `tsc --noEmit --incremental false`: clean; ESLint clean on new frontend files.
+- `next build`: compiled successfully, 37 routes.
+- Playwright full-flow test: completed every phase in the real production UI, final phase `complete`,
+  zero console errors. Screenshots captured.
+- Repository `verify.py --quick`: **9 passed, 0 failed, 1 skipped** (docker unavailable), including
+  1247+ backend tests and the frontend build/lint/typecheck/vitest/claim audit. See
+  `docs/platform/EXECUTION_LEDGER.md`.
+
+**Defects found and corrected**
+- Platform router was mounted at `/platform` instead of `/api/platform`; fixed and tested.
+- Training trial counts included baseline answers, truncating the phase; added a `phase` column and
+  filtered counts, with a regression test.
+- The first follow-up lifecycle semantics are inconsistent: a session can be `completed` while
+  `phase=followup` and the follow-up is still `scheduled`. Documented as roadmap P0 and
+  `KNOWN_ISSUES.md`; not hidden.
+
+**Claim status:** unchanged at `L1_BEHAVIORAL_ASSISTED`. No human data, calibration, transfer test,
+expert hypnosis review, or commercial validation exists. Neural and diffusion/TTS paths remain
+disabled and are labelled unavailable.
+
+**Known gaps:** independent user testing, export/delete, accessibility audit, follow-up status
+semantics, expert protocol review, and a real local generation provider.
+
+---
+
+## 2026-11-25 — Platform round 2: follow-up semantics, data control, APIT
+
+**Task:** Continue the unified platform transformation from the verified first slice.
+
+**Implemented**
+- Follow-up lifecycle corrected: session stays `active` while the retention follow-up is
+  `scheduled`, and `complete_followup` writes `completed_at`.
+- Schema-versioned session JSON export with server answer keys omitted; cascading session deletion;
+  completion-screen download and delete controls.
+- APIT research infrastructure: additive migration v023, five deterministic permuted-block
+  conditions, five stages, separated practice/held-out seed ranges, consent-gated pseudonym
+  enrollment, validated assessments, descriptive summaries, and analysis-ready export.
+- `/platform/research` protocol and enrollment surface; no manual score entry.
+
+**Verification**
+- `pytest app/tests/test_platform.py app/tests/test_platform_apit.py -q` → **30 passed**.
+- Ruff, TypeScript, ESLint clean; `next build` → 39 routes.
+- Playwright: research page, full flagship flow, export download, delete redirect, **0 console
+  errors**.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend gauntlet
+  1,253 tests / 673.8s.
+
+**Decisions:** ADR-085 (follow-up keeps session active), ADR-086 (APIT permuted blocks).
+
+**Known issues:** RISK-069 closed; RISK-071 partially mitigated; RISK-073 (APIT assessment capture
+UI) opened. Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 3: server-scored APIT capture
+
+**Implemented**
+- Migration v024 `platform_apit_trials`; answer keys remain server-side.
+- Three-trial runner for every APIT stage, with fixed stage-to-task mapping and held-out transfer.
+- Assessment aggregation stores trial ids, mean score, and mean confidence.
+- `/platform/research` accepts task responses only; no manual score entry.
+
+**Verification**
+- `pytest app/tests/test_platform.py app/tests/test_platform_apit.py -q` -> **31 passed**.
+- Ruff, TypeScript, ESLint clean; `next build` -> 39 routes.
+- Playwright: APIT transfer stage through three trials, flagship session, export, delete; **0
+  console errors**.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend gauntlet
+  1,253 tests / 699.6s.
+
+**Decision:** ADR-087 (server-scored APIT), ADR-088 (answer keys stay server-side).
+
+**Known issues:** RISK-073 closed; RISK-069 closed; RISK-071 partially mitigated. Claim ceiling
+unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 4: accessibility baseline
+
+**Implemented**
+- Skip-to-content link; focus moves to the phase heading on transition; phase panel is a live region.
+- Progress intervals have screen-reader text; research errors/results use alert/status roles.
+- Added `frontend/scripts/a11y-platform.mjs` and `npm run test:a11y` for home, research, and session.
+- Verified reduced-motion styles reduce animation/transition durations to 0.001 ms.
+
+**Verification**
+- Accessibility smoke: **passed**, 3 pages, 0 markup issues, 0 console errors.
+- Playwright flagship + APIT + export/delete: **passed**, 0 console errors.
+- Backend platform tests unchanged at **31 passed**.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend gauntlet
+  1,253 tests / 702.2s.
+
+**Known issues:** RISK-074 opened for independent assistive-technology and contrast review; no
+conformance claim is made. Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 4b: local data controls
+
+**Implemented**
+- `/api/platform/data/summary`, `/data/export`, and phrase-gated `DELETE /data`.
+- `/platform/settings`: local inventory, full JSON export, erase-all with exact confirmation.
+- Footer link; export explicitly withholds session and APIT answer keys.
+- Delete scope is `platform_*` only; legacy studio/research data is untouched by design.
+
+**Verification**
+- Focused platform suites: **31 passed**, including counts, export shape, phrase rejection, and
+  zero counts after erase.
+- Playwright flagship + APIT + settings: **passed**, 0 console errors.
+- Accessibility smoke: **passed**, four pages including settings.
+- Production build: **40 routes**.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 711.3s.
+
+**Known issues:** RISK-075 opened for irreversible erase without an automatic backup snapshot.
+Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 5: session audit trail
+
+**Implemented**
+- `/api/platform/sessions/{id}/audit`: ordered events, contiguity, SHA-256 digest.
+- Completed-session UI: audit trail with expandable payloads and digest prefix.
+- Digest explicitly labelled a checksum, not a signature or trusted timestamp.
+
+**Verification**
+- Focused platform suites: **31 passed**, including audit shape and 404 after delete.
+- Playwright: opens audit trail, asserts "sequence intact", export/delete pass, 0 console errors.
+- TypeScript, ESLint, Ruff clean; build 40 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 769.0s.
+
+**Known issues:** RISK-076 opened for the non-signature digest boundary. Claim ceiling unchanged at
+`L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 6: preparation studio
+
+**Implemented**
+- `/platform/preparation`: protocol catalogue, gated classes, consent-gated start.
+- `/api/platform/preparation/protocols` with enabled flags and limitations.
+- Optional device-speech narration in preparation steps: read, pause, resume, stop; no autoplay.
+- Footer entry; no clinical/hypnosis claim; disabled protocols remain unstartable.
+
+**Verification**
+- Focused platform suites: **31 passed**.
+- Playwright: starts a guided preparation session, reaches step 1, then completes the flagship;
+  0 console errors.
+- Accessibility smoke: **passed**, five pages.
+- TypeScript, ESLint, Ruff clean; build 41 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 754.3s.
+
+**Known issues:** narration depends on browser speech voices and was not audibly reviewed; no
+expert review of protocol content. Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 7: authored scenarios
+
+**Implemented**
+- Migration v025 and local `platform_custom_scenarios`.
+- `GET /scenarios`, `POST /scenarios/custom`; session create/snapshot/stage/advance resolve
+  built-in or authored scenarios.
+- `/platform/simulator`: library, 2–6 stage authoring, optional decisions, local save, consent start.
+- Authored scenarios included in full export and global erase.
+- Fixed phase advance trusting client-supplied `completed_stages`.
+
+**Verification**
+- Focused platform suites: **32 passed**.
+- Playwright: authors and starts a scenario; preparation, APIT, flagship, audit, export, delete;
+  0 console errors.
+- Accessibility smoke: **passed**, six pages.
+- TypeScript, ESLint, Ruff clean; build 42 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 535.0s.
+
+**Known issues:** no identity isolation for authored scenarios; no expert review of user content.
+Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 8: personal progress surface
+
+**Implemented**
+- `/platform/progress`: pseudonym lookup, session counts, answered trials, follow-ups due.
+- Separate dimension estimates with 95% intervals, trend, Brier, chance level; no composite score.
+- Session history and retention-check links.
+- Corrected `ProgressReport.sessions` type to the backend summary shape.
+
+**Verification**
+- Playwright loads progress for the completed flagship pseudonym, asserts history and intervals;
+  then exports and deletes the session; 0 console errors.
+- Accessibility smoke: **passed**, seven pages.
+- TypeScript and ESLint clean; build 42 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 750.0s.
+
+**Known issues:** progress is keyed by a self-declared pseudonym; no authentication. Claim ceiling
+unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 9: imagination lab and goal dimensions
+
+**Implemented**
+- `/platform/lab`: five exercise families, 1–3 selectable goal dimensions, policy explanation,
+  consent-gated `imagination_training` start.
+- `SessionCreate.goal_dimensions` validated and persisted; snapshot exposes effective and selected
+  goals; trial assignment uses the session values.
+- Coverage floor still precedes goal fit; no engagement optimization.
+
+**Verification**
+- Focused platform suites: **33 passed**.
+- Playwright starts a lab session then runs progress, scenario, preparation, APIT, flagship, audit,
+  export, and delete; 0 console errors.
+- Accessibility smoke: **passed**, eight pages.
+- TypeScript and ESLint clean; build 43 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 520.9s.
+
+**Known issues:** goal labels are the current five dimensions only; no efficacy or transfer claim.
+Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 10: world preview and library
+
+**Implemented**
+- `/platform/worlds`: four procedural templates, seed/time/weather controls, deterministic preview
+  using the session `WorldStage`, and honest provider/audio labels.
+- `GET /worlds/library?user_id=` reads worlds from session records; no duplicate world store.
+- API test asserts the saved world and template.
+
+**Verification**
+- Focused platform suites: **33 passed**.
+- Playwright previews and regenerates a gallery, then loads saved-world history; then lab,
+  progress, scenario, preparation, APIT, flagship, audit, export, delete; 0 console errors.
+- Accessibility smoke: **passed**, nine pages.
+- TypeScript and ESLint clean; build 44 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,253 tests / 512.5s.
+
+**Known issues:** worlds cannot be edited or saved independently of a session. Claim ceiling
+unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 11: explicit difficulty ceiling
+
+**Implemented**
+- Optional `difficulty_cap` on session creation, enforced for baseline and adaptive trials and
+  exposed in `policy.difficulty_cap`.
+- `/platform/lab`: gentle/balanced/challenge ceiling selection with honest explanation.
+- Session runner shows the effective ceiling.
+- Policy test proves difficulty never exceeds the cap; API test proves persistence.
+
+**Verification**
+- Focused platform suites: **34 passed**.
+- Playwright completes the full journey; 0 console errors.
+- Accessibility smoke: **passed**, nine pages.
+- TypeScript and ESLint clean; build 44 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,254 tests / 509.2s.
+
+**Known issues:** ceiling is fixed per session; no in-session adjustment or rest scheduler yet.
+Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 12: deterministic event replay
+
+**Implemented**
+- `GET /sessions/{id}/replay`: ordered steps derived only from the event log, digest, contiguity,
+  and explicit unrecognized-type disclosure.
+- `/platform/replay/{session}`: restart/back/next/end, phase and timestamp, honest label.
+- Progress history links every session to its timeline.
+- API test compares replay digest with audit digest and requires full recognition.
+
+**Verification**
+- Focused platform suites: **34 passed**.
+- Playwright steps through the replay; 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- TypeScript and ESLint clean; build 45 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,255 tests / 515.9s.
+
+**Known issues:** timeline is not audiovisual; no signed export. Claim ceiling unchanged at
+`L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 13: export integrity
+
+**Implemented**
+- SHA-256 manifest for per-session and whole-database exports.
+- Serializer-stable canonicalization: numbers normalize to tagged decimal strings, so browser and
+  PowerShell round-trips preserve the digest.
+- `scripts/verify_export.py` recomputes and reports mismatch with non-zero exit.
+- Settings shows the digest and verification command after download.
+- API tests recompute both manifests; E2E asserts download and displayed digest.
+
+**Verification**
+- Focused platform suites: **34 passed**.
+- Browser-downloaded bundle: `digest matches; 4 session export(s) verified`.
+- Tampered one-field bundle: digest mismatch, exit 1.
+- Playwright full journey; 0 console errors; a11y ten pages; build 45 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,255 tests / 837.6s (servers running).
+
+**Known issues:** checksum is not a signature; no key management. Claim ceiling unchanged at
+`L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 14: saved worlds
+
+**Implemented**
+- Migration v026 `platform_worlds`; additive, backup-before-upgrade.
+- Saved-world API: create, pseudonym-scoped list, rename, delete; export and erase include worlds.
+- Worlds page: name and save the current preview, inline rename, delete, separate session history.
+- Backend lifecycle test; Playwright save/rename/delete; migration backup assertion resolves Windows
+  short paths before comparing.
+
+**Verification**
+- Focused platform suites: **35 passed**.
+- Migration/backup suites: **23 passed**.
+- Playwright full journey: **passed**, 0 console errors.
+- Accessibility smoke: ten pages passed. Build: 45 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**; backend
+  gauntlet 1,257 tests / 722.7s.
+
+**Known issues:** a saved world cannot yet be opened in first person, edited, branched, or used to
+start a session directly. Claim ceiling unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-25 — Platform round 15: saved-world rehearsal linkage
+
+**Implemented**
+- `saved_world_id` on session experience; ownership check, exact seed/atmosphere reuse, context and
+  event provenance, rejection after deletion.
+- “Rehearse” link from a saved world; simulator prefill and banner; create sends the id.
+- API test asserts saved seed/atmosphere in the created session and rejection of a deleted id.
+- Playwright follows Rehearse and still completes the journey.
+
+**Verification**
+- Focused platform suites: **35 passed**.
+- Playwright: **passed**, 0 console errors.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,257 tests / 785.9s.
+
+**Known issues:** editing composition or branching a saved world remains open. Claim ceiling
+unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-26 — Platform round 16: APIT analysis readiness
+
+**Implemented**
+- Pure `analysis_summary()` with per-arm coverage, missing-stage counts, and a pre-specified primary
+  contrast.
+- Effect suppression until each primary arm has three transfer scores; otherwise a fixed-seed
+  bootstrap difference labelled exploratory and non-causal.
+- `GET /api/platform/apit/analysis` and a research-page readiness control; two unit tests and an E2E
+  check.
+
+**Verification**
+- Focused platform/APIT suites: **37 passed**.
+- Playwright full journey: **passed**, 0 console errors.
+- ESLint/tsc clean (warnings only); build 45 routes.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,257 tests / 733.6s.
+
+**Known issues:** no participants, no pre-registration, no sample-size calculation. Claim ceiling
+unchanged at `L1_BEHAVIORAL_ASSISTED`.
+---
+
+## 2026-11-26 — Platform round 17: APIT withdrawal
+
+**Implemented**
+- `delete_apit_participant()` with per-table counts.
+- `DELETE /api/platform/apit/participants/{id}` requiring the pseudonym to be repeated; forbidden
+  on mismatch, not-found when absent.
+- Research-page withdrawal control; clears enrollment and reports counts; explicitly leaves platform
+  sessions intact.
+- Test covers refusal, cascade counts, and not-found follow-up; E2E withdraws after a stage.
+
+**Verification**
+- APIT suite: **10 passed**; focused platform/APIT: **38 passed**.
+- Playwright full journey: **passed**, 0 console errors.
+- Build 45 routes; ESLint/tsc clean (warnings only).
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet **1,267 tests / 864.2s** after adding the APIT suite to the gate.
+
+**Known issues:** sessions and observations are not erased by this action. Claim ceiling unchanged.
+---
+
+## 2026-11-26 — Platform round 18: completed retention checks
+
+**Implemented**
+- `completed_followups()` returns completed delayed checks with parsed reflection payload.
+- `GET /api/platform/progress` now includes `retention`.
+- Progress page table for completed checks with an explicit self-report caveat.
+
+**Verification**
+- Focused platform suite: **28 passed**.
+- Playwright full journey: **passed**, 0 console errors (retention table asserted).
+- Build 45 routes; ESLint/tsc clean (warnings only).
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,267 tests / 874.9s.
+
+**Known issues:** no objective retention delta; no pre-registered N-of-1 plan.
+---
+
+## 2026-11-26 — Platform round 19: world variants and ownership
+
+**Implemented**
+- Migration v027 adds `parent_world_id`.
+- `POST /worlds/saved/{id}/branch` reuses template/seed, applies new atmosphere, records lineage.
+- Rename and delete require `user_id`; foreign pseudonym gets 403.
+- Worlds UI Variant form and lineage note.
+
+**Verification**
+- Platform + migration suites: **51 passed**.
+- Playwright full journey: **passed**, 0 console errors (variant created/deleted, original survives).
+- Build 45 routes; ESLint/tsc clean (warnings only).
+- First gate run failed on a hard-coded schema-version assertion in `test_animus_studio_integrity`;
+  updated to the head version (27).
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,267 tests / 759.5s.
+
+**Known issues:** no in-place world editing or nested branch visualisation.
+---
+
+## 2026-11-26 — Platform round 20: world walkthrough
+
+**Implemented**
+- `WorldWalkthrough` R3F component driven by the procedural world spec.
+- Plan/Walk toggle, drag-look, W/A/S/D and arrows, stage-bounded movement.
+- WebGL capability check with an explicit fallback.
+- Honest labels: props are not collidable; XR untested.
+
+**Verification**
+- Playwright full journey: **passed**, canvas rendered, movement key sent, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Build 45 routes; ESLint/tsc clean (warnings only); one file-level immutability rule disabled for
+  imperative R3F camera updates.
+- Screenshot: `docs/platform/assets/platform-world-walk.png`.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,267 tests / 734.6s.
+
+**Known issues:** no collision, no spatial audio in 3D, no XR hardware verification.
+---
+
+## 2026-11-26 — Platform round 21: walkthrough collision
+
+**Implemented**
+- Pure `isBlocked()` footprint test in `lib/walkthrough.ts`.
+- X/Z separated movement with sliding and a 0.4 m player pad.
+- Windows and lights remain non-blocking.
+- Vitest covers blocking, clearance, and empty obstacles.
+
+**Verification**
+- Vitest collision suite: **3 passed**.
+- Playwright full journey: **passed**, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Screenshot regenerated.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,267 tests / 759.8s.
+
+**Known issues:** no slopes, stairs, moving props, or capsule-vs-mesh collision.
+---
+
+## 2026-11-26 — Platform round 22: positioned procedural ambience
+
+**Implemented**
+- Deterministic `soundRecipe()` with a seeded fallback.
+- HRTF-panned oscillators at prop positions, low-pass master, opt-in start/stop.
+- Walker publishes camera pose to the AudioContext listener at 10 Hz.
+- Copy clarifies that the spec stores a descriptor and the walkthrough synthesizes it locally.
+
+**Verification**
+- Vitest recipe suite: **3 passed**.
+- Playwright full journey: **passed**, sound toggle asserted, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Screenshot refreshed with sound enabled.
+- `python scripts/verify.py --quick` -> **9 passed, 0 failed, 1 skipped (docker)**;
+  backend gauntlet 1,267 tests / 735.5s.
+
+**Known issues:** audibility and loudness not reviewed; synthesis is not a validated environment.
+---
+
+## 2026-11-26 — Platform round 23: authored-scenario deletion
+
+**Implemented**
+- Store and service owner-scoped `delete_custom_scenario`.
+- `DELETE /scenarios/custom/{scenario_id}` with pseudonym query and 204 response.
+- Simulator Delete action with confirmation and selection reset.
+
+**Verification**
+- Pytest custom-scenario tests: **2 passed** (new test covers foreign 403, built-in 403, missing
+  pseudonym 422, 204, repeat 404, empty list, absent export).
+- Playwright full journey: **passed**, authored scenario deleted, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Focused platform/APIT: **39 passed**. erify.py --quick: **9 passed, 0 failed, 1 skipped**;
+  1,268 tests / 714.5s.
+
+**Known issues:** deletion is irreversible and leaves referencing session snapshots intact.
+---
+
+## 2026-11-26 — Platform round 24: per-pseudonym erasure
+
+**Implemented**
+- Store `delete_user_data` with per-table counts and scoped deletes.
+- `DELETE /data/users/{user_id}` gated by `ERASE USER`, with explicit APIT exclusion.
+- Settings pseudonym-erasure section with count feedback.
+
+**Verification**
+- New pytest covers denied phrase, scoped removal, foreign preservation, and APIT exclusion statement.
+- Playwright full journey: **passed**, authored pseudonym erased, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Focused platform/APIT: **40 passed**. erify.py --quick: **9 passed, 0 failed, 1 skipped**;
+  1,269 tests / 767.8s.
+
+**Known issues:** APIT records cannot be mapped to the pseudonym and are not erased; no backup.
+---
+
+## 2026-11-26 — Platform round 25: objective retention probe
+
+**Implemented**
+- Follow-up-scoped `scene-recall-v1` assignment with answer-key suppression.
+- `answer_retention` scoring, behavioural observation, and payload merge.
+- Follow-up completion merges rather than overwrites payload.
+- Follow-up UI and progress Reconstruction column.
+
+**Verification**
+- Focused platform/APIT: **40 passed**; new assertions cover task reuse, zero score, and progress
+  exposure.
+- Playwright full journey: **passed**, retention scene scored, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- Surface capture: **ok**, no errors.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 744.1s.
+
+**Known issues:** one fixed-difficulty item per follow-up; not a validated retention test and not
+evidence of transfer.
+---
+
+## 2026-11-26 — Platform round 26: saved walkthrough viewpoints
+
+**Implemented**
+- Validating, de-duplicating, six-item waypoint parser and adder.
+- Local-storage viewpoints per world with save, jump, and delete.
+- Walker teleport listener preserving eye height.
+
+**Verification**
+- Vitest waypoint suite: **4 passed**.
+- Playwright full journey: **passed**, viewpoint save/jump/delete, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 759.0s.
+
+**Known issues:** viewpoints are browser-local, not exported, and limited to six per world.
+---
+
+## 2026-11-26 — Platform round 27: on-screen walkthrough controls
+
+**Implemented**
+- Move and look pads with pointer capture, keyboard activation, and labels.
+- Shared held-input state with physical keyboard input.
+- Clamped pitch and live position readout.
+
+**Verification**
+- Playwright full journey: **passed**, held Move forward changed the position, Look right held,
+  0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- TypeScript, ESLint, and production build: **clean**.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 749.2s.
+
+**Known issues:** no haptics, no XR controller support, and no human screen-reader walkthrough.
+---
+
+## 2026-11-26 — Platform round 28: interactive walkthrough objects
+
+**Implemented**
+- Nearest-interactive-object helper with radius and tests.
+- Walkthrough proximity highlight and labelled inspector.
+- Kind-specific examine cues; no timing or scoring.
+
+**Verification**
+- Vitest walkthrough suite: **6 passed**.
+- Playwright full journey: **passed**, inspector and cue exercised, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 769.4s.
+
+**Known issues:** props are not movable, examinations are not persisted, and cue effects are untested.
+---
+
+## 2026-11-26 — Platform round 29: in-place world atmosphere editing
+
+**Implemented**
+- Owner-scoped atmosphere update at the same template and seed.
+- `POST /worlds/saved/{id}/atmosphere` with schema and missing-record handling.
+- Edit atmosphere controls with geometry-preservation copy.
+
+**Verification**
+- Focused platform/APIT: **40 passed**.
+- Playwright full journey: **passed**, edit to night/fog persisted, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 784.9s.
+
+**Known issues:** edits overwrite the prior atmosphere with no version history; branch for comparison.
+---
+
+## 2026-11-26 — Platform round 30: rehearsal stage timing
+
+**Implemented**
+- Start/pause/reset timer with suggested-duration countdown and progress bar.
+- `elapsed_seconds` sent on stage completion and stored in the audit event.
+- Server-side 0–86,400 validation; timer never auto-advances.
+
+**Verification**
+- Focused platform/APIT: **40 passed**, including exact elapsed values.
+- Playwright full journey: **passed**, timer advanced and persisted elapsed ≥1s, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 771.3s.
+
+**Known issues:** timing is descriptive only and is not part of progress or performance estimates.
+---
+
+## 2026-11-26 — Platform round 31: optional breathing pacer
+
+**Implemented**
+- Deterministic 4s/6s frame function with clamping and tests.
+- Optional visual pacer in the live preparation step with pause, reset, and cycle count.
+- Comfort caveat and explicit non-measurement framing.
+
+**Verification**
+- Vitest breathing suite: **4 passed**.
+- Playwright full journey: **passed**, pacer started, paused, reset, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 807.1s.
+
+**Known issues:** pacer is visual only, not measured, and not linked to any outcome.
+---
+
+## 2026-11-26 — Platform round 32: local narration voice and speed
+
+**Implemented**
+- Standalone narration component with a local-voice picker and persisted preference.
+- Bounded 0.70–1.10× speed with persisted value.
+- Pause, resume, and stop retained; on-device synthesis only.
+
+**Verification**
+- Playwright full journey: **passed**, voice and speed controls exercised, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- TypeScript, ESLint, and production build: **clean**.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,269 tests / 744.5s.
+
+**Known issues:** only voices the browser marks local are listed; voice availability varies by device.
+---
+
+## 2026-11-26 — Platform round 33: registered N-of-1 design templates
+
+**Implemented**
+- Migration v028 and `platform_protocols` table with content digest.
+- Deterministic balanced schedule, fixed analysis, stopping rule, and limitations.
+- Four research protocol API routes with pseudonym scoping and withdrawal.
+- Research-page registration form, schedule, digest, download, and withdrawal.
+- Export and both erasure paths include registrations.
+
+**Verification**
+- Protocol tests: **9 passed**; focused backend suite: **83 passed**.
+- Playwright full journey: **passed**, registration and withdrawal, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,278 tests / 735.5s.
+
+**Known issues:** registrations are design records only; no sessions are attached and no outcome is
+computed. Registration is not external preregistration or ethics approval.
+---
+
+## 2026-11-26 — Platform round 34: saved-world search and sort
+
+**Implemented**
+- Pure `filterWorlds` helper with case-insensitive fields and non-mutating sort.
+- Search field, sort selector, visible/total count, and no-match state on the worlds page.
+- Four unit tests for recency, name, fields, and immutability.
+
+**Verification**
+- Vitest world-library suite: **4 passed**.
+- Playwright full journey: **passed**, search/no-match/clear/sort, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,282 tests / 730.1s.
+
+**Known issues:** client-side filtering covers the loaded page (up to fifty worlds) and four display
+fields only.
+---
+
+## 2026-11-26 — Platform round 35: pre-assignment APIT expectancy
+
+**Implemented**
+- Migration v029 adds expectancy and prompt version to APIT enrollments.
+- Required 1–7 rating validated in service and schema, returned with assignment.
+- Versioned expectancy metadata in the public protocol.
+- Research-page selector and echo; export includes both fields.
+
+**Verification**
+- APIT tests: **11 passed**; focused backend suite: **75 passed**.
+- Playwright full journey: **passed**, expectancy 6/7 recorded, 0 console errors.
+- Accessibility smoke: **passed**, ten pages.
+- erify.py --quick: **9 passed, 0 failed, 1 skipped (docker)**; 1,283 tests / 722.5s.
+
+**Known issues:** single-item unvalidated rating; cannot control or remove expectancy effects.
+---
+
+## 2026-11-26 — Platform round 36: browser-local interface access preferences
+
+**Implemented**
+- Preference store with malformed-JSON fallback, boolean coercion, and root data attributes.
+- Shell synchronizer for every platform page and cross-tab storage updates.
+- Settings toggles for reduced motion and larger text (16→18px), with CSS overrides.
+- Four unit tests and browser checks for persistence, computed size, and overflow.
+
+**Verification**
+- Vitest preference tests: **4 passed**.
+- Playwright full journey: **passed**, 0 console errors, no horizontal overflow at 18px.
+- Accessibility smoke: **passed**, ten pages.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,287 tests.
+
+**Known issues:** automated baseline only; no independent screen-reader or contrast audit.
+---
+
+## 2026-11-26 — Platform round 37: frontend dead-code cleanup
+
+**Implemented**
+- Replaced five no-op regex catches in `useImaginaSession` with explicit comments.
+- Made legacy live-demo `autoPoll` functional with a 4s interval and cleanup.
+- Removed unused props, imports, interfaces, and variables across legacy panels/hooks.
+- Fixed two exhaustive-dependency warnings by binding `refreshAll` locally.
+
+**Verification**
+- Repository-wide ESLint: **0 errors, 0 warnings**.
+- TypeScript and production build: **clean**, 45 routes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,289 tests / 723.2s.
+- Two hook tests cover disabled polling, the 4s refresh, and unmount cleanup.
+
+**Known issues:** removed props could affect out-of-tree consumers.
+---
+
+## 2026-11-26 — Platform round 38: portable world bundles
+
+**Implemented**
+- `imagina-world-bundle-v1` export/import for saved world recipes, without pseudonym or sessions.
+- Strict import validation and regeneration through the local procedural generator.
+- Owner-only export with 403/404 handling; typed API contracts.
+- Per-world Export and labelled Import world file in `/platform/worlds`.
+
+**Verification**
+- Backend: **12 passed** in `test_platform_world_bundles.py`, including eight invalid bundles.
+- Playwright: downloads, asserts no identifiers, imports renamed copy, sees three worlds, deletes all;
+  **0 console errors**. Accessibility smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,301 tests / 583.9s.
+
+**Known issues:** bundle is unsigned; generator changes can alter the regenerated appearance.
+---
+
+## 2026-11-26 — Platform round 39: transparent spacing and rest
+
+**Implemented**
+- `spacing-v1` practice plan inside `GET /progress/{user_id}`.
+- 1/2/4/7-day intervals, goal-first ordering, next-due timestamps, suggested exercise/difficulty.
+- Same-day practice returns `practised_today` and a rest message; no engagement term.
+- Practice rhythm panel with heuristic label, rest note, dimension due list, Lab link.
+
+**Verification**
+- Backend: **5 passed** in `test_platform_practice_plan.py`; flagship flow asserts plan presence.
+- Playwright: rhythm, heuristic label, rest note, Lab link; **0 console errors**. A11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,306 tests / 768.5s.
+
+**Known issues:** spacing is fixed, not fitted to individual forgetting; no efficacy evidence.
+---
+
+## 2026-11-26 — Platform round 40: scripted rehearsal characters
+
+**Implemented**
+- Authored decision reactions for public-speaking and interview scenarios.
+- Character objectives in the built-in cast.
+- Reaction stored in `experience.stage_completed`; `character_turns` in the session snapshot.
+- Cast panel and persistent dialogue history in the experience phase.
+
+**Verification**
+- Flagship flow asserts two turns, character ids, and an exact authored line.
+- Playwright: cast objectives, both reaction lines, 0 console errors. A11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,306 tests / 764.4s.
+
+**Known issues:** no model-generated dialogue, no free-text response, small authored branch space.
+---
+
+## 2026-11-26 — Platform round 41: mental transformation exercise
+
+**Implemented**
+- `fold-v1` mental-folding task on a 3×3 sheet with 1–3 folds and exact cell-set scoring.
+- Server-side fold simulation; four distinct choices; chance level 0.25.
+- Generic `choice` task renderer with fold sequence, punch cell, and options.
+- Updated policy coverage, progress label, and E2E trial helper.
+
+**Verification**
+- Unit test: determinism, four distinct options, exact scoring, wrong-answer zero.
+- Flagship flow and Playwright exercise the fold item; 0 console errors. A11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,307 tests / 752.9s.
+
+**Known issues:** simplified fold geometry; not a validated spatial-ability measure.
+---
+
+## 2026-11-26 — Platform round 42: APIT baseline and expectancy balance
+
+**Implemented**
+- APIT export includes `expectancy` and `expectancy_prompt_version`.
+- `/apit/analysis` reports per-arm baseline and expectancy means plus recorded/missing counts.
+- Research UI renders a descriptive balance table and expectancy line, with unvalidated wording.
+
+**Verification**
+- Unit: arm means, counts, missing expectancy, unvalidated note.
+- Export test: both expectancy fields present.
+- Playwright: table and counts render; 0 console errors. A11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,308 tests / 731.9s.
+
+**Known issues:** expectancy is a single unvalidated item; balance is descriptive and not adjusted.
+---
+
+## 2026-11-26 — Platform round 43: authored scene partners
+
+**Implemented**
+- Optional scene partner name for custom scenarios.
+- Per-decision fixed replies for both options, persisted as reactions.
+- Cast entry `scene_partner` explicitly marked as authored, not an AI character.
+- Authoring fields and validation for incomplete/overlong lines.
+
+**Verification**
+- API test: cast, reactions, missing partner, missing second line.
+- Playwright authors the partner/replies, saves, and verifies persisted cast/reaction.
+- A11y smoke passes; 0 console errors.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,309 tests / 821.3s.
+
+**Known issues:** one partner and two options only; dialogue is fixed and not adaptive.
+---
+
+## 2026-11-26 — Platform round 44: object manipulation exercise
+
+**Implemented**
+- `assembly-v1` two-peg, three-block transfer task with exact final-configuration scoring.
+- Server-side move simulation; four distinct options; chance 0.25.
+- Generalized choice renderer for peg state and move lists.
+- Progress label and E2E trial helper.
+
+**Verification**
+- Unit test: determinism, move count, distinct options, exact/incorrect scoring.
+- Flagship flow passes; Playwright completes; 0 console errors. A11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,310 tests / 733.5s.
+
+**Known issues:** simplified two-peg world; not a validated object-manipulation measure.
+---
+
+## 2026-11-26 — Platform round 45: HYPNOS review attestations
+
+**Implemented**
+- Per-protocol SHA-256 content digest and `platform_protocol_reviews` (`v030`).
+- Immutable attestation API with version/digest/future-date/affirmation validation.
+- Catalogue exposes digest, review count, and `recorded_pending_authorization`.
+- Reviews included in export and counts; per-pseudonym erase covers reviews by reviewer id.
+- UI shows review status on enabled and gated protocol cards.
+
+**Verification**
+- Migration upgrade and idempotency tests pass.
+- API test records approval on a disabled protocol, then proves `ProtocolDisabled` still raises;
+  rejects wrong digest and future date; export/count assertions.
+- Flagship flow passes; Playwright 0 console errors; a11y smoke passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,311 tests / 761.4s.
+
+**Known issues:** attestations are self-declared and unverified (RISK-080); they never enable playback.
+---
+
+## 2026-11-26 — Platform round 46: parallel-form retention consistency
+
+**Implemented**
+- Optional second held-out `scene-recall-v1` form with a different seed at difficulty 0.6.
+- Form 1 remains the primary `objective_score`; payload adds `objective_scores` and
+  `parallel_form` (mean, absolute difference, explicit non-reliability note).
+- Session runner loads/submits the second form and shows the difference.
+- Progress table adds a parallel-difference column.
+
+**Verification**
+- Flagship service test: distinct scenes, exact second score, `{1:0.0,2:1.0}`, mean 0.5, difference 1.0.
+- Platform suite 36 passed; build, Playwright both forms, a11y smoke pass; 0 console errors.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,312 tests / 563.6s.
+
+**Known issues:** same-occasion forms do not estimate reliability; effective difficulty may differ (RISK-081).
+---
+
+## 2026-11-26 — Platform round 47: rehearsal difficulty and other-path outcomes
+
+**Implemented**
+- `experience.rehearsal_difficulty` (`guided`/`standard`/`challenging`, default standard).
+- Snapshot `scaffolding` contract; challenging hides the objective until revealed or completed.
+- Simulator selector with an explicit non-validation note.
+- Unchosen scripted reactions exposed as `alternatives` and shown as “Other path not taken”.
+- Catalogue lists rehearsal difficulties.
+
+**Verification**
+- Service tests: challenging/standard scaffolding, invalid value rejection, alternative option/name/line.
+- Platform suite passes; build, Playwright alternative-disclosure assertion, a11y smoke, 0 console errors.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,313 tests / 484.6s.
+
+**Known issues:** challenge level changes hint visibility only, not calibrated difficulty (RISK-082).
+---
+
+## 2026-11-26 — Platform round 48: home recommended practice and doc consistency
+
+**Implemented**
+- Home loads `practice_plan.next_practice` and shows exercise, dimension, suggested difficulty,
+  due date, status, and a deep link that preselects the dimension in the Lab, with an explicit
+  non-improvement note.
+- Added one shared dimension-label map, fixing missing labels in Lab and progress.
+- Corrected current family count from five to seven in UI, North Star, report, matrix, and brief.
+- Repaired mojibake in four current-status documents; no remaining `â`/`Ã` artifacts.
+
+**Verification**
+- Playwright asserts the recommendation card, dimension deep link, and preselected Lab focus; a11y
+  smoke 0 errors.
+- Production build, TypeScript, ESLint clean.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,313 tests / 492.8s.
+---
+
+## 2026-11-26 — Platform round 49: APIT condition delivery made real
+
+**Implemented**
+- `apit-v2` assigns three implemented conditions: fixed scene at 0.5, adaptive scene staircase, and
+  active navigation control; baseline/transfer/retention remain common.
+- Practice stages are condition-aware; trials expose condition, difficulty, and scaffold visibility.
+- Supported reconstruction shows the scene; independent/baseline/retention hide it before responding.
+- APIT trial runner supports navigation items and displays condition/difficulty.
+- Interactive and scene-free imagery conditions are explicitly not offered and excluded from blocks.
+- Protocol v1 five-label assignment superseded; docs/matrix/demo updated.
+
+**Verification**
+- 13 APIT tests including condition-task, adaptive-staircase, and scaffold-visibility assertions.
+- Playwright hides a baseline scene, then runs the transfer flow; a11y 0 console errors.
+- Production build, TypeScript, ESLint clean.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,279 backend + 171 frontend
+  tests / 491.4s backend.
+
+**Known issues:** only three arms; no participants, preregistration, power analysis, or effect.
+---
+
+## 2026-11-26 — Platform round 50: local APIT pre-analysis lock
+
+**Implemented**
+- Canonical protocol SHA-256 digest in `/apit/protocol`.
+- `platform_apit_registrations` (`v031`) with one immutable plan per experiment/protocol version.
+- `GET/POST /apit/registrations`; duplicate and version/digest mismatches rejected.
+- Export includes registrations; `/analysis` reports registered vs exploratory.
+- Research UI locks the displayed plan, shows plan/protocol digests, and labels an unregistered
+  contrast exploratory.
+
+**Verification**
+- Registration lock, duplicate, mismatch, wrong-contrast, export, and analysis-flag tests.
+- Playwright locks the plan before enrollment, then completes the flagship flow; a11y 0 errors.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,281 backend + 171 frontend
+  tests / 621.3s backend.
+
+**Known issues:** local lock only; enrollment is not blocked; no external preregistration, signature,
+or custodian.
+---
+
+## 2026-11-26 — Platform round 51: server-enforced APIT retention
+
+**Implemented**
+- Retention requires a completed independent-reconstruction assessment.
+- Retention rejected until 24 hours after that assessment; protocol exposes the policy.
+- Protocol bumped to `apit-v2.1`; mixed-version experiments are flagged in analysis.
+- Trial UI states the retention window.
+
+**Verification**
+- Missing-anchor, early-retention, delayed-start, and mixed-version tests (APIT 17 passed).
+- Playwright selects retention early and confirms the server rejection; full flagship flow passes.
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,283 backend + 171 frontend
+  tests / 723.9s backend.
+
+**Known issues:** externally posted retention assessments bypass timing verification; no real
+retention data exists.
+---
+
+## 2026-11-27 — Platform round 52: APIT export and manifest digests
+
+**Implemented**
+- `export_digest` over canonical export JSON excluding `export_digest`/`exported_at`.
+- `GET /apit/export/manifest` with protocol, registration, and export digests and counts.
+- Research UI downloads the manifest; copy states it detects changes, not authorship.
+
+**Verification**
+- Digest stability across repeated exports, tamper mismatch, manifest equality.
+- Playwright downloads and validates the manifest; full flagship flow and a11y pass.
+- TypeScript/ESLint clean; production build passed.
+
+**Known issues:** unkeyed digest, no signature or trusted timestamp; anyone can recompute it.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,284 backend + 171 frontend
+  tests / 782.1s backend.
+- Playwright: manifest download valid, full flagship flow, 0 console errors; a11y 0 errors.
+---
+
+## 2026-11-27 — Platform round 54: simulated pipeline recovery
+
+**Implemented**
+- `simulate_recovery()` runs production APIT contrast/bootstrap on synthetic independent arms.
+- `GET /apit/model-recovery` with bounded effect, arm size, replicates, and seed.
+- Research UI button, synthetic label, assumptions, and explicit “not power analysis” warning.
+
+**Verification**
+- 20 APIT tests: null recovery, positive-effect recovery, invalid ranges.
+- Playwright runs the check and asserts the synthetic panel; 0 console errors; a11y pass.
+- TypeScript, ESLint, production build pass.
+
+**Known issue:** RISK-087 — toy generator; not power, not task validation.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,286 backend + 171 frontend
+  tests / 772.5s backend.
+- Playwright: simulated recovery panel, full flagship flow, 0 console errors; a11y 0 errors.
+---
+
+## 2026-11-27 — Platform round 55: per-protocol-version APIT analysis
+
+**Implemented**
+- Optional `protocol_version` filter on `/apit/analysis`; counts, quality, contrast, and registration
+  lookup are version-scoped.
+- `filtered_protocol_version` in the response; unknown versions return empty counts.
+- Research UI offers “Analyze <version> only” when mixing is detected.
+
+**Verification**
+- Service test covers mixed, filtered, legacy, and unknown versions (21 APIT tests).
+- Live browser check: mixed warning → filter → “Filtered to protocol apit-v2.1”, enrolled 1, 0 errors.
+- TypeScript, ESLint, production build pass; E2E and a11y pass.
+
+**Caveat:** filtering is descriptive; it does not make a cross-version contrast confirmatory.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,287 backend + 171 frontend
+  tests / 869.3s backend.
+---
+
+## 2026-11-27 — Platform round 56: offline sensor replay
+
+**Implemented**
+- `imagina-sensor-replay-v1` contract with bounded windows, quality, units, sampling rate, and
+  research-local/simulated authorization.
+- Replay ingestion and labelled observation listing endpoints.
+- `/platform/sensors` import/inspection surface with explicit no-live-device/no-decoding boundaries.
+- Playwright and accessibility coverage for the new page.
+
+**Verification**
+- Contract overlap rejection, authorization rejection, persistence, and provenance tests pass.
+- Full E2E imports 3 windows, reloads them, 0 console errors; a11y 11 pages.
+- TypeScript, ESLint, production build pass.
+
+**Known issue:** RISK-088 — replay input is structurally valid but not device-attested.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,289 backend + 171 frontend
+  tests / 805.0s backend.
+- Playwright: sensor replay import/list, full flagship flow, 0 console errors; a11y 11 pages.
+---
+
+## 2026-11-27 — Platform round 57: replay quality summary
+
+**Implemented**
+- `imagina-replay-quality-v1` descriptive report: per-feature spread, flat flags, robust outliers,
+  usable fraction, window duration.
+- Sensor page displays the summary and its limits.
+
+**Verification**
+- Pure quality checks and replay response assertions pass.
+- Playwright sees the quality summary; E2E and a11y pass with 0 console errors.
+- TypeScript, ESLint, production build pass.
+
+**Caveat:** descriptive only; flat/outlying values may be valid physiology and are not corrected.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,290 backend + 171 frontend
+  tests / 849.2s backend.
+---
+
+## 2026-11-27 — Platform round 58: authored world props
+
+**Implemented**
+- Up to 8 user-positioned authored props on saved worlds, validated by kind/label/bounds.
+- Props persist through atmosphere edits, branching, rehearsal start, and world export/import.
+- Worlds page adds/removes props and previews them in plan and walk views.
+
+**Scientific integrity**
+- Corrected the APIT fixed-presentation text: every arm hides the scene before independent
+  reconstruction. Added an explicit limitation that fixed and adaptive arms differ in difficulty
+  policy, not scaffold persistence.
+
+**Verification**
+- Saved-world lifecycle API test covers authored positions, preservation, export, rehearsal, branch,
+  and invalid kind.
+- Full Playwright adds a prop, saves, reads it back through the API, and completes the flagship flow.
+- TypeScript, ESLint, production build pass; a11y 11 pages.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,290 backend + 171 frontend
+  tests / 644.7s backend.
+---
+
+## 2026-11-27 — Platform round 59: sealed APIT allocation
+
+**Implemented**
+- APIT `v2.2` uses a system-random block order persisted before the block opens.
+- Migration v032 adds `platform_apit_block_allocations` and `allocation_method`.
+- Analysis and the research page report allocation methods and warn when mixed.
+- ADR-134 supersedes ADR-086.
+
+**Verification**
+- Existing v31 database migrates to v32 with the new column/table.
+- Sealed-order enrollment test; 52 focused tests; full Playwright and a11y pass.
+- TypeScript, ESLint, production build pass.
+
+**Caveat:** Local operator can read the database. This resists prediction from public metadata, not
+central concealment; no external custodian or registration exists.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,291 backend + 171 frontend
+  tests / 725.4s backend.
+- Existing v31 database migrated to v32; sealed block order exported with the APIT bundle.
+---
+
+## 2026-11-27 — Platform round 60: baseline-adjusted APIT contrast
+
+**Implemented**
+- Per-arm paired baseline→transfer change with n and percentile bootstrap interval.
+- Secondary ANCOVA-style baseline-adjusted contrast with one covariate, bootstrap interval, and
+  suppression below three per arm.
+- Research page change column and adjusted-contrast block.
+- APIT docs and capability matrix updated; raw contrast remains primary.
+
+**Verification**
+- Fixture with transfer = 0.2 + 0.5*baseline + 0.1*treatment: raw difference 0.30, adjusted 0.10.
+- Full Playwright and a11y pass; TypeScript, ESLint, build pass.
+
+**Caveat:** common-slope assumption, small-sample sensitivity, not pre-specified, not causal.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,293 backend + 171 frontend
+  tests / 768.8s backend.
+---
+
+## 2026-11-27 — Platform round 61: authored preparation protocols
+
+**Implemented**
+- Migration v033 stores immutable authored protocol snapshots with content digests.
+- Server validation for class, lengths, step count/timing, total duration, clinical/hypnosis framing,
+  and coercive suggestion patterns.
+- Content-addressed idempotent IDs; digest integrity check on load; no edit path.
+- Authored protocols are playable through the shared session lifecycle.
+- `/platform/preparation` composer; catalogue labels authored protocols.
+- ADR-135.
+
+**Verification**
+- Service tests: create, idempotent duplicate, catalogue, preview, session start, clinical and
+  coercive rejection.
+- Existing v32 database migrates to v33 with the new table.
+- Playwright authors, stores, lists, and starts an authored protocol; a11y pass.
+- TypeScript, ESLint, build pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,295 backend + 171 frontend
+  tests / 778.2s backend.
+- Existing v32 database migrated to v33 with `platform_authored_preparation_protocols`.
+---
+
+## 2026-11-27 — Platform round 62: local export signatures
+
+**Implemented**
+- Ed25519 signing module; explicit key generation with owner-only file permissions and no private
+  key in API responses.
+- Signed APIT manifest endpoint embedding public key, fingerprint, signed digest, and signature.
+- Offline verifier `scripts/verify_signed_export.py`; valid and tampered files checked.
+- Research page key status, creation, and signed-manifest download.
+- ADR-136 and RISK-089.
+
+**Verification**
+- Key creation, duplicate, rotation, signature verification, and tamper rejection tests.
+- Playwright creates a key, downloads a signed manifest, and completes the flagship flow.
+- Offline verifier: valid exit 0, tampered exit 1.
+- TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,296 backend + 171 frontend
+  tests / 763.2s backend.
+- Offline signed-export verifier: valid manifest exit 0; tampered manifest exit 1.
+---
+
+## 2026-11-27 — Platform round 63: in-place authored prop editing
+
+**Implemented**
+- Owner-scoped `POST /worlds/saved/{id}/props` replacing authored props while preserving generated
+  architecture, seed, time, weather, and lineage.
+- World-library Edit props panel with row-level kind, label, X/Z, add/remove, and validation.
+- API and Playwright coverage through rehearsal and branching.
+
+**Verification**
+- World lifecycle test: replacement, base-object preservation, foreign owner, invalid kind, missing
+  world, downstream rehearsal/branch.
+- Playwright: edits and adds props, saves, verifies API state, rehearses edited world, flagship
+  complete, zero console errors.
+- TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,296 backend + 171 frontend
+  tests / 645.4s backend.
+---
+
+## 2026-11-27 — Platform round 64: APIT sample-size and interim position
+
+**Implemented**
+- Immutable analysis plan accepts a planned complete sample per primary arm and up to five ordered
+  interim looks, with validation for denominator, ordering, duplicates, and range.
+- `/analysis` reports primary-arm completion, crossed/next looks, maturity, and attaches maturity to
+  the effect estimate.
+- Research page accepts and displays the plan and current position.
+- Explicit no-alpha-spending/no-stopping-authority boundary; RISK-090 and ADR-137.
+
+**Verification**
+- Plan validation tests and monitoring unit tests across unplanned, pre-interim, interim, and final.
+- Playwright locks the plan, checks planned/looks display, and checks `0 of 12` position.
+- TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,298 backend + 171 frontend
+  tests / 778.6s backend.
+---
+
+## 2026-11-27 — Platform round 65: HYPNOS session history
+
+**Implemented**
+- Pseudonym-scoped `GET /preparation/history` with protocol summary, phase/status, completed steps,
+  observed comfort checks, reflection, and stopped/skipped flags.
+- Preparation studio Session history panel with reopening links.
+- Explicit single-item, unvalidated self-report boundary.
+
+**Verification**
+- Service test completes steps, records comfort, checks protocol summary, and confirms pseudonym
+  isolation.
+- Playwright completes a preparation step, reloads history, and checks the recorded session.
+- TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,298 backend + 171 frontend
+  tests / 667.7s backend.
+---
+
+## 2026-11-27 — Platform round 66: local integrity diagnostics
+
+**Implemented**
+- Read-only `GET /data/integrity`: orphans, foreign-key violations, invalid phases, authored
+  protocol digest mismatches, APIT registration digest drift.
+- Settings panel with counts and explicit no-repair statement.
+
+**Verification**
+- Clean and deliberately corrupted database tests pass.
+- Playwright runs the check on a clean store; TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,299 backend + 171 frontend
+  tests / 766.6s backend.
+---
+
+## 2026-11-27 — Platform round 67: recovery and duplicate-answer protection
+
+**Implemented**
+- Service-restart recovery test: identical events, persisted trial, pause/resume, terminal cancel.
+- Concurrent duplicate answer across two services; lost race maps to `PlatformConflict`.
+- Guarded trial update ensures exactly one answer, event, and observation.
+
+**Verification**
+- Focused recovery/concurrency tests pass; ruff clean. Full gate at end of round.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,301 backend + 171 frontend
+  tests / 538.4s backend.
+---
+
+## 2026-11-27 — Platform round 68: behavioural trials CSV export
+
+**Implemented**
+- Pseudonym-scoped `GET /data/export/trials.csv` with one row per assigned trial.
+- CSV formula-prefix neutralization, attachment disposition, and `no-store`.
+- Settings panel with pseudonym input and download.
+
+**Verification**
+- Service test parses CSV, checks scope and formula neutralization.
+- Playwright downloads and inspects the CSV; TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,302 backend + 171 frontend
+  tests / 498.7s backend.
+---
+
+## 2026-11-27 — Platform round 69: HYPNOS comfort baseline
+
+**Implemented**
+- Required 0–10 comfort baseline for guided preparation, stored with explicit timing.
+- After-preparation checks tagged separately; history exposes before/after/change.
+- Studio input, validation, and before → after display.
+
+**Verification**
+- Service test covers baseline/after/timing/change and rejects 11.
+- Playwright enters a baseline and sees it in history; TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,302 backend + 171 frontend
+  tests / 551.9s backend.
+---
+
+## 2026-11-27 — Platform round 70: reproducible trial analysis
+
+**Implemented**
+- `trial_analysis.py`: deterministic per-dimension descriptive summaries, percentile bootstrap
+  intervals, data-quality counts and warnings.
+- `scripts/analyze_trials.py`: CSV input, JSON/Markdown, bounded bootstrap, fixed seed.
+- Explicit no-hypothesis-test/no-causal/no-generalized-improvement boundaries.
+
+**Verification**
+- Five unit tests and CLI smoke runs for JSON and Markdown. Full gate at end of round.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,307 backend + 171 frontend
+  tests / 764.5s backend.
+---
+
+## 2026-11-27 — Platform round 71: saved-world revision history
+
+**Implemented**
+- Additive migration v034 and append-only world revisions for create/rename/atmosphere/props.
+- Restore appends a new revision; 50-revision cap; delete removes revisions.
+- Revision metadata API (no full specifications) and restore endpoint.
+- World-library History panel and restore controls.
+
+**Verification**
+- API lifecycle test covers order, sources, digests, two restores, ownership, and validation.
+- Migration tests reach v034; Playwright restores r1 then r4; TypeScript, ESLint, build, a11y pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,307 backend + 171 frontend
+  tests / 811.3s backend.
+- First gate attempt failed on a hard-coded schema head (33); updated the ANIMUS integrity test to
+  v034 and reran the gate clean.
+---
+
+## 2026-11-27 — Platform round 72: storage failures and fingerprint pinning
+
+**Implemented**
+- 503 `storage_unavailable` handler for SQLite failures with no-store and no SQL/path leakage.
+- Read/write failure-injection tests, including no partial session on a failed create.
+- Offline verifier fingerprint pinning and embedded-key-id consistency check.
+
+**Verification**
+- Handler registered in the real app; platform suite passes; full gate at end of round.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,310 backend + 171 frontend
+  tests / 658.2s backend.
+- Handler registration in the real app verified; platform suite 76 passed.
+---
+
+## 2026-11-27 — Platform round 73: atomic session creation
+
+**Implemented**
+- Session, follow-up, and `session.created` at sequence 1 now commit in one transaction.
+- Post-create baseline/trial failure deletes the new session and re-raises the original error.
+- Remaining non-transactional transitions documented.
+
+**Verification**
+- Injected assignment failure leaves no session; platform suite 77 passed; active Playwright
+  flagship still completes.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,311 backend + 171 frontend
+  tests / 766.6s backend.
+- Active-server Playwright flagship passed with 0 console errors after the transactional change.
+---
+
+## 2026-11-27 — Platform round 74: atomic phase transitions
+
+**Implemented**
+- Trial preparation separated from persistence.
+- Phase change, ordered events, and optional next trial commit in one transaction.
+- Rollback verified with a duplicate-trial constraint conflict.
+- Preparation skip/stop events remain outside the transition transaction and are documented.
+
+**Verification**
+- Platform suite 78 passed; live Playwright flagship completes all phases.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,312 backend + 171 frontend
+  tests / 801.8s backend.
+- Platform suite 78 passed; live Playwright flagship passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 75: atomic trial answers
+
+**Implemented**
+- Answering a trial now commits the conditional trial update, observation, `training.answered`,
+  and the optional next `training.assigned` event and trial in one transaction.
+- Next adaptive item uses projected statistics that include the current answer.
+- Unique-conflict rollback keeps the trial answerable and leaves no partial observation.
+
+**Verification**
+- Platform suite 79 passed; live Playwright flagship completes all phases.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,313 backend + 171 frontend
+  tests / 784.0s backend.
+- Platform suite 79 passed; live Playwright flagship passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 76: atomic skip/stop and comfort events
+
+**Implemented**
+- Preparation skip/stop, experience skip, and the post-preparation comfort observation now commit
+  with the phase transition instead of before it.
+- Reflection/follow-up recording remains outside the transition and is documented.
+
+**Verification**
+- Injected transition failure leaves no skip event; platform suite 80 passed; live Playwright
+  flagship completes all phases.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,314 backend + 171 frontend
+  tests / 792.8s backend.
+- Platform suite 80 passed; live Playwright flagship passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 77: atomic reflection advance
+
+**Implemented**
+- A reflection supplied to the phase advance now commits its observation and event with the
+  transition instead of before it.
+- A reflection recorded earlier through its own endpoint still satisfies the advance check.
+
+**Verification**
+- Injected transition failure leaves no reflection observation; retry stores exactly one; platform
+  suite 81 passed; live Playwright flagship completes all phases.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,315 backend + 171 frontend
+  tests / 777.5s backend.
+- Platform suite 81 passed; live Playwright flagship passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 78: atomic retention and follow-up completion
+
+**Implemented**
+- Retention answer commits the trial update, observation, event, and follow-up payload together.
+- Follow-up completion commits status/payload, observation, event, and session closure together and
+  rejects a second completion.
+
+**Verification**
+- Missing follow-up rolls back the retention answer; duplicate completion adds no observation or
+  event; platform suite 83 passed; live Playwright flagship completes all phases.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,317 backend + 171 frontend
+  tests / 791.7s backend.
+- Platform suite 83 passed; live Playwright flagship passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 79: expert-authorization gate
+
+**Implemented**
+- Migration v035 stores append-only preparation authorization decisions bound to protocol digest.
+- Authored protocols can require expert authorization. Two distinct approvals for the current digest
+  and no blocking review are required; a separate operator decision authorizes, denies, or revokes.
+- Preview and session launch reject gated protocols until authorized; disabled protocols cannot be
+  authorized; catalogue shows the state.
+
+**Verification**
+- Platform suite 85 passed; migration/animus suite 34 passed; live Playwright flagship and 11-page
+  a11y pass with 0 console errors.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,319 backend + 171 frontend
+  tests / 800.2s backend.
+- Platform suite 85 passed; live Playwright flagship and 11-page a11y passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 80: phase summaries
+
+**Implemented**
+- Descriptive phase summary and paired baseline-vs-training contrast in personal progress.
+- Requires three paired sessions for a contrast; warnings cover fixed order, different items,
+  missingness, and no causal claim.
+- Progress page renders the phase table, contrast, and warnings.
+
+**Verification**
+- Phase tests pass; production rebuild rendered the section; live flagship on a clean database and
+  11-page a11y check pass.
+**Verification (final gate)**
+- `verify.py --quick`: **9 passed, 0 failed, 1 skipped (docker)**; 1,320 backend + 171 frontend
+  tests / 808.6s backend.
+- Phase section rendered after a production rebuild; live flagship on a clean database and 11-page
+  a11y passed with 0 console errors.
+---
+
+## 2026-11-27 — Platform round 81: world revision comparison
+
+**Implemented**
+- Deterministic object-level comparison of saved world revisions, including cross-world pairs.
+- `GET /worlds/saved/compare` validates ownership and returns both summaries plus the diff.
+- World library compares adjacent revisions and renders metadata/added/removed/modified changes.
+
+**Verification**
+- Pure diff, API ownership, browser r5→r6, live flagship on a fresh database, and 11-page a11y pass.
+**Verification (final gate)**
+- The first gate attempt timed out because a stale Windows pytest temp directory denied access;
+  109 unrelated tests errored. `verify.py` now supplies an explicit `--basetemp` under the writable
+  project temp root.
+- Rerun: **9 passed, 0 failed, 1 skipped (docker)**; 1,321 backend + 171 frontend tests / 809.3s.
+- Browser E2E compared world revisions r5→r6 and passed with 0 console errors; 11-page a11y pass.
+---
+
+## 2026-11-28 — Platform round 82: signed authorization decisions
+
+**Implemented**
+- Local Ed25519 signatures on preparation authorization decisions, with verification on read.
+- Migration v036 adds signature metadata and status; legacy rows remain explicitly unsigned.
+- Signed tampering reports `invalid_signature`, closes the expert gate, and stays auditable.
+- Preparation page shows verified or invalid signature status.
+
+**Verification**
+- Service test covers signing, reload verification, direct database tampering, and gate closure.
+- Platform, API, and migration suites pass; gate **9 passed, 0 failed, 1 skipped**; 1,321 backend
+  + 171 frontend tests / 840.7s, schema head 36.
+---
+
+## 2026-11-28 — Platform rounds 83–84: phase-aware and signed exports
+
+**Implemented**
+- Session export schema v2 adds per-phase summaries, paired baseline-vs-training contrast, minimum
+  pairs, and fixed confounding warnings; answer keys remain omitted.
+- Signed session audit-bundle export signs the complete v2 bundle, including its integrity object and
+  phase analysis; a missing key returns an explicit conflict.
+- The session runner exposes `Export signed bundle` alongside unsigned JSON.
+
+**Verification**
+- Service and API tests cover schema v2, phase fields, warnings, integrity, missing-key conflict,
+  signature validity, and tamper rejection.
+- Focused platform suite 88 passed; production build passed; live flagship and 11-page a11y passed
+  with 0 console errors; gate **9 passed, 0 failed, 1 skipped**; 1,322 backend + 171 frontend tests /
+  838.1s, schema head 36.
+---
+
+## 2026-11-28 — Platform round 85: cross-browser verification
+
+**Implemented**
+- `IMAGINA_BROWSER` selects Chromium, Firefox, or WebKit in the flagship E2E and accessibility scripts.
+- Narration shows an explicit unavailable message when the browser has no speech synthesis.
+- Spatial audio catches panner-graph failures, reports that ambience could not start, and closes the
+  context instead of failing silently.
+- Accessibility handles WebKit's policy of excluding links from the default tab order and reports
+  `skip_link_tab_stop: false` honestly.
+- The offline verifier was exercised against a signed session bundle with a pinned fingerprint.
+
+**Verification**
+- Firefox 151 and WebKit 26.5 flagship runs passed on fresh databases with 0 console errors.
+- 11-page a11y passed in Chromium, Firefox, and WebKit.
+- Gate **9 passed, 0 failed, 1 skipped**; 1,322 backend + 171 frontend tests / 827.5s.
+---
+
+## 2026-11-28 — Platform round 86: mobile viewport verification
+
+**Implemented**
+- Added `scripts/mobile-platform.mjs` and `npm run test:mobile`: 11 pages, iPhone 13 emulation,
+  optional `IMAGINA_MOBILE_WIDTH`, horizontal-overflow and touch-menu checks.
+- Fixed replay event summaries overflowing at 390 px in WebKit by allowing the summary column to wrap.
+
+**Verification**
+- 390 px: Chromium, Firefox, WebKit passed.
+- 320 px: Chromium and WebKit passed.
+- 0 console errors; no horizontal overflow.
+---
+
+## 2026-11-28 — Platform round 87: signed-export verification guidance
+
+**Implemented**
+- Session page shows the Ed25519 key fingerprint and offline verifier command after a signed export.
+- The guidance states integrity-only semantics and the need to pin the fingerprint via a separate channel.
+- Flagship E2E downloads and inspects the signed session bundle and rendered guidance.
+
+**Verification**
+- Chromium and WebKit E2E passed with 0 console errors.
+- 11-page a11y and 390 px mobile checks passed.
+---
+
+## 2026-12-01 — Platform round 88: phase-level CSV summary
+
+**Implemented**
+- `GET /sessions/{id}/export/phases.csv` with descriptive phase metrics and interpretation column.
+- `X-Row-Count` / `X-Export-Note` headers and attachment filename; no answer keys.
+- Session page download button and row-count status message.
+- Service/API tests and Chromium/WebKit E2E coverage.
+
+**Verification**
+- Focused platform tests passed.
+- Chromium and WebKit flagship E2E passed with 0 console errors.
+- 11-page a11y and 390 px mobile checks passed.
+
+---
+
+## 2026-12-01 — Platform round 89: WebKit RSC prefetch diagnosis
+
+**Implemented**
+- E2E console diagnostics now record message location, current page URL, most recent `_rsc`
+  request, and `requestfailed` events, with a gitignored JSON artifact on failure.
+- Exact same-origin `_rsc` WebKit access-control messages are classified as
+  `known_prefetch_cancellations`; every other console or page error still fails the run.
+- No product behavior changed. Experimental RSC CORS header and link-prefetch changes were
+  tested, did not remove the message, and were reverted.
+
+**Findings**
+- Five clean-room repetitions reproduced the intermittent error; it was always a canceled
+  Next.js prefetch, never a failed user action or API request.
+- With the classifier in place, five consecutive fresh-database WebKit runs passed.
+
+**Verification**
+- Chromium flagship E2E, 11-page a11y, and 390 px mobile: 0 console errors.
+- Focused platform suites: 88 passed.
+- TypeScript, ESLint, and production build clean.
+
+---
+
+## 2026-12-01 — Platform round 90: authored-prop rotation and scale
+
+**Implemented**
+- `rotation_deg` (±180°) and uniform `scale` (0.5–2.5) on authored world props, validated in the
+  API schema and service, with defaults for old payloads.
+- Export/import and revision comparison preserve and report the new geometry.
+- Creation and edit controls, plan-view yaw/size marker, and a rotated collision footprint in the
+  first-person walkthrough.
+- `rotatedHalfExtents` helper with dedicated geometry tests.
+
+**Verification**
+- 101 focused platform/APIT/world tests and 10 walkthrough tests passed.
+- Chromium and WebKit flagship E2E passed with 0 console errors, including export/import of the
+  transformed prop.
+- 11-page accessibility and 390 px mobile checks passed.
+
+---
+
+## 2026-12-01 — Platform round 91: authored examination prompts
+
+**Implemented**
+- Optional per-prop examination prompt (≤160 characters), whitespace-normalised and validated in
+  the service, with an empty default for existing worlds.
+- Creation and edit controls, authored-prop list display, and prompt changes in revision diffs.
+- Export/import carry the prompt; the walkthrough inspector shows it on examination and falls back
+  to the kind cue when absent.
+
+**Verification**
+- 101 focused platform/APIT/world tests and 2 inspector component tests passed.
+- Chromium and WebKit flagship E2E passed with 0 console errors, including prompt display and
+  export/import.
+- 11-page accessibility and 390 px mobile checks passed.
+
+---
+
+## 2026-12-02 — Platform round 92: N-of-1 attachment and descriptive summary
+
+**Implemented**
+- Migration v037 `platform_protocol_sessions`, with withdraw/erasure cascade and export inclusion.
+- Attach a completed, owner-matched session to the next planned slot; target-dimension training
+  mean; uniqueness and latest-only detach enforcement.
+- Fixed-seed descriptive paired median with percentile bootstrap after three complete pairs, plus
+  self-selection, adherence, and no-causality warnings.
+- `/platform/research` sessions/analysis panel with eligible-session selection, pair table,
+  attach/detach, and boundary text.
+
+**Verification**
+- 12 protocol tests and 101 focused platform/APIT/world tests passed.
+- Chromium and WebKit flagship E2E registered a design, attached and detached the flagship session,
+  and completed with 0 console errors.
+- 11-page accessibility and 390 px mobile checks passed.
+
+---
+
+## 2026-12-02 — Platform round 93: APIT trial export and linked sessions
+
+**Implemented**
+- APIT JSON export now includes raw trial rows and assessment-linked session retention summaries.
+- `GET /apit/export/trials.csv` downloads deterministic trial-level rows with `X-Row-Count`; answer
+  keys remain excluded.
+- Manifest counts now cover trials and linked sessions; `/platform/research` adds the CSV download
+  and states the answer-key exclusion.
+
+**Verification**
+- 27 APIT tests and the APIT API contract test passed.
+- Chromium and WebKit flagship E2E downloaded the 4-row trial CSV, checked its header and manifest
+  counts, and completed with 0 console errors.
+- Focused platform/APIT/world/protocol suites: 114 passed; quick gate 9 passed, 0 failed, 1 skipped
+  (docker), 1,324 backend and 177 frontend tests.
+
+---
+
+## 2026-12-02 — Platform round 94: encrypted portable export
+
+**Implemented**
+- Browser-side AES-256-GCM encryption with PBKDF2-SHA256 (600,000 iterations), random salt/IV,
+  versioned envelope, and passphrase cleared after download.
+- `scripts/decrypt_export.py` offline decryptor with envelope validation and atomic output.
+- Settings UI and docs state that this protects the downloaded file, not the SQLite database.
+- `cryptography>=42` declared as a base backend dependency.
+
+**Verification**
+- 3 frontend crypto tests and 3 backend script tests passed.
+- Chromium and WebKit E2E downloaded the envelope, verified no pseudonym appeared, and completed with
+  0 console errors.
+- The Chromium envelope decrypted with the Python script to a 3-session local export.
+- Quick gate: 9 passed, 0 failed, 1 skipped (docker), 1,339 backend and 180 frontend tests.
+---
+
+## 2026-12-02 — Platform round 95: APIT trial-level session provenance
+
+**Implemented**
+- Migration v038 adds a nullable indexed `session_id` to APIT trials (schema head 38).
+- Start-trial accepts an optional session, validates it, and enforces one link per stage.
+- Stage completion inherits the shared trial link; trial JSON/CSV expose it as provenance only.
+- Research UI adds an optional session selector and shows the linked session.
+
+**Verification**
+- Migration/APIT/platform suites: 114 passed.
+- Chromium and WebKit E2E link the transfer stage to the flagship session, assert the label, and
+  export a manifest with one linked session and 0 console errors.
+- Accessibility and 390px mobile sweeps passed with 0 console errors.
+---
+
+## 2026-12-02 — Platform round 96: SBOM and release provenance
+
+**Implemented**
+- `scripts/generate_sbom.py`: CycloneDX 1.5 for declared direct Python and production npm packages.
+- `scripts/release_manifest.py create|verify`: git/runtime/SBOM digest manifest with optional local
+  Ed25519 signing and offline verification.
+- `docs/platform/RELEASE.md` and RISK-096 state coverage and non-claims.
+
+**Verification**
+- 4 SBOM and 3 release-manifest tests passed.
+- Generated a 166-component SBOM and an unsigned manifest; unsigned verification failed as documented.
+- Signed a manifest with an ephemeral key and verified it successfully, including the SBOM digest.- Quick gate: 9 passed, 0 failed, 1 skipped (docker), 1,347 backend and 180 frontend tests.

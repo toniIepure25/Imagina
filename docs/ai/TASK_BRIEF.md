@@ -1,6 +1,53 @@
 # TASK_BRIEF.md
 
-## Current task — Phase 1: credibility, paper, and funding package (2026-11-17)
+## Current task — Unified IMAGINA platform vertical slice (2026-11-25)
+
+**Goal:** make IMAGINA usable as one product — adaptive imagination training, procedural immersive
+rehearsal, and governed non-clinical preparation inside one session — without fabricating evidence
+or upgrading the claim ceiling.
+
+**Scope**
+- Additive `/api/platform` backend: session lifecycle, seven exercise families, adaptive policy,
+  four procedural worlds, three scripted scenarios, three enabled preparation protocols, event
+  ledger, observations, follow-ups, per-dimension progress, schema-versioned export, and cascading
+  deletion.
+- Additive `v022` migration with `platform_*` tables and `v023` with APIT enrollment/assessment
+  tables.
+- Product UI at `/platform`, `/platform/session/[sessionId]`, `/platform/progress`, and
+  `/platform/research`; typed API client; primary navigation entry.
+- Flagship public-speaking rehearsal covering all three engines end to end.
+- APIT research scaffold: balanced conditions, separated stages, held-out transfer, pseudonymous
+  enrollment, and analysis-ready export.
+- Product docs, capability matrix, roadmap, demo, execution ledger, screenshots.
+
+**Non-goals**
+- No neural decoding, dream decoding, clinical treatment, or hypnotic-depth measurement.
+- No experimental or clinical hypnosis protocol enabled.
+- No diffusion/3D/TTS provider enabled.
+- No claim upgrade; `L1_BEHAVIORAL_ASSISTED` remains the ceiling.
+- No rewrite of legacy `/api/imagina` or ANIMUS surfaces.
+- No invented users, efficacy results, customers, or revenue.
+
+**Acceptance**
+- Platform backend tests pass; new backend files lint clean.
+- Frontend typecheck, lint (new files), and production build pass.
+- A real-browser test completes every phase, opens the research protocol, exports, and deletes with
+  zero console errors.
+- Progress reports separate dimensions with uncertainty and no composite.
+- Documentation states engineering/scientific/commercial readiness separately and lists open gaps.
+
+**Status:** implemented and verified for the engineering slice. 31 backend tests pass; production
+build succeeds (45 routes); Playwright passes with the APIT runner, export, delete, and settings; an
+automated accessibility smoke passes on home, research, preparation, session, and settings pages. A preparation studio starts consent-gated HYPNOS sessions with optional device narration, and a future simulator authors local scenarios that run through the shared stage runner, and a personal progress surface shows separate dimension intervals and session history, and the lab starts goal-conditioned training with a difficulty ceiling, and the worlds studio previews and lists saved procedural worlds, and sessions can be stepped through as a deterministic event timeline. Local data
+controls add a full export and phrase-confirmed global erase for platform records. The completed
+session exposes an ordered audit trail with a contiguity check and checksum (not a signature). Follow-up
+semantics fixed; APIT capture is server-scored with no manual score entry. Open gaps: independent
+usability and assistive-technology reviews, expert protocol review, encryption/multi-user isolation,
+and any scientific or commercial validation.
+
+---
+
+## Previous task — Phase 1: credibility, paper, and funding package (2026-11-17)
 
 **Goal:** make the repository defensible to a scientific reviewer and a pre-seed funder without
 fabricating human evidence. Implement the credibility, product, paper, business, and governance
@@ -710,3 +757,87 @@ slice, with no human data, API, DB, UI, clinical sample, or neural data.
 
 **Non-goals:** human pilot or main study, API, migration, frontend, clinical sample, neural data,
 training RCT, claim upgrade, priority claim, or "revolutionary" language.
+
+---
+
+## 2026-12-02 - Platform round 92: N-of-1 attachment
+
+**Goal:** give registered N-of-1 designs a real data path without implying an effect.
+
+**Acceptance criteria:**
+
+- [x] Migration v037 links completed sessions to planned slots with uniqueness.
+- [x] Attach only the next slot, same pseudonym, complete session, primary-dimension training trials.
+- [x] Keep only the latest detachable; cascade on withdrawal and pseudonym erasure; include in export.
+- [x] Return pair differences, median, mean, and a fixed-seed bootstrap interval after three pairs,
+      with descriptive and self-selection warnings.
+- [x] Add `/platform/research` eligible-session selection, attach/detach, pairs, and summary.
+- [x] Cover service, API, migration, and browser flows; update report, roadmap, matrix, ADRs, risks.
+
+**Non-goals:** automatic scheduling, adherence or expectancy validation, causal or efficacy claim,
+delayed-transfer join, or any participant enrollment.
+---
+
+## 2026-12-02 - Platform round 93: APIT trial export
+
+**Goal:** make APIT exports analysis-ready at the trial level and join recorded session retention.
+
+**Acceptance criteria:**
+
+- [x] Include raw trial rows with item, response, score, difficulty, and timestamps; no answer keys.
+- [x] Include assessment-linked session retention summaries without participant text.
+- [x] Add deterministic trial CSV with row count and exclusion note.
+- [x] Add trials/linked-session manifest counts.
+- [x] Add browser download and cover service, API, and browser paths.
+
+**Non-goals:** trial-level session linkage, effect estimation, participant enrollment, or any claim
+that APIT conditions improve imagination.
+---
+
+## 2026-12-02 - Platform round 94: encrypted portable export
+
+**Goal:** protect exported local records without introducing a server-side passphrase path.
+
+**Acceptance criteria:**
+
+- [x] Encrypt the complete local export in the browser with AES-256-GCM/PBKDF2-SHA256.
+- [x] Use random salt and IV, versioned AAD, minimum passphrase length, and clear state after download.
+- [x] Add an offline decryptor with envelope validation and atomic output.
+- [x] State that the SQLite database remains unencrypted.
+- [x] Cover round trip, tamper, wrong passphrase, CLI, browser download, and cross-language decrypt.
+
+**Non-goals:** database encryption at rest, key escrow, passphrase recovery, cloud key management,
+or external timestamping.
+---
+
+## 2026-12-02 - Platform round 95: APIT trial session provenance
+
+**Goal:** let a researcher trace APIT trial rows to a platform session without changing scoring.
+
+**Acceptance criteria:**
+
+- [x] Add a nullable, indexed trial `session_id` through migration v038.
+- [x] Validate pattern/existence and enforce a single session link per stage.
+- [x] Inherit the link into the stage assessment and keep retention joins working.
+- [x] Expose it in trial JSON and CSV with a provenance-only label.
+- [x] Add the optional selector to the research UI and cover it in Chromium/WebKit E2E.
+
+**Non-goals:** proving attendance, importing platform conditions or outcomes into APIT scoring, or
+requiring a session for APIT participation.
+---
+
+## 2026-12-02 - Platform round 96: SBOM and release provenance
+
+**Goal:** make the dependency inventory and release provenance reproducible without implying
+certification.
+
+**Acceptance criteria:**
+
+- [x] Emit CycloneDX 1.5 for declared direct Python and production npm packages.
+- [x] Fail rather than silently omit a missing declared Python dependency.
+- [x] Record git/runtime/version/SBOM digest in a manifest and support optional Ed25519 signing.
+- [x] Verify signatures and SBOM digests offline, rejecting tampering and unsigned manifests.
+- [x] Document that no CVE scan, licence review, trusted identity, or quick-gate run is implied.
+
+**Non-goals:** Python transitive locking, vulnerability scanning, licence compliance, SLSA/build
+attestations, trusted timestamps, or release approval.
