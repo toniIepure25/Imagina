@@ -11,8 +11,9 @@ import { PolicyLabExportPanel } from "@/components/imagina/live/PolicyLabExportP
 
 export function AdaptivePolicyLabPanel({ userId = "demo_user" }: { userId?: string }) {
   const lab = useAdaptivePolicyLab(userId);
+  const refreshAll = lab.refreshAll;
 
-  useEffect(() => { lab.refreshAll(); }, [lab.refreshAll]);
+  useEffect(() => { void refreshAll(); }, [refreshAll]);
 
   return (
     <div className="space-y-4 text-[11px]">
@@ -35,8 +36,8 @@ export function AdaptivePolicyLabPanel({ userId = "demo_user" }: { userId?: stri
             onRunBenchmark={(pid) => lab.runPolicy(pid)}
           />
           <PolicyProfileStudioPanel
-            onValidate={(p) => lab.validateEditorPayload()}
-            onImport={(p) => lab.importEditorPayload()}
+            onValidate={() => lab.validateEditorPayload()}
+            onImport={() => lab.importEditorPayload()}
             onRun={(pid) => lab.runPolicy(pid)}
             onGetExample={() => lab.loadExample()}
           />

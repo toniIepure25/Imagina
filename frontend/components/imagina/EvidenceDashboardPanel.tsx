@@ -52,8 +52,6 @@ export function EvidenceDashboardPanel({ evidence, quality, timeline, recommenda
 
   const inv = evidence.data_inventory || {};
   const pid = evidence.pid_summary || {};
-  const tr = evidence.training_summary || {};
-  const exp = evidence.experiment_summary || {};
 
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-sky-500/50">

@@ -3,9 +3,9 @@
 interface BuiltinProtocol { template_id: string; title: string; description: string; duration_days: number; protocol_type: string; }
 interface ProtocolRun { run_id: string; protocol_title: string; status: string; progress: { completed_blocks: number; total_blocks: number; completion_rate: number }; active_session_id: string | null; }
 
-interface PSPProps { builtin: BuiltinProtocol[]; protocols: BuiltinProtocol[]; activeRun: ProtocolRun | null; onInstantiate: (tid: string) => void; onStartRun: (pid: string) => void; onStartBlock: () => void; onCompleteBlock: (sid: string) => void; onRefresh: () => void; }
+interface PSPProps { builtin: BuiltinProtocol[]; activeRun: ProtocolRun | null; onInstantiate: (tid: string) => void; onStartBlock: () => void; onCompleteBlock: (sid: string) => void; onRefresh: () => void; }
 
-export function ImageryProtocolStudioPanel({ builtin, protocols, activeRun, onInstantiate, onStartRun, onStartBlock, onCompleteBlock, onRefresh }: PSPProps) {
+export function ImageryProtocolStudioPanel({ builtin, activeRun, onInstantiate, onStartBlock, onCompleteBlock, onRefresh }: PSPProps) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
       <div className="text-foreground/40 uppercase tracking-[0.1em]">Protocol Studio (V23)</div>

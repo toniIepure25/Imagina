@@ -119,26 +119,26 @@ export function useImaginaSession() {
   }, [sessionId]);
 
   const loadProfile = useCallback(async () => {
-    try { setProfileState(await api.getProfile(userId)); } catch { /silent/ }
+    try { setProfileState(await api.getProfile(userId)); } catch { /* optional profile refresh */ }
   }, []);
 
   const updateProfile = useCallback(async () => {
     if (!sessionId) return;
-    try { setProfileState(await api.updateProfileFromSession(userId, sessionId)); } catch { /silent/ }
+    try { setProfileState(await api.updateProfileFromSession(userId, sessionId)); } catch { /* optional profile refresh */ }
   }, [sessionId]);
 
   const resetProfile = useCallback(async () => {
-    try { setProfileState(await api.resetProfile(userId)); } catch { /silent/ }
+    try { setProfileState(await api.resetProfile(userId)); } catch { /* optional profile refresh */ }
   }, []);
 
   const loadAnalytics = useCallback(async () => {
     if (!sessionId) return;
-    try { setAnalytics(await api.getSessionAnalytics(sessionId)); } catch { /silent/ }
+    try { setAnalytics(await api.getSessionAnalytics(sessionId)); } catch { /* optional profile refresh */ }
   }, [sessionId]);
 
   const loadRecs = useCallback(async () => {
     if (!sessionId) return;
-    try { setProfileState(await api.getProfile(userId)); } catch { /silent/ }
+    try { setProfileState(await api.getProfile(userId)); } catch { /* optional profile refresh */ }
   }, [sessionId]);
 
   const reset = useCallback(() => {

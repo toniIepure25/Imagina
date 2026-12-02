@@ -2,7 +2,7 @@
 
 interface CurriculumUpdate { current_focus: string; new_focus: string; reason_for_update: string; difficulty_adjustments: Array<{dimension: string; delta: number}>; should_regenerate_task_plan: boolean; scientific_boundary?: string; }
 
-export function CurriculumUpdatePanel({ update, onTrigger, onRefresh }: { update: CurriculumUpdate | null; onTrigger: () => void; onRefresh: () => void }) {
+export function CurriculumUpdatePanel({ update, onTrigger }: { update: CurriculumUpdate | null; onTrigger: () => void }) {
   if (!update) return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
       <div className="text-foreground/40 uppercase tracking-[0.1em]">Curriculum (V21)</div>

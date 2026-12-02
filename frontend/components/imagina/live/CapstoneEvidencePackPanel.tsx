@@ -1,8 +1,8 @@
 "use client";
 
-export function CapstoneEvidencePackPanel({ pack, onBuild, onRefresh }: {
+export function CapstoneEvidencePackPanel({ pack, onBuild }: {
   pack: { n_files: number; safe_to_share: boolean; raw_eeg_included: boolean } | null;
-  onBuild: () => Promise<unknown>; onRefresh: () => void;
+  onBuild: () => Promise<unknown>;
 }) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-violet-500/50">

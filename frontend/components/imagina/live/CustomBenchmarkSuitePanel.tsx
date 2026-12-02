@@ -2,7 +2,6 @@
 
 interface ImportedScenario { scenario_id: string; payload?: { title?: string }; }
 interface CustomSuite { suite_id: string; suite_name: string; created_at: string; scenario_ids: string[]; }
-interface SuiteResult { n_scenarios: number; n_passed: number; pass_rate: number; avg_score: number; overall_verdict: string; }
 
 interface CSPProps {
   importedScenarios: ImportedScenario[];

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 
-interface GalleryTemplate { scenario_id: string; title: string; purpose: string; payload: Record<string, unknown>; }
 interface ValidResult { valid: boolean; quality_score: number; safe_to_import: boolean; runnable: boolean; warnings: string[]; errors: string[]; forbidden_terms_found: string[]; scientific_boundary?: string; }
 interface ImportedScenario { scenario_id: string; payload?: { title?: string }; valid?: boolean; }
 interface CustomSuite { suite_id: string; suite_name: string; scenario_ids: string[]; }
@@ -21,7 +20,7 @@ interface SDSProps {
 }
 
 export function BenchmarkScenarioSdkStudio({
-  userId, onGetExample, onValidate, onImport, onRunImported, onRunSuite, onExportSdk, onListImported, onListSuites,
+  onGetExample, onValidate, onImport, onRunImported, onRunSuite, onExportSdk, onListImported, onListSuites,
 }: SDSProps) {
   return (
     <div className="space-y-3 text-[11px] border-l-2 border-teal-500/50 pl-2">
@@ -33,10 +32,10 @@ export function BenchmarkScenarioSdkStudio({
       </div>
       <div className="grid grid-cols-2 gap-3">
         <SimpleScenarioStudioPanel onGetExample={onGetExample} onValidate={onValidate} onImport={onImport} onRunImported={onRunImported} />
-        <SimpleImportedPanel onListImported={onListImported} onRunImported={onRunImported} onRefresh={() => {}} />
+        <SimpleImportedPanel onListImported={onListImported} onRunImported={onRunImported} />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <SimpleSuitePanel onListSuites={onListSuites} onRunSuite={onRunSuite} onRefresh={() => {}} />
+        <SimpleSuitePanel onListSuites={onListSuites} onRunSuite={onRunSuite} />
         <SimpleExportPanel onExport={onExportSdk} />
       </div>
     </div>
@@ -71,8 +70,8 @@ function SimpleScenarioStudioPanel({ onGetExample, onValidate, onImport, onRunIm
   );
 }
 
-function SimpleImportedPanel({ onListImported, onRunImported, onRefresh }: {
-  onListImported: () => Promise<ImportedScenario[]>; onRunImported: (sid: string) => Promise<unknown>; onRefresh: () => void;
+function SimpleImportedPanel({ onListImported, onRunImported }: {
+  onListImported: () => Promise<ImportedScenario[]>; onRunImported: (sid: string) => Promise<unknown>;
 }) {
   const [scenarios, setScenarios] = useState<ImportedScenario[]>([]);
   useEffect(() => { onListImported().then(setScenarios); }, [onListImported]);
@@ -91,8 +90,8 @@ function SimpleImportedPanel({ onListImported, onRunImported, onRefresh }: {
   );
 }
 
-function SimpleSuitePanel({ onListSuites, onRunSuite, onRefresh }: {
-  onListSuites: () => Promise<CustomSuite[]>; onRunSuite: (sid: string) => Promise<unknown>; onRefresh: () => void;
+function SimpleSuitePanel({ onListSuites, onRunSuite }: {
+  onListSuites: () => Promise<CustomSuite[]>; onRunSuite: (sid: string) => Promise<unknown>;
 }) {
   const [suites, setSuites] = useState<CustomSuite[]>([]);
   useEffect(() => { onListSuites().then(setSuites); }, [onListSuites]);

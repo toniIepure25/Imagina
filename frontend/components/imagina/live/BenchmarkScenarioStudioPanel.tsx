@@ -9,7 +9,6 @@ interface ValidationResult {
 }
 
 interface SdkStudioProps {
-  userId?: string;
   onRunScenario: (sid: string) => void;
   onImport: (payload: Record<string, unknown>) => void;
   onValidate: (payload: Record<string, unknown>) => Promise<ValidationResult | null>;
@@ -17,7 +16,7 @@ interface SdkStudioProps {
 }
 
 export function BenchmarkScenarioStudioPanel({
-  userId, onRunScenario, onImport, onValidate, onGetExample,
+  onRunScenario, onImport, onValidate, onGetExample,
 }: SdkStudioProps) {
   const [editorText, setEditorText] = useState("{}");
   const [validation, setValidation] = useState<ValidationResult | null>(null);

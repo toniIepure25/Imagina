@@ -9,8 +9,9 @@ import { CapstoneReadinessPanel } from "@/components/imagina/live/CapstoneReadin
 
 export function CapstoneDemoPanel({ userId = "demo_user" }: { userId?: string }) {
   const cap = useCapstoneDemo(userId);
+  const refreshAll = cap.refreshAll;
 
-  useEffect(() => { cap.refreshAll(); }, [cap.refreshAll]);
+  useEffect(() => { void refreshAll(); }, [refreshAll]);
 
   return (
     <div className="space-y-4 text-[11px]">
@@ -36,7 +37,6 @@ export function CapstoneDemoPanel({ userId = "demo_user" }: { userId?: string })
           <CapstoneEvidencePackPanel
             pack={cap.evidencePack as { n_files: number; safe_to_share: boolean; raw_eeg_included: boolean } | null}
             onBuild={() => cap.buildEvidencePack() as Promise<{ n_files: number; safe_to_share: boolean; raw_eeg_included: boolean } | null>}
-            onRefresh={() => cap.refreshAll()}
           />
           <CapstoneNarrativePanel
             onBuild={() => cap.buildNarrative()}

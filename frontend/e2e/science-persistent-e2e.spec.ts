@@ -5,7 +5,6 @@ const SCIENCE_API = "http://localhost:8000/api/research-science";
 test.describe("Science Persistent E2E: Full Workflow", () => {
   const designKey = `e2e-design-${Date.now()}`;
   const simKey = `e2e-sim-${Date.now()}`;
-  let designId: number;
   let simRunId: number;
 
   test("1. create a persistent design", async ({ request }) => {
@@ -22,7 +21,6 @@ test.describe("Science Persistent E2E: Full Workflow", () => {
     const body = await res.json();
     expect(body.id).toBeTruthy();
     expect(body.hash).toBeTruthy();
-    designId = body.id;
   });
 
   test("2. enqueue simulation and observe queued status", async ({

@@ -44,7 +44,7 @@ export function useAdaptivePolicyLab(userId = "demo_user") {
     try { const r = await api("/api/imagina/policy-lab/validate", "POST", editorPayload); setValidationResult(r); return r; } catch { const rv = { valid: false, quality_score: 0 } as Record<string, unknown>; setValidationResult(rv); return rv; }
   }, [editorPayload]);
 
-  const importEditorPayload = useCallback(async (allowDraft = false) => {
+  const importEditorPayload = useCallback(async () => {
     setLoading(true);
     try { await api(`/api/imagina/policy-lab/import/${userId}`, "POST", editorPayload); await loadProfiles(); } catch { setError("Import failed"); }
     setLoading(false);

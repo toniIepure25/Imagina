@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 interface LiveFrame {
   sqi: number; gate_state: string; adaptive_state: string;
@@ -30,7 +30,6 @@ export function useLiveNeuroadaptiveDemo(userId = "demo_user") {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [autoPoll, setAutoPoll] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const refresh = async () => {
     try {
@@ -47,6 +46,19 @@ export function useLiveNeuroadaptiveDemo(userId = "demo_user") {
       setError(String(e));
     }
   };
+
+  const refreshRef = useRef(refresh);
+  useEffect(() => {
+    refreshRef.current = refresh;
+  });
+
+  useEffect(() => {
+    if (!autoPoll) return;
+    const interval = setInterval(() => {
+      void refreshRef.current();
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [autoPoll]);
 
   const startDemo = async (taskId = "red_circle_vividness") => {
     setLoading(true); setError("");
