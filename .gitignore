@@ -113,9 +113,15 @@ results/.c3_strict_replay_checkpoint.pkl
 
 # Local pytest temp root (Windows ACL workaround)
 .pytest_tmp/
+.pytest_tmp2/
 
 # Local agent scratch space
 .codex-tmp/
+
+# Local research dossiers, ACL diagnostics, and generated visual artifacts
+.research/
+.acl-recovery/
+artifacts/
 
 # Unregistered CRT design screens and pod benchmarks (regenerate before registering)
 results/crt/*_SCREEN.json
