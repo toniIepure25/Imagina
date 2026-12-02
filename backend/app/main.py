@@ -1,9 +1,11 @@
 import asyncio
+import sqlite3
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api.animus import router as animus_router
 from app.api.animus_studio import router as animus_studio_router
@@ -16,6 +18,8 @@ from app.api.health import router as health_router
 from app.api.imagina.routes import router as imagina_router
 from app.api.imagine import router as imagine_router
 from app.api.multimodal import router as multimodal_router
+from app.api.platform import router as platform_router
+from app.api.platform import storage_error_handler
 from app.api.replay import router as replay_router
 from app.api.reports import router as reports_router
 from app.api.research_protocol import router as research_protocol_router
@@ -29,6 +33,7 @@ from app.api.synthetic_runtime import router as synthetic_runtime_router
 from app.api.tasks import router as tasks_router
 from app.api.users import router as users_router
 from app.core.config import settings
+from app.core.platform.errors import PlatformError
 from app.services import replay_service, session_service
 from app.storage.database import init_db
 from app.websocket.manager import ws_manager
@@ -108,6 +113,18 @@ app.include_router(animus_router)
 app.include_router(animus_studio_router)
 app.include_router(animus_studio_ws_router)
 app.include_router(multimodal_router)
+app.include_router(platform_router)
+
+
+app.add_exception_handler(sqlite3.Error, storage_error_handler)
+
+
+@app.exception_handler(PlatformError)
+async def platform_error_handler(request: Request, exc: PlatformError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": {"code": exc.code, "message": exc.message}, "path": request.url.path},
+    )
 
 
 @app.websocket("/ws/sessions/{session_id}")

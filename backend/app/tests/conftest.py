@@ -83,6 +83,13 @@ _FILE_MARKERS: dict[str, list[str]] = {
     "test_objective_export": ["research", "simulation"],
     "test_e2e_scientific_study": ["research", "simulation", "integration"],
     "test_simulation_campaign": ["research", "simulation"],
+    "test_platform": ["core", "integration"],
+    "test_platform_apit": ["core", "integration"],
+    "test_platform_protocols": ["core", "integration"],
+    "test_encrypted_export": ["core"],
+    "test_release_sbom": ["core"],
+    "test_release_manifest": ["core"],
+    "test_trial_analysis": ["core"],
 
     "test_openmiir_semantic_resolver": ["artifact_dependent"],
 

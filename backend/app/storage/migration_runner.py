@@ -51,6 +51,23 @@ _MIGRATION_MODULES = [
     "app.storage.migrations.v019_animus_studio_reconstruction",
     "app.storage.migrations.v020_animus_epistemic_interview",
     "app.storage.migrations.v021_animus_contrast_observatory",
+    "app.storage.migrations.v022_platform_sessions",
+    "app.storage.migrations.v023_platform_apit",
+    "app.storage.migrations.v024_platform_apit_trials",
+    "app.storage.migrations.v025_platform_scenarios",
+    "app.storage.migrations.v026_platform_worlds",
+    "app.storage.migrations.v027_platform_world_parent",
+    "app.storage.migrations.v028_platform_protocols",
+    "app.storage.migrations.v029_platform_apit_expectancy",
+    "app.storage.migrations.v030_platform_protocol_reviews",
+    "app.storage.migrations.v031_platform_apit_registrations",
+    "app.storage.migrations.v032_platform_apit_allocations",
+    "app.storage.migrations.v033_platform_authored_protocols",
+    "app.storage.migrations.v034_platform_world_revisions",
+    "app.storage.migrations.v035_platform_preparation_authorizations",
+    "app.storage.migrations.v036_platform_authorization_signatures",
+    "app.storage.migrations.v037_platform_protocol_sessions",
+    "app.storage.migrations.v038_apit_trial_session",
 ]
 
 _VERSION_TABLE = """
