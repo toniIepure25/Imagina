@@ -146,16 +146,18 @@ def backend_checks(runner: Runner, mode: str) -> None:
     )
 
     pytest_env = None
+    pytest_tmp: list[str] = []
     if IS_WINDOWS:
         tmp_root = ROOT / ".pytest_tmp"
         tmp_root.mkdir(parents=True, exist_ok=True)
         pytest_env = {"TMP": str(tmp_root), "TEMP": str(tmp_root)}
+        pytest_tmp = ["--basetemp", str(tmp_root / "verify")]
 
     markers = "core or research"
     if mode == "full":
         runner.run(
             "pytest (full suite)",
-            [py, "-m", "pytest", "app/tests", "-q", "--timeout=600"],
+            [py, "-m", "pytest", "app/tests", "-q", "--timeout=600", *pytest_tmp],
             cwd=BACKEND,
             timeout=3600,
             env=pytest_env,
@@ -163,7 +165,7 @@ def backend_checks(runner: Runner, mode: str) -> None:
     else:
         runner.run(
             f"pytest ({markers})",
-            [py, "-m", "pytest", "app/tests", "-m", markers, "-q", "--timeout=300"],
+            [py, "-m", "pytest", "app/tests", "-m", markers, "-q", "--timeout=300", *pytest_tmp],
             cwd=BACKEND,
             timeout=1800,
             env=pytest_env,
