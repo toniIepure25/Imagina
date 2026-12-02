@@ -1,243 +1,138 @@
 # IMAGINA
 
-**A local-first research platform for imagination, scene authoring, and behavioural measurement.**
+**Human Imagination Technologies - a local-first platform for training, experiencing, and rehearsing the imagined.**
 
-`research prototype` · `local-first` · `claim ceiling: L1_BEHAVIORAL_ASSISTED`
+`research prototype` | `local-first` | `Next.js + FastAPI` | `claim ceiling: L1_BEHAVIORAL_ASSISTED`
 
-IMAGINA asks a difficult question without pretending to answer it by magic:
+IMAGINA brings three engines into one auditable session:
 
-> Can a person externalize an imagined scene, inspect it, correct it, and measure the perceptual
-> decisions they make about it — while the system remains symbolic, auditable, and honest about
-> what it does not know?
+- **HYPERION** - adaptive behavioural imagination training.
+- **EIDOLON** - procedural worlds, authored scenarios, and immersive rehearsal.
+- **HYPNOS** - consent-gated, non-clinical mental preparation.
 
-The answer is a closed human–AI loop. A person describes an intention, sees a procedural candidate,
-corrects what is wrong, locks what is right, and explores controlled variations. The loop — not a
-one-shot image — is the product. Around that loop, IMAGINA adds adaptive behavioural tasks that
-report uncertainty, evidence counts, and limits instead of a single “imagery score.”
+They share an **IMAGINA Cognitive Engine** for session orchestration, observations, adaptive decisions, progress, and scientific boundaries. The flagship experience is a complete public-speaking rehearsal: goal, baseline, preparation, a five-stage presentation hall, adaptive practice, reflection, and a delayed follow-up.
 
-![ANIMUS Studio — symbolic scene authoring](docs/animus/02-studio-initial.png)
+IMAGINA does not read minds, decode dreams, diagnose conditions, or claim that its training is scientifically validated. It is an honest research instrument built to make those limits inspectable.
 
----
-
-## Why this repository exists
-
-Most “imagination interfaces” jump straight from a signal to a picture. That framing hides the
-interesting part: expression is iterative, correction is informative, and uncertainty is real.
-
-IMAGINA makes the intermediate structure explicit and measurable. It separates three questions that
-are often conflated:
-
-1. **What did the person intend?** — a symbolic, editable scene.
-2. **What did the person actually report or decide?** — behavioural trials, confidence, source judgments.
-3. **What can we legitimately infer?** — a model comparison with uncertainty, not a mind-reading claim.
-
-The platform is built so that its own limits are inspectable. That is the point.
+![IMAGINA home](docs/platform/assets/platform-home.png)
 
 ---
 
-## What IMAGINA is — and is not
+## Why IMAGINA
 
-| IMAGINA is | IMAGINA is not |
-|---|---|
-| A symbolic scene-authoring and correction loop | Not an image generator or neural reconstruction system |
-| A set of separate behavioural measurement surfaces | A single “imagination ability” score |
-| A provenance-aware evidence system | A clinical diagnostic or treatment tool |
-| A computational research programme with preregistration gates | A validated neurofeedback or BCI product |
-| A system that reports uncertainty and abstention | A system that decodes thoughts, dreams, or imagined content |
+Most imagination tools jump from a prompt or signal straight to an image. IMAGINA keeps the intermediate structure visible and testable:
 
-**The claim ceiling is `L1_BEHAVIORAL_ASSISTED`.** No neural-content, clinical, diagnostic, or
-consciousness claim is authorized.
+1. **What did the person intend?** A symbolic scene or rehearsal goal.
+2. **What did the person actually do?** Behavioural trials, decisions, confidence, and self-report.
+3. **What can we legitimately infer?** A bounded estimate with uncertainty, not a hidden mental image.
+
+The result is a product loop, not a one-shot demo: choose a goal, practise, experience a world, reflect, and return for an independent retention check.
 
 ---
 
-## The platform at a glance
+## The three engines
 
-| Layer | What it provides | What it deliberately is not |
+| Engine | What it does | What it deliberately does not do |
 |---|---|---|
-| **ANIMUS Studio** | Intention → symbolic scene → correction → version → regenerate → keep / branch / save world | Not an image generator; not neural reconstruction |
-| **Lumen** | Text brief + signal budget → layered first-person world with local starters | Not diffusion, generated imagery, or mental-content reconstruction |
-| **Scene practice** | Deterministic reconstruction and placement tasks with adaptive selection | Not a diagnosis or a measure of imagery strength |
-| **Epistemic interview** | Binary probes, Beta posteriors, expected-information-gain selection, uncertainty | Not a read-out of a mental image |
-| **Scene Threshold** | 2-AFC contrast discrimination, adaptive staircase, d′, thresholds, calibration | Not a criterion measure, norm, or clinical instrument |
-| **Observatory** | Provenance-aware evidence, leave-one-out sensitivity, test–retest reliability | Not a composite score or a latent “imagination ability” |
-| **Research platform** | Protocol, benchmark, evidence, validation, and export infrastructure | Not validated neurofeedback or a BCI product |
+| **HYPERION** | Deterministic exercise families for rotation, navigation, scene recall, source attribution, sequence, folding, and block transfer; server-held answers; adaptive difficulty; separate dimensions and retention | Produce a composite "imagination score" or claim generalised improvement |
+| **EIDOLON** | Seeded procedural worlds, saved-world library, authored props and waypoints, first-person walkthrough, collision, local ambience, scripted scenarios | Generate photoreal imagery, decode neural content, or present a world as a picture of the user's mind |
+| **HYPNOS** | Non-clinical calm, guided-scene, and rehearsal protocols; authoring composer; pause, resume, and stop; comfort checks; clinical and experimental protocols gated | Offer hypnosis treatment, induce altered states, or measure hypnotic depth |
 
-The public product surface lives at `/animus`. The wider repository also contains the earlier
-IMAGINA protocol, benchmark, evidence, and multimodal research stack; all product-facing claims
-remain gated by the same scientific boundary.
+The shared cognitive engine records every observation with source, modality, timestamp, quality, and authorization status. Progress is reported per dimension with counts and uncertainty. **No composite ability score is produced.**
 
 ---
 
-## The ANIMUS loop
+## Flagship workflow
 
 ```text
-intention
-   ↓
-symbolic scene candidate
-   ↓
-see it · correct it · lock what is right
-   ↓
-immutable version + diff
-   ↓
-controlled regeneration
-   ↓
-keep · undo · branch · save a world · reopen
+intake and consent
+       |
+baseline behavioural task
+       |
+optional HYPNOS preparation
+       |
+EIDOLON presentation hall (five stages)
+       |
+HYPERION adaptive practice
+       |
+reflection and session export
+       |
+delayed independent follow-up
 ```
 
-Every scene is an **ANIMUS-SG-v1** graph: entities, transforms, attributes with provenance and
-locks, relations, camera, lighting, atmosphere, dynamics, and constraints. Every mutation is
-validated and content-hashed. Every version is immutable. Candidate variation is deterministic and
-respects locked or explicitly authored content.
+Every transition is persisted. Sessions can be paused, resumed, reopened, exported, and deleted. The browser end-to-end suite completes this workflow in Chromium and WebKit without manual API calls.
 
-Rendering is procedural React Three Fiber. There is no diffusion model, external renderer, hidden
-target, or upload path in the Studio loop. The renderer makes symbolic state visible; it does not
-invent content behind the user’s back.
+| Home | Session runner | Research |
+|---|---|---|
+| ![Home](docs/platform/assets/platform-home.png) | ![Session](docs/platform/assets/platform-session.png) | ![Research](docs/platform/assets/platform-research.png) |
 
 ---
 
-## Measurement surfaces
+## Capabilities
 
-The behavioural instruments are intentionally separate. They do not collapse into one score because
-they answer different questions.
+| Area | Implemented |
+|---|---|
+| Unified lifecycle | `intake -> baseline -> preparation -> experience -> training -> reflection -> followup -> complete`; recovery, export, deletion |
+| HYPERION | Seven exercise families; coverage-first adaptive policy; goal dimensions; confidence; 24-hour retention gate |
+| EIDOLON | Four seeded world templates; atmosphere; saved library; authored props; waypoints; walkthrough; local HRTF-style ambience; authored scenarios with decision points |
+| HYPNOS | Three enabled non-clinical protocols; immutable authored protocols; review attestations; device speech with manual controls; gated clinical content |
+| Progress | Per-dimension estimates, intervals, Brier score, retention checks; `composite: null` |
+| APIT research | Three implemented conditions, sealed permuted blocks, held-out transfer, server-scored trials, trial CSV, optional session-level and trial-level provenance, signed export manifest |
+| Privacy | Local data inventory, JSON export with answer keys withheld, phrase-confirmed deletion, encrypted portable export, integrity check |
+| Release | CycloneDX 1.5 SBOM; optional Ed25519-signed release manifest with offline verification |
+| Neural | Offline replay-only sensor windows with explicit provenance; no live device, decoder, or neuroadaptive loop |
+| Accessibility | Skip link, focus management, live regions, reduced motion, larger text, keyboard controls, automated 11-page smoke test |
 
-### Scene practice and reconstruction
-
-Adaptive scene practice estimates five separate dimensions: object detail, discrimination, spatial
-structure, edit control, and confidence calibration. Object reconstruction uses a token bank and F1;
-spatial layout uses normalized placement error. Each estimate reports its trial count, uncertainty,
-and status. The profile also exposes a descriptive error signature — omissions, intrusions, and mean
-spatial error — rather than a diagnosis.
-
-### Epistemic reconstruction interview
-
-After a timed encoding view, the interview asks binary object-presence and spatial-relation probes
-against a hidden symbolic scene. Answers and confidence update Beta beliefs; later probes are
-selected by expected information gain. The result reports object/spatial accuracy, mean Brier score,
-coverage, abstention, overconfidence, and entropy separately. The posterior is a belief over task
-variables, **not** a neural image.
-
-### Scene Threshold and observatory
-
-Scene Threshold uses a two-alternative forced-choice contrast task. Two scenes differ only in object
-presence, spatial position, or colour. An adaptive 2-down/1-up staircase concentrates trials near the
-participant’s threshold; the reported estimate comes from a fitted 75%-correct psychometric
-function. The summary separates d′, signed side bias, per-feature thresholds, Brier/overconfidence,
-type-2 AUC, and coverage. The observatory overlays ERI evidence provenance, leave-one-out
-sensitivity, and feature-level test–retest reliability. Censored thresholds are reported as
-boundaries, not precise estimates.
-
----
-
-## The research programme
-
-IMAGINA is not one study. It is a sequence of increasingly expensive questions, each with a gate that
-must pass before the next one is allowed to proceed.
-
-| Programme | Question | Current evidence | Status |
-|---|---|---|---|
-| **C1 — neural–behavioural alignment** | Do neural features add incremental validity for trial-level vividness? | Public EEG dataset `ds005815` (YOTO); classical-feature pipeline produced a null incremental result with a completed falsification battery | `NULL` for the tested pipeline; not a claim that imagery is absent |
-| **C2 — neural content and state** | Can content/state be decoded with leakage-safe splits? | Null/limited; no authorized neural-content claim | `NULL` / limited |
-| **C3 — fMRI imagery transfer** | Does perception-trained decoding transfer to imagery? | Exploratory, frozen perception decoder; no clinical or mind-reading claim | Exploratory |
-| **CRT — Counterfactual Reality Testing** | Which cues explain source judgments: vividness, confidence, context, or a simpler baseline? | Computational design and recovery only; **no human CRT data** | Stage 0I/0J; package `BLOCKED` |
-
-### What CRT is trying to learn
-
-Participants encounter items through different routes — **seen**, **imagined**, **described**, or
-**new** — and later make a source judgment. Competing models ask whether those judgments are best
-explained by:
-
-- a simple baseline (`M0`);
-- active prospective single prediction (`M2`);
-- dual counterfactual plus consistency bias (`M4`);
-- vividness weighting (`M6`);
-- confidence-weighted integration (`M7`).
-
-The confirmatory set is `M0`, `M2`, `M4`, `M6`, `M7`; `M1`, `M3`, and `M5` are exploratory. The
-outcome is a model comparison with uncertainty — positive, null, or dissociative — not a decoding
-accuracy and not a diagnosis.
-
-Stage 0I has produced computational evidence about identifiability, design optimization, SBC,
-model recovery, and policy calibration. Those results are **design evidence**, not human evidence.
-The registration package remains blocked on inference stability, target-scale full-model checks,
-independent review, calibration, and ethics/registration.
-
-Read the details in [CRT Stage 0I protocol](docs/research/CRT_STAGE0I_PROTOCOL.md),
-[preregistration](docs/program/CRT_PREREGISTRATION.md), and
-[source audit](docs/research/CRT_SOURCE_AUDIT.md).
-
-### Evidence ladder
-
-```text
-1. computational specification and simulation     ← CRT is here
-2. public-dataset reanalysis                      ← C1, C2, C3
-3. preregistered human study                      ← not yet authorized
-4. independent replication                        ← not yet attempted
-```
-
-A result is never promoted because a demo looks convincing. It is promoted only when the evidence
-level and the registered gate both support it.
+Scientific and commercial status is intentionally separate from engineering status. See the [capability matrix](docs/platform/CAPABILITY_MATRIX.md) for the full E/S/C ratings.
 
 ---
 
 ## Architecture
 
 ```text
-┌──────────────────────────────────────────────────────────────┐
-│ Next.js 16 · React 19 · TypeScript · Tailwind 4 · R3F        │
-│ /animus · studio · practice · interview · observatory        │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ typed REST + WebSocket
-┌──────────────────────────────▼───────────────────────────────┐
-│ FastAPI · Pydantic v2 · per-session serialization            │
-│ scene commands · revisions · candidates · measurement        │
-└──────────────────────────────┬───────────────────────────────┘
-                               │ atomic write bundles
-┌──────────────────────────────▼───────────────────────────────┐
-│ SQLite (WAL) · event sourcing · additive migrations          │
-│ sessions · versions · branches · worlds · trials · profiles  │
-└──────────────────────────────────────────────────────────────┘
-
-Research layer
-  analysis/crt/          hierarchical models · SBC · design optimization · M7 diagnosis
-  science/registry/      artifacts · gates · claims
-  science/protocols/     CRT · ART · PRM protocol definitions
-  results/               canonical JSON artifacts and ledger
+Next.js 16 / React 19 / TypeScript / Tailwind 4 / R3F
+  /platform  home, lab, session, worlds, simulator, preparation,
+             progress, research, settings, sensors, replay
+                         |
+                  typed REST API
+                         |
+FastAPI / Pydantic v2
+  platform service, APIT, worlds, protocols, signing,
+  exports, encrypted-export support, SBOM/release tooling
+                         |
+               SQLite (WAL) + migrations v022-v038
+  sessions, events, observations, trials, follow-ups,
+  worlds, scenarios, APIT, protocols, authorizations
+                         |
+        local filesystem only - no accounts, telemetry, or cloud sync
 ```
 
-**Core properties**
+**Design properties**
 
-- **Local-first by default.** SQLite on this machine; no accounts, telemetry, cloud sync, or API keys.
-- **Auditable state.** Immutable versions, content hashes, explicit provenance, typed diffs, and durable
-  event sequences.
-- **Deterministic where it matters.** Intention parsing, scene composition, candidate generation, task
-  selection, and scoring are reproducible from stored inputs.
-- **Fail-closed claims.** Machine-readable capability envelopes and a claim ceiling gate every label and
-  export.
-- **Uncertainty is first-class.** Counts, intervals, censoring, coverage, and abstention are part of the
-  interface — not footnotes.
-- **Authorship is a control surface.** Locks, explicit commands, immutable versions, and branch points stay
-  visible; the system proposes candidates but never quietly overwrites the user’s decisions.
+- **Local-first.** SQLite and local files; no accounts, telemetry, or hidden upload path.
+- **Auditable.** Append-only event sequence, content hashes, migration backups, typed errors, and deterministic seeds.
+- **Recoverable.** Pause/resume/reopen; destructive actions require explicit confirmation.
+- **Fail-closed claims.** A machine-readable claim ceiling gates product language and exports.
+- **Uncertainty is visible.** Counts, intervals, censoring, and abstention are part of the interface.
+- **Author control.** The system proposes candidates and difficulty changes; the user keeps the final decision.
 
-The backend defaults to `127.0.0.1`, validates the `Host` header, and marks Studio responses
-`no-store`. Before a non-empty database is upgraded, it writes and integrity-checks a recovery copy
-under `<db_dir>/backups/`; if that copy fails, startup aborts rather than migrating without a recovery
-point.
+Read the detailed [architecture](docs/platform/ARCHITECTURE.md) and [north star](docs/platform/NORTH_STAR.md).
 
 ---
 
 ## Quick start
 
-Requirements: Python 3.10+ and a current Node.js installation.
+**Requirements:** Python 3.10+ and Node.js 20+ (Next.js 16).
 
-**Terminal 1 — backend**
+### 1. Backend
 
 ```powershell
 cd backend
-python -m pip install -e ".[dev,crt]"
+python -m pip install -e ".[dev]"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-**Terminal 2 — frontend**
+### 2. Frontend
 
 ```powershell
 cd frontend
@@ -245,87 +140,121 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000/animus**. The backend creates and migrates the local SQLite schema on
-startup. API documentation is available at **http://127.0.0.1:8000/docs**.
+Open **http://localhost:3000/platform**. API documentation is at **http://127.0.0.1:8000/docs**.
 
-### Product routes
+The backend creates and migrates the local SQLite database on startup. Before upgrading a non-empty database it writes an integrity-checked recovery copy under the database directory.
+
+### 3. Optional environment
+
+```powershell
+# Isolate a demo database
+$env:IMAGINA_DB_PATH = "D:\ComputaCenter\Imagina\data\demo.db"
+
+# Use a local Ed25519 key for signed research exports
+$env:IMAGINA_SIGNING_KEY_PATH = "D:\ComputaCenter\Imagina\data\keys\export-signing-key.pem"
+```
+
+No `.env` file is required or read. Never commit private keys.
+
+---
+
+## Product routes
 
 | Route | Purpose |
 |---|---|
-| `/animus` | Intention composer, recent sessions, saved worlds |
-| `/animus/imagine` | Lumen first-person world lab: presets, composer, signals, adaptive policy, blocked diffusion lane |
-| `/animus/studio/[sessionId]` | Scene canvas, prompt bar, candidates, inspector, history |
-| `/animus/practice/[sessionId]` | Adaptive scene practice and local scoring |
-| `/animus/interview/[sessionId]` | Epistemic interview and posterior reconstruction |
-| `/animus/observatory/[sessionId]` | Scene Threshold, confidence atlas, evidence trail, reliability |
-| `/animus/profile` | Experimental behavioural estimates, calibration, and limits |
-| `/animus/worlds` | Saved world library |
-| `/animus/about` | Capability envelope and scientific boundaries |
+| `/platform` | Home: continue sessions, recommended practice, recent worlds |
+| `/platform/lab` | HYPERION exercise families, goal dimensions, difficulty ceiling |
+| `/platform/session/[sessionId]` | The unified session runner |
+| `/platform/worlds` | EIDOLON world library, authoring, walkthrough, variants |
+| `/platform/simulator` | Built-in and user-authored future scenarios |
+| `/platform/preparation` | HYPNOS protocol catalogue and authoring |
+| `/platform/progress` | Per-dimension progress, intervals, retention |
+| `/platform/research` | APIT enrolment, stage runner, analysis readiness, export |
+| `/platform/settings` | Data inventory, integrity, export, encryption, deletion |
+| `/platform/sensors` | Offline replay-only sensor-window import and quality summary |
+| `/platform/replay/[sessionId]` | Deterministic event-log replay |
 
-### Research-only checks
-
-The CRT modules are importable from the repository root; run them from `backend/` so the backend
-package is on the path:
-
-```powershell
-cd backend
-$env:PYTHONPATH="..;$PWD"
-python -m pytest app/tests/test_crt_stage0i.py app/tests/test_crt_m7_diagnostic.py -q
-python -m app.cli.science_ledger --check
-```
-
-The CRT NumPyro extras are optional. They are intended for a separate environment or a GPU host:
-
-```powershell
-python -m pip install -e ".[crt]"
-```
+The legacy ANIMUS studio remains available at `/animus`; it is preserved as a separate research surface.
 
 ---
 
 ## Verification
 
-The cross-platform entry point is `scripts/verify.py` (wrappers: `verify.sh`, `verify.ps1`):
-
-```bash
-python scripts/verify.py --quick   # lint + focused backend tests
-python scripts/verify.py --ci      # lint, core/research tests, frontend, claims, compose
-python scripts/verify.py --full    # full backend suite + CI profile
-```
-
-It reports every check as PASS, FAIL, or SKIP and exits non-zero on failure. In `--ci` mode, a missing
-critical tool (npm, Docker) is a failure rather than a skip.
-
-From `frontend/`, the browser-driven check remains available:
+The repository's merge gate is:
 
 ```powershell
-node scripts/verify-animus-ui.cjs
+python scripts/verify.py --quick
 ```
 
-`verify-animus-ui.cjs` drives a real local browser through the authoring loop and fails on console
-errors. It writes screenshots to `docs/animus/`.
+Current verified state (2026-12-02, migration head **38**):
+
+| Check | Result |
+|---|---|
+| Backend `core or research` suite | **1,347 passed** |
+| Frontend Vitest suite | **180 passed** |
+| Quick gate | **9 passed, 0 failed, 1 skipped (Docker unavailable)** |
+| Browser E2E | Chromium and WebKit flagship flow, **0 console errors** |
+| Accessibility smoke | 11 pages, skip link, reduced motion, 0 console errors |
+| Mobile sweep | 390 px, no horizontal overflow, 0 console errors |
+| Documentation links | 158 files checked |
+| Public claims | 0 affirmative prohibited phrases |
+
+Useful commands:
+
+```powershell
+# Backend lint
+cd backend
+python -m ruff check app
+
+# Frontend typecheck and tests
+cd frontend
+npm run typecheck
+npm test
+
+# Browser suite (requires both servers)
+npm run test:e2e
+npm run test:a11y
+npm run test:mobile
+```
+
+Verification is engineering evidence, not scientific validation. The full evidence table, including limitations and skipped checks, is in [REPORT.md](docs/platform/REPORT.md).
 
 ---
 
-## Scientific boundaries
+## Scientific integrity
 
-IMAGINA is a **research prototype**, not a clinical product. The current claim ceiling is
-`L1_BEHAVIORAL_ASSISTED`.
+The operating claim ceiling is **`L1_BEHAVIORAL_ASSISTED`**. It is unchanged by this product work.
 
-- No thought reading, dream decoding, neural content decoding, or neural reconstruction claim.
-- No image-generation model or external renderer in the Studio.
-- No diagnosis, treatment, clinical validation, or neurofeedback claim.
-- No composite “imagination score,” norm, or latent-ability ranking.
-- Scene Threshold thresholds are within-scene normalized units; a lower value means finer discrimination,
-  not stronger imagery.
-- The ERI posterior is a belief over probe variables, not a picture of what someone imagined.
-- Aphantasia is treated as a variation and a design constraint, not a deficit.
-- Simulations and offline recovery checks are **not** human validation.
-- Public datasets are not a substitute for a preregistered CRT study.
-- All data stays local; there are no accounts, telemetry, or cloud calls during Studio use.
+**IMAGINA may say:**
 
-The full boundary is maintained in [ANIMUS_CLAIMS_BOUNDARY.md](docs/animus/ANIMUS_CLAIMS_BOUNDARY.md),
-with the evidence map in [EVIDENCE_MAP.md](docs/animus/EVIDENCE_MAP.md) and the proposed independent
-study in [VALIDATION_PROTOCOL.md](docs/animus/VALIDATION_PROTOCOL.md).
+- "This is a behavioural and self-report rehearsal instrument."
+- "It reports task performance with uncertainty and no composite ability score."
+- "The world is reproducible from a seed and is not a rendering of your mind."
+
+**IMAGINA must not claim:** mind reading, dream decoding, direct reconstruction of imagined content,
+a clinical cure or treatment, hypnotic-depth measurement, guaranteed performance improvement, or
+scientific proof that training generalises.
+
+The platform has:
+
+- no human validation study, enrolled cohort, or expert clinical review;
+- no neural decoding or live neuroadaptive claim;
+- no scientific evidence that training transfers to independent imagination or real-world performance;
+- no commercial validation, customer traction, or revenue.
+
+See the canonical [program status](docs/program/PROGRAM_STATUS.md), [scientific claims](docs/scientific_claims.md), and [APIT design](docs/platform/APIT.md).
+
+---
+
+## Privacy and security
+
+- **Local by default.** Data stays in SQLite on this machine. No accounts, telemetry, cloud sync, or external generation provider is enabled.
+- **Portable exports can be encrypted.** `/platform/settings` derives an AES-256-GCM key from a user passphrase using PBKDF2-SHA256, and `scripts/decrypt_export.py` decrypts offline. The passphrase is never stored.
+- **The live database is not encrypted at rest.** Portable-export encryption protects copied JSON files only; SQLite, WAL, and direct database copies remain plaintext on disk.
+- **Deletion is explicit.** Platform records can be erased after an exact confirmation phrase; destructive actions are not silent.
+- **No secrets in the repository.** `.env`, private keys, local databases, exports, and test scratch space are ignored.
+
+Read [RELEASE.md](docs/platform/RELEASE.md) for the SBOM and signed-manifest workflow. A local signature proves integrity relative to its key; it is not a trusted identity or timestamp.
 
 ---
 
@@ -333,120 +262,77 @@ study in [VALIDATION_PROTOCOL.md](docs/animus/VALIDATION_PROTOCOL.md).
 
 ```text
 backend/
-  app/core/animus/          symbolic scene graph, loop, Studio service, measurement instruments
-  app/api/                  REST and WebSocket surfaces
-  app/schemas/              typed wire contracts
-  app/storage/migrations/   additive SQLite migrations
-  app/tests/                hermetic scene, Studio, measurement, and research tests
-  app/evaluation/           offline simulations and recovery checks
-analysis/
-  crt/                      hierarchical CRT models, SBC, design optimization, policy model
+  app/api/platform.py             unified platform + APIT REST surface
+  app/core/platform/              sessions, tasks, adaptive policy, worlds,
+                                   protocols, APIT, signing, store
+  app/schemas/platform.py         typed wire contracts
+  app/storage/migrations/         additive migrations v022-v038
+  app/tests/                      platform, APIT, privacy, release tests
+
 frontend/
-  app/animus/               product routes
-  components/animus/        scene renderer, candidates, probes, atlas, evidence, reliability
-  lib/                      typed API client and Studio hooks
-science/
-  registry/                 artifacts, gates, and claims
-  protocols/                CRT, ART, and PRM protocol definitions
-results/
-  crt/                      canonical CRT simulation and readiness artifacts
-docs/
-  animus/                   product, architecture, API, measurement, and claims specifications
-  program/                  preregistration, analysis plans, and registered-report packages
-  research/                 theory audits, source audits, and literature positioning
-  ai/                       task briefs, decisions, session log, risks, project context
-scripts/                    verification and UI-driving scripts
+  app/platform/                   product routes
+  components/platform/            session runner, worlds, walkthrough, progress
+  lib/platformApi.ts              typed client
+  lib/encryptedExport.ts          browser-side AES-GCM export
+  scripts/                        E2E, accessibility, mobile, visual review
+
+scripts/
+  verify.py                       repository verification entry point
+  decrypt_export.py               offline encrypted-export decryptor
+  generate_sbom.py                CycloneDX SBOM generator
+  release_manifest.py             signed provenance manifest
+  analyze_trials.py               descriptive trial export analysis
+
+docs/platform/                    product, architecture, APIT, demo, report
+docs/program/                     canonical scientific status and gates
+science/registry/                 artifacts, gates, and claims
+results/                          canonical research artifacts
 ```
+
+The legacy IMAGINA/ANIMUS research stack remains intact. Platform work is additive and does not overwrite existing results or claim gates.
 
 ---
 
 ## Documentation
 
-### Product and measurement
-
-| Document | Why read it |
+| Document | Purpose |
 |---|---|
-| [ANIMUS product vision](docs/animus/ANIMUS_PRODUCT_VISION.md) | The loop, the north star, and what is real today |
-| [Interface principles](docs/animus/INTERFACE_PRINCIPLES.md) | Research synthesis, interaction North Star, and testable next experiments |
-| [Lumen world engine](docs/animus/LUMEN_WORLD_ENGINE.md) | World grammar, layered composer, presets, renderer, and staged diffusion path |
-| [Architecture](docs/animus/ANIMUS_ARCHITECTURE.md) | Scene graph, Studio service, measurement layers |
-| [API contract](docs/animus/API_CONTRACT.md) | Wire formats, concurrency, errors, and WebSocket behavior |
-| [Measurement model](docs/animus/MEASUREMENT_MODEL.md) | What the five dimensions mean and do not mean |
-| [Reconstruction spec](docs/animus/RECONSTRUCTION_SPEC.md) | Token/F1 and spatial scoring |
-| [Adaptive policy](docs/animus/ADAPTIVE_POLICY.md) | Coverage floor, information gain, and difficulty updates |
-| [Epistemic interview](docs/animus/EPISTEMIC_INTERVIEW_SPEC.md) | Probes, Beta beliefs, EIG, and abstention |
-| [Scene Threshold](docs/animus/CONTRAST_SPEC.md) | 2-AFC design, staircase, and threshold fit |
-| [Observatory](docs/animus/OBSERVATORY_SPEC.md) | Provenance, leave-one-out sensitivity, and reliability |
-| [Claims boundary](docs/animus/ANIMUS_CLAIMS_BOUNDARY.md) | The exact claim ceiling and forbidden interpretations |
-| [Roadmap](docs/animus/ANIMUS_ROADMAP.md) | What comes next and what remains blocked |
-
-### Research programme
-
-| Document | Why read it |
-|---|---|
-| [Program status](docs/program/PROGRAM_STATUS.md) | Canonical gate and claim status, generated from the registry |
-| [CRT Stage 0I protocol](docs/research/CRT_STAGE0I_PROTOCOL.md) | Identifiability, target-scale design, SBC, and readiness blockers |
-| [CRT Stage 0J protocol](docs/research/CRT_STAGE0J_PROTOCOL.md) | Target-scale NUTS SBC/recovery, compute rules, and failure modes |
-| [CRT target-scale compute runbook](docs/program/CRT_TARGET_SCALE_COMPUTE_RUNBOOK.md) | GPU preflight, benchmark, target command, stop rules, and cost log |
-| [CRT model semantics](docs/research/CRT_MODEL_SEMANTICS.md) | Canonical `M0`/`M2`/`M4`/`M6`/`M7` labels and identification boundaries |
-| [CRT claim traceability](docs/research/CRT_CLAIM_TRACEABILITY.md) | Source-to-claim map and wording rules for the paper |
-| [CRT data strategy](docs/program/CRT_DATA_STRATEGY.md) | Why public datasets cannot substitute for new human CRT data |
-| [CRT preregistration](docs/program/CRT_PREREGISTRATION.md) | Hypotheses, endpoints, stopping rules, and claim ceiling |
-| [CRT analysis plan](docs/program/CRT_ANALYSIS_PLAN.md) | Model space, estimands, and analysis sequence |
-| [CRT source audit](docs/research/CRT_SOURCE_AUDIT.md) | Primary-source verification and corrections |
-| [CRT adversarial collaboration](docs/program/CRT_ADVERSARIAL_COLLABORATION.md) | Pre-specified disagreement and adjudication procedure |
-| [CRT theory adjudication](docs/program/CRT_THEORY_ADJUDICATION.md) | Competing theoretical accounts and discriminating predictions |
-| [Systematic review workspace](docs/research/review/README.md) | Protocol and templates; not yet a systematic review |
-| [Ethics package](docs/program/CRT_ETHICS_PACKAGE.md) | Template; no approval exists |
-| [Stage 1 checklist](docs/program/CRT_STAGE1_REGISTRATION_CHECKLIST.md) | Registration blockers and sign-off |
-
-### Paper and business
-
-| Document | Why read it |
-|---|---|
-| [Paper workspace](paper/README.md) | Methods paper and Registered Report plan; no submission |
-| [Business workspace](business/README.md) | Pre-traction positioning, pilots, and funding hypotheses |
-| [Claims guardrails](business/CLAIMS_GUARDRAILS.md) | How public business and paper text is reviewed |
-
-### Operations
-
-| Document | Why read it |
-|---|---|
-| [Release checklist](docs/operations/RELEASE_CHECKLIST.md) | Release gates and known automation gaps |
-| [Threat model](docs/operations/THREAT_MODEL.md) | Local-first deployment risks and controls |
-| [Accessibility status](docs/operations/ACCESSIBILITY.md) | What is verified and what is not |
+| [North star](docs/platform/NORTH_STAR.md) | Product thesis, engines, experience principles |
+| [Architecture](docs/platform/ARCHITECTURE.md) | Backend, frontend, data model, scientific engine |
+| [Capability matrix](docs/platform/CAPABILITY_MATRIX.md) | Before/after status with engineering, scientific, commercial ratings |
+| [APIT](docs/platform/APIT.md) | Adaptive Perception-to-Imagination Transfer design |
+| [Demo](docs/platform/DEMO.md) | Ten-minute walkthrough and talking points |
+| [Report](docs/platform/REPORT.md) | Implementation evidence, verification, blockers |
+| [Roadmap](docs/platform/ROADMAP.md) | Completed phases and remaining work |
+| [Release](docs/platform/RELEASE.md) | SBOM, signing, verification boundary |
+| [Execution ledger](docs/platform/EXECUTION_LEDGER.md) | Round-by-round implementation record |
+| [Session log](docs/ai/SESSION_LOG.md) | Engineering session history |
+| [Known issues](docs/ai/KNOWN_ISSUES.md) | Risks and mitigations |
 
 ---
 
-## License, citation, and contributing
+## Status and limitations
 
-- **Code:** [Apache License 2.0](LICENSE).
-- **Documentation and figures:** [CC BY 4.0](LICENSE-DOCS).
-- **Citation:** see [CITATION.cff](CITATION.cff). Cite the repository version and the specific study
-  artifacts you used; do not cite a demo as validation.
-- **Authors and roles:** see [AUTHORS.md](AUTHORS.md); the PI and independent statistician are not yet
-  assigned, which blocks the human study.
-- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-- **Security:** see [SECURITY.md](SECURITY.md); do not open a public issue for a vulnerability.
-- **Governance and claims:** see [GOVERNANCE.md](GOVERNANCE.md). Claim status changes only through a
-  sealed, preregistered result, not through consensus or product pressure.
+IMAGINA is a **research prototype**. Engineering readiness is not scientific validity, clinical approval, or commercial readiness.
 
-Third-party datasets and instruments retain their own licenses and are not redistributed here.
+Known blockers include:
+
+- no database encryption at rest or multi-user isolation;
+- no trusted external timestamp or institutional signing identity;
+- no independent usability, accessibility, or expert-content review;
+- no human study, preregistration, ethics approval, or replication;
+- no physical-device, Safari/macOS, or screen-reader hardware validation;
+- no CVE scan, licence review, or Python transitive lock in the SBOM;
+- no customer discovery, pilots, legal entity, or revenue.
+
+The highest-value next work is independent usability and accessibility review, encrypted database backup/restore with corruption drills, and an externally approved validation study.
 
 ---
 
-## Status
+## License
 
-IMAGINA is an active research prototype. The Studio, measurement surfaces, and observatory are
-implemented against an additive schema through migration **v021**. The CRT programme has completed
-computational Stage 0I design work, but its registration package is **BLOCKED**: inference is not yet
-stable at target scale, independent review has not occurred, calibration has not been run, and no
-ethics approval or registration exists.
+Code is licensed under the [Apache License 2.0](LICENSE). Documentation, figures, and written research artifacts are licensed under [CC BY 4.0](LICENSE-DOCS).
 
-Stage 0J target-scale readiness is also **BLOCKED** while the publication-grade NumPyro/JAX backend is
-unavailable. The paper and business workspaces are drafts, not submissions or commitments.
+---
 
-Human CRT data collection is **not authorized**. Public datasets, simulations, and model-recovery
-checks are not substitutes for a preregistered human study.
-
-The system is built to make its own limits inspectable. That is the point.
+**IMAGINA - Train your mind. Experience the imagined. Shape your future.**
