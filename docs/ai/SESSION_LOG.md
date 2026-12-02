@@ -7794,3 +7794,25 @@ central concealment; no external custodian or registration exists.
 - 4 SBOM and 3 release-manifest tests passed.
 - Generated a 166-component SBOM and an unsigned manifest; unsigned verification failed as documented.
 - Signed a manifest with an ephemeral key and verified it successfully, including the SBOM digest.- Quick gate: 9 passed, 0 failed, 1 skipped (docker), 1,347 backend and 180 frontend tests.
+---
+
+## 2026-12-02 — Repository publication: unified platform branch and README
+
+**Implemented**
+- Expanded `.gitignore` for local research dossiers, ACL diagnostics, generated artifacts, and the
+  Windows `pytest` scratch root.
+- Split the platform work into focused commits covering runtime, privacy, release provenance,
+  frontend workspace, browser checks, legacy cleanup, documentation, and repository hygiene.
+- Rewrote the root `README.md` around HYPERION, EIDOLON, HYPNOS, the flagship rehearsal, verified
+  setup and commands, privacy boundaries, scientific limits, and the repository map.
+
+**Publication**
+- Created and pushed `product/unified-imagination-platform`.
+- Fast-forwarded `main` to the product branch and pushed both refs to `origin`.
+- No force push, history rewrite, or scientific registry change.
+
+**Verification**
+- Quick gate on the final tree: **9 passed, 0 failed, 1 skipped (docker)**; 1,347 backend and 180
+  frontend tests.
+- Documentation links: **158 files OK**; public claims: **0 affirmative prohibited phrases**.
+- Claim ceiling remains `L1_BEHAVIORAL_ASSISTED`; no validation or commercial readiness is implied.
