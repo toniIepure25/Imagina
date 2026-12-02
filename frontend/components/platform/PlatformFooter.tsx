@@ -30,6 +30,24 @@ export default function PlatformFooter() {
           <Link href="/research" className="hover:text-foreground">
             Lab
           </Link>
+          <Link href="/platform/worlds" className="hover:text-foreground">
+            Worlds
+          </Link>
+          <Link href="/platform/lab" className="hover:text-foreground">
+            Lab
+          </Link>
+          <Link href="/platform/progress" className="hover:text-foreground">
+            Progress
+          </Link>
+          <Link href="/platform/simulator" className="hover:text-foreground">
+            Simulator
+          </Link>
+          <Link href="/platform/preparation" className="hover:text-foreground">
+            Prepare
+          </Link>
+          <Link href="/platform/settings" className="hover:text-foreground">
+            Data &amp; privacy
+          </Link>
         </nav>
       </div>
     </footer>

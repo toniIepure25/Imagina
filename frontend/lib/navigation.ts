@@ -14,6 +14,12 @@ export type NavGroup = {
 
 export const PRIMARY_NAV: NavLink[] = [
   {
+    href: "/platform",
+    label: "Imagine",
+    description: "Training, worlds, and preparation in one session",
+    keywords: "hyperion eidolon hypnos imagination platform",
+  },
+  {
     href: "/animus",
     label: "Studio",
     description: "Author, compare, and inspect a symbolic scene",
