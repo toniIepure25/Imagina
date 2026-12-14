@@ -80,12 +80,12 @@ export default function MethodAtlas() {
         {KINDS.map((item) => (
           <div key={item} className="rounded-xl border border-surface-border bg-white/[0.025] p-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="mono-label text-foreground/40">{EVIDENCE_KIND_LABEL[item]}</span>
+              <span className="mono-label text-foreground/60">{EVIDENCE_KIND_LABEL[item]}</span>
               <span className="font-mono text-lg text-foreground/80">
                 {EVIDENCE_ENTRIES.filter((entry) => entry.kind === item).length}
               </span>
             </div>
-            <p className="mt-2 text-[11px] leading-5 text-foreground/45">{EVIDENCE_KIND_COPY[item]}</p>
+            <p className="mt-2 text-[11px] leading-5 text-foreground/60">{EVIDENCE_KIND_COPY[item]}</p>
           </div>
         ))}
       </section>
@@ -100,7 +100,7 @@ export default function MethodAtlas() {
                 method, uncertainty, and hard boundary.
               </p>
             </div>
-            <span className="font-mono text-[11px] text-foreground/35">IMAGINA-EVIDENCE-REGISTRY-v1</span>
+            <span className="font-mono text-[11px] text-foreground/60">IMAGINA-EVIDENCE-REGISTRY-v1</span>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {KINDS.map((item) => (
@@ -147,28 +147,28 @@ export default function MethodAtlas() {
           </div>
           <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
             <div>
-              <dt className="mono-label text-foreground/35">Files</dt>
+              <dt className="mono-label text-foreground/60">Files</dt>
               <dd className="mt-1 font-mono text-foreground/75">{audit.filesScanned}</dd>
             </div>
             <div>
-              <dt className="mono-label text-foreground/35">Entries</dt>
+              <dt className="mono-label text-foreground/60">Entries</dt>
               <dd className="mt-1 font-mono text-foreground/75">{audit.entries}</dd>
             </div>
             <div>
-              <dt className="mono-label text-foreground/35">Evidence ids used</dt>
+              <dt className="mono-label text-foreground/60">Evidence ids used</dt>
               <dd className="mt-1 font-mono text-foreground/75">{audit.evidenceIdCount}</dd>
             </div>
             <div>
-              <dt className="mono-label text-foreground/35">Orphans</dt>
+              <dt className="mono-label text-foreground/60">Orphans</dt>
               <dd className={`mt-1 font-mono ${audit.orphanIds.length ? "text-danger" : "text-foreground/75"}`}>
                 {audit.orphanIds.length}
               </dd>
             </div>
           </dl>
-          <p className="mt-4 font-mono text-[11px] leading-5 text-foreground/35">
+          <p className="mt-4 font-mono text-[11px] leading-5 text-foreground/60">
             generatedAt: {audit.generatedAt ?? "never"}
           </p>
-          <p className="mt-1 text-[11px] leading-5 text-foreground/40">
+          <p className="mt-1 text-[11px] leading-5 text-foreground/60">
             {boundary.length} boundary / rejected-claim statements recognized; {affirmative.length} affirmative
             prohibited claims.
           </p>
@@ -197,7 +197,7 @@ export default function MethodAtlas() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search id, method, boundary…"
-              className="h-11 w-56 rounded-lg border border-surface-border bg-white/[0.03] px-3 text-sm outline-none placeholder:text-foreground/30 focus:border-signal/40"
+              className="h-11 w-56 rounded-lg border border-surface-border bg-white/[0.03] px-3 text-sm outline-none placeholder:text-foreground/60 focus:border-signal/40"
             />
             <label className="sr-only" htmlFor="atlas-kind">
               Filter by evidence kind
@@ -247,9 +247,9 @@ export default function MethodAtlas() {
                     <h3 className="text-base font-semibold text-foreground/90">{entry.label}</h3>
                     {kindChip(entry.kind)}
                   </div>
-                  <p className="mt-1 font-mono text-[11px] text-foreground/35">{entry.id}</p>
+                  <p className="mt-1 font-mono text-[11px] text-foreground/60">{entry.id}</p>
                 </div>
-                <span className="shrink-0 rounded border border-surface-border px-2 py-1 font-mono text-[11px] text-foreground/40">
+                <span className="shrink-0 rounded border border-surface-border px-2 py-1 font-mono text-[11px] text-foreground/60">
                   {entry.tier}
                 </span>
               </div>
@@ -258,15 +258,15 @@ export default function MethodAtlas() {
 
               <dl className="mt-4 space-y-3 border-t border-surface-border pt-4 text-xs leading-5">
                 <div>
-                  <dt className="mono-label text-foreground/35">Source</dt>
+                  <dt className="mono-label text-foreground/60">Source</dt>
                   <dd className="mt-1 break-words font-mono text-[11px] text-signal/75">{entry.source}</dd>
                 </div>
                 <div>
-                  <dt className="mono-label text-foreground/35">Method</dt>
+                  <dt className="mono-label text-foreground/60">Method</dt>
                   <dd className="mt-1 text-foreground/55">{entry.method}</dd>
                 </div>
                 <div>
-                  <dt className="mono-label text-foreground/35">Uncertainty</dt>
+                  <dt className="mono-label text-foreground/60">Uncertainty</dt>
                   <dd className="mt-1 text-lock/75">{entry.uncertainty}</dd>
                 </div>
                 <div>
@@ -279,7 +279,7 @@ export default function MethodAtlas() {
                 {entry.surfaces.map((surface) => (
                   <span
                     key={surface}
-                    className="rounded border border-surface-border px-2 py-1 font-mono text-[11px] text-foreground/40"
+                    className="rounded border border-surface-border px-2 py-1 font-mono text-[11px] text-foreground/60"
                   >
                     {surface}
                   </span>
@@ -320,7 +320,7 @@ export default function MethodAtlas() {
           <summary className="cursor-pointer text-sm font-medium text-foreground/65">
             Audit contexts ({audit.findings.length})
           </summary>
-          <ul className="mt-3 space-y-2 text-[11px] leading-5 text-foreground/45">
+          <ul className="mt-3 space-y-2 text-[11px] leading-5 text-foreground/60">
             {audit.findings.map((finding) => (
               <li key={`${finding.file}:${finding.line}:${finding.phrase}`} className="font-mono">
                 <span className={finding.negated ? "text-signal/70" : "text-danger"}>
@@ -340,7 +340,7 @@ export default function MethodAtlas() {
         </BoundaryNote>
       </div>
 
-      <p className="mt-4 font-mono text-[11px] text-foreground/30">
+      <p className="mt-4 font-mono text-[11px] text-foreground/60">
         Registry reviewed {EVIDENCE_REGISTRY.reviewedAt} · {EVIDENCE_ENTRIES.length} entries
       </p>
     </div>

@@ -116,7 +116,7 @@ export default function SciencePage() {
             </div>
           }
           meta={
-            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/35">
+            <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
               claim ceiling · {CLAIM_CEILING}
             </span>
           }
@@ -129,9 +129,9 @@ export default function SciencePage() {
             ["Data boundary", "Local only", "No telemetry, no cloud accounts, no raw neural data leaves the machine."],
           ].map(([label, value, detail]) => (
             <div key={label} className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-              <p className="mono-label text-foreground/40">{label}</p>
+              <p className="mono-label text-foreground/60">{label}</p>
               <p className="mt-2 text-lg font-medium text-foreground/85">{value}</p>
-              <p className="mt-1 text-xs leading-5 text-foreground/45">{detail}</p>
+              <p className="mt-1 text-xs leading-5 text-foreground/60">{detail}</p>
             </div>
           ))}
         </section>
@@ -144,7 +144,7 @@ export default function SciencePage() {
                 Proxies, not measurements
               </h2>
             </div>
-            <p className="max-w-md text-xs leading-5 text-foreground/45">{MEASUREMENT_BOUNDARY}</p>
+            <p className="max-w-md text-xs leading-5 text-foreground/60">{MEASUREMENT_BOUNDARY}</p>
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {METRICS.map((metric) => (
@@ -154,10 +154,10 @@ export default function SciencePage() {
                     <h3 className="font-mono text-sm text-accent-glow/85">{metric.name}</h3>
                     <EvidenceMark evidenceId={metric.evidenceId} />
                   </div>
-                  <span className="text-[11px] text-foreground/35">{metric.full}</span>
+                  <span className="text-[11px] text-foreground/60">{metric.full}</span>
                 </div>
                 <p className="mt-2 text-xs leading-5 text-foreground/60">{metric.definition}</p>
-                <p className="mt-2 text-xs leading-5 text-foreground/45">{metric.direction}</p>
+                <p className="mt-2 text-xs leading-5 text-foreground/60">{metric.direction}</p>
                 <p className="mt-2 border-t border-white/8 pt-2 text-[11px] leading-5 text-lock/70">{metric.caution}</p>
               </article>
             ))}
@@ -172,7 +172,7 @@ export default function SciencePage() {
           <div className="mt-4 overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/40">
+                <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
                   <th className="py-2 pr-4 font-normal">Claim</th>
                   <th className="py-2 pr-4 font-normal">Status</th>
                   <th className="py-2 pr-4 font-normal">Basis in this build</th>
@@ -220,7 +220,7 @@ export default function SciencePage() {
           </section>
 
           <section className="rounded-xl border border-white/10 bg-white/[0.025] p-5">
-            <p className="mono-label text-foreground/45">Validation path</p>
+            <p className="mono-label text-foreground/60">Validation path</p>
             <h2 className="mt-1 text-xl font-semibold text-foreground">From demo to evidence</h2>
             <ol className="mt-3 space-y-2.5">
               {ROADMAP.map(([phase, detail], index) => (
@@ -228,7 +228,7 @@ export default function SciencePage() {
                   <span className="mt-0.5 font-mono text-[11px] text-accent-glow/55">{String(index + 1).padStart(2, "0")}</span>
                   <div>
                     <p className="text-xs font-medium text-foreground/75">{phase}</p>
-                    <p className="text-[11px] leading-5 text-foreground/45">{detail}</p>
+                    <p className="text-[11px] leading-5 text-foreground/60">{detail}</p>
                   </div>
                 </li>
               ))}

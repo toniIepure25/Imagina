@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import AppShell from "@/components/layout/AppShell";
 import WorldStage from "@/components/platform/WorldStage";
@@ -82,6 +82,7 @@ export default function WorldLibraryPage() {
   const [comparison, setComparison] = useState<WorldComparison | null>(null);
   const [library, setLibrary] = useState<WorldLibraryItem[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -93,13 +94,15 @@ export default function WorldLibraryPage() {
       objects: [
         ...preview.objects,
         ...authoredProps.map((prop, index) => ({
-          object_id: `authored-${String(index + 1).padStart(2, "0")}`,
+          object_id:
+            prop.object_id ?? `authored-${String(index + 1).padStart(2, "0")}`,
           kind: prop.kind,
           label: prop.label,
           position: [prop.x, prop.y, prop.z] as [number, number, number],
           scale: prop.scale,
           rotation_deg: prop.rotation_deg,
           interactive: ["podium", "frame", "bench", "chair", "stone"].includes(prop.kind),
+          interaction: prop.interaction,
         })),
       ],
     };
@@ -201,7 +204,8 @@ export default function WorldLibraryPage() {
 
   async function saveCurrent() {
     const user = participant.trim();
-    if (!user || !worldName.trim()) return;
+    if (!user || !worldName.trim() || inFlight.current.has("save-current")) return;
+    inFlight.current.add("save-current");
     setError(null);
     try {
       await platformApi.saveWorld({
@@ -215,35 +219,54 @@ export default function WorldLibraryPage() {
       });
       await loadLibrary();
     } catch (cause) {
+      await loadLibrary();
       setError(cause instanceof Error ? cause.message : "Could not save the world");
+    } finally {
+      inFlight.current.delete("save-current");
     }
   }
 
   async function saveRename(worldId: string) {
-    if (!renameValue.trim()) return;
+    if (!renameValue.trim() || inFlight.current.has(`rename:${worldId}`)) return;
+    inFlight.current.add(`rename:${worldId}`);
     setError(null);
     try {
-      await platformApi.renameWorld(worldId, participant.trim(), renameValue.trim());
+      await platformApi.renameWorld(
+        worldId,
+        participant.trim(),
+        renameValue.trim(),
+        saved?.find((item) => item.world_id === worldId)?.updated_at,
+      );
       setRenaming(null);
       await loadLibrary();
     } catch (cause) {
+      await loadLibrary();
       setError(cause instanceof Error ? cause.message : "Could not rename the world");
+    } finally {
+      inFlight.current.delete(`rename:${worldId}`);
     }
   }
 
   async function saveAtmosphere(worldId: string) {
-    if (!participant.trim()) return;
+    if (!participant.trim() || inFlight.current.has(`atmosphere:${worldId}`)) return;
+    inFlight.current.add(`atmosphere:${worldId}`);
     setError(null);
     try {
       await platformApi.updateWorldAtmosphere(worldId, {
         user_id: participant.trim(),
         time_of_day: editTime,
         weather: editWeather,
+        expected_updated_at: saved?.find((item) => item.world_id === worldId)?.updated_at,
       });
       setEditing(null);
       await loadLibrary();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not update the world atmosphere");
+      await loadLibrary();
+      setError(
+        cause instanceof Error ? cause.message : "Could not update the world atmosphere",
+      );
+    } finally {
+      inFlight.current.delete(`atmosphere:${worldId}`);
     }
   }
 
@@ -277,9 +300,12 @@ export default function WorldLibraryPage() {
         return;
       }
     }
+    if (inFlight.current.has(`props:${worldId}`)) return;
+    inFlight.current.add(`props:${worldId}`);
     try {
       await platformApi.updateWorldProps(worldId, {
         user_id: participant.trim(),
+        expected_updated_at: saved?.find((item) => item.world_id === worldId)?.updated_at,
         authored_props: editProps.map((prop) => ({
           ...prop,
           label: prop.label.trim(),
@@ -289,12 +315,21 @@ export default function WorldLibraryPage() {
       setEditingProps(null);
       await loadLibrary();
     } catch (cause) {
+      await loadLibrary();
       setError(cause instanceof Error ? cause.message : "Could not update the world props");
+    } finally {
+      inFlight.current.delete(`props:${worldId}`);
     }
   }
 
   async function saveBranch(worldId: string) {
-    if (!branchName.trim() || !participant.trim()) return;
+    if (
+      !branchName.trim() ||
+      !participant.trim() ||
+      inFlight.current.has(`branch:${worldId}`)
+    )
+      return;
+    inFlight.current.add(`branch:${worldId}`);
     setError(null);
     try {
       await platformApi.branchWorld(worldId, {
@@ -307,7 +342,10 @@ export default function WorldLibraryPage() {
       setBranchName("");
       await loadLibrary();
     } catch (cause) {
+      await loadLibrary();
       setError(cause instanceof Error ? cause.message : "Could not create the variant");
+    } finally {
+      inFlight.current.delete(`branch:${worldId}`);
     }
   }
 
@@ -355,7 +393,12 @@ export default function WorldLibraryPage() {
     setError(null);
     setNotice(null);
     try {
-      await platformApi.restoreWorldRevision(worldId, participant.trim(), revision);
+      await platformApi.restoreWorldRevision(
+        worldId,
+        participant.trim(),
+        revision,
+        saved?.find((item) => item.world_id === worldId)?.updated_at,
+      );
       await loadLibrary();
       setRevisionHistory(await platformApi.worldRevisions(worldId, participant.trim()));
       setNotice(`Restored revision ${revision} as a new revision. Earlier revisions are unchanged.`);
@@ -366,7 +409,10 @@ export default function WorldLibraryPage() {
     }
   }
 
-  async function removeSaved(worldId: string) {
+  async function removeSaved(worldId: string, name: string) {
+    if (!window.confirm(`Delete "${name}" and all of its saved revisions? This cannot be undone.`)) {
+      return;
+    }
     setError(null);
     try {
       await platformApi.deleteWorld(worldId, participant.trim());
@@ -478,14 +524,14 @@ export default function WorldLibraryPage() {
                   <WorldStage world={displayWorld} />
                 )
               ) : (
-                <div className="flex h-72 items-center justify-center text-sm text-foreground/40">
+                <div className="flex h-72 items-center justify-center text-sm text-foreground/60">
                   {busy ? "Generating specification…" : "No preview yet"}
                 </div>
               )}
             </div>
             {walk && displayWorld ? (
               <>
-                <p className="mt-2 text-[11px] leading-5 text-foreground/45">
+                <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                   Browser walkthrough of the same procedural spec. Drag the scene to look around and
                   move with W/A/S/D or the arrow keys. Solid props and the stage boundary block
                   movement; windows and lights do not.
@@ -552,7 +598,7 @@ export default function WorldLibraryPage() {
             </div>
             <div className="mt-4 rounded-xl border border-surface-border bg-surface/20 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs uppercase tracking-[0.16em] text-foreground/40">
+                <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">
                   Authored props ({authoredProps.length}/8)
                 </p>
                 {authoredProps.length ? (
@@ -565,7 +611,7 @@ export default function WorldLibraryPage() {
                   </button>
                 ) : null}
               </div>
-              <p className="mt-1 text-[11px] leading-5 text-foreground/35">
+              <p className="mt-1 text-[11px] leading-5 text-foreground/60">
                 Appended to the generated specification at your chosen position. Generated objects
                 are unchanged; no model invents or replaces them.
               </p>
@@ -655,7 +701,7 @@ export default function WorldLibraryPage() {
                     onChange={(event) => setPropInteraction(event.target.value)}
                     maxLength={160}
                     placeholder="Shown when you examine this object"
-                    className="mt-1 w-full rounded-lg border border-surface-border bg-background px-2 py-2 text-xs"
+                    className="mt-1 w-full rounded-lg border border-surface-border bg-background px-2 py-2 text-xs placeholder:text-foreground/60"
                   />
                 </label>
                 <button
@@ -678,7 +724,7 @@ export default function WorldLibraryPage() {
                         {prop.label} · {prop.kind} · ({prop.x}, {prop.z}) · {prop.rotation_deg}° ·{" "}
                         {prop.scale}×
                         {prop.interaction ? (
-                          <span className="mt-1 block text-foreground/40">
+                          <span className="mt-1 block text-foreground/60">
                             Prompt: {prop.interaction}
                           </span>
                         ) : null}
@@ -691,7 +737,7 @@ export default function WorldLibraryPage() {
                             current.filter((_, position) => position !== index),
                           )
                         }
-                        className="text-foreground/40 hover:text-danger"
+                        className="text-foreground/60 hover:text-danger"
                       >
                         ×
                       </button>
@@ -705,7 +751,7 @@ export default function WorldLibraryPage() {
                 type="button"
                 onClick={() => void generate()}
                 disabled={busy}
-                className="min-h-9 rounded-lg bg-accent px-3 text-xs font-medium text-white disabled:opacity-40"
+                className="min-h-9 rounded-lg bg-accent-strong px-3 text-xs font-medium text-white disabled:opacity-40"
               >
                 {busy ? "Generating…" : "Generate from seed"}
               </button>
@@ -728,7 +774,7 @@ export default function WorldLibraryPage() {
                 Author a scenario
               </Link>
             </div>
-            <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+            <p className="mt-3 text-[11px] leading-5 text-foreground/60">
               Provider: procedural-local. Audio is a descriptor only; spatial audio is unavailable.
             </p>
           </section>
@@ -737,7 +783,7 @@ export default function WorldLibraryPage() {
             <h2 id="library-heading" className="font-display text-2xl">
               World library
             </h2>
-            <p className="mt-1 text-xs text-foreground/40">
+            <p className="mt-1 text-xs text-foreground/60">
               Saved specifications and sessions that used a world.
             </p>
             <div className="mt-3 flex gap-2">
@@ -782,7 +828,7 @@ export default function WorldLibraryPage() {
                   Save
                 </button>
               </div>
-              <p className="mt-2 text-[11px] leading-5 text-foreground/35">
+              <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                 Saves the current template, seed, and atmosphere. The specification stays local.
               </p>
             </div>
@@ -795,7 +841,7 @@ export default function WorldLibraryPage() {
                 className={`inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-surface-border px-3 text-xs ${
                   participant.trim()
                     ? "text-foreground/70 hover:border-accent/40"
-                    : "cursor-not-allowed text-foreground/25"
+                    : "cursor-not-allowed text-foreground/60"
                 }`}
               >
                 Import world file
@@ -811,7 +857,7 @@ export default function WorldLibraryPage() {
                   }}
                 />
               </label>
-              <span className="text-[11px] text-foreground/35">
+              <span className="text-[11px] text-foreground/60">
                 A `.json` recipe regenerates on this machine; it contains no sessions or pseudonym.
               </span>
             </div>
@@ -840,14 +886,14 @@ export default function WorldLibraryPage() {
                   <option value="recent">Recently updated</option>
                   <option value="name">Name</option>
                 </select>
-                <span role="status" className="text-[11px] text-foreground/35">
+                <span role="status" className="text-[11px] text-foreground/60">
                   {visibleWorlds.length} of {saved.length}
                 </span>
               </div>
             ) : null}
             <div className="mt-4 space-y-2">
               {saved === null ? (
-                <p className="text-xs leading-5 text-foreground/40">
+                <p className="text-xs leading-5 text-foreground/60">
                   Load a pseudonym to see worlds you saved and sessions that used a world.
                 </p>
               ) : visibleWorlds.length ? (
@@ -888,7 +934,7 @@ export default function WorldLibraryPage() {
                         ) : (
                           <h3 className="truncate font-display text-lg">{world.name}</h3>
                         )}
-                        <p className="text-[11px] text-foreground/40">
+                        <p className="text-[11px] text-foreground/60">
                           {world.template_id.replaceAll("_", " ")} · seed {world.seed} ·{" "}
                           {world.time_of_day} · {world.weather}
                         </p>
@@ -942,6 +988,7 @@ export default function WorldLibraryPage() {
                                       (obj as typeof obj & { authored?: boolean }).authored,
                                   )
                                   .map((obj) => ({
+                                    object_id: obj.object_id,
                                     kind: obj.kind,
                                     label: obj.label,
                                     x: obj.position[0],
@@ -985,14 +1032,14 @@ export default function WorldLibraryPage() {
                           </button>
                           <button
                             type="button"
-                            onClick={() => void removeSaved(world.world_id)}
+                            onClick={() => void removeSaved(world.world_id, world.name)}
                             className="text-danger/70 underline-offset-4 hover:text-danger hover:underline"
                           >
                             Delete
                           </button>
                         </div>
                         {world.parent_world_id ? (
-                          <p className="mt-2 text-[11px] text-foreground/35">
+                          <p className="mt-2 text-[11px] text-foreground/60">
                             Variant of another saved world. The parent is unchanged.
                           </p>
                         ) : null}
@@ -1041,7 +1088,7 @@ export default function WorldLibraryPage() {
                               </ul>
                             {comparison && comparison.from.world_id === world.world_id ? (
                               <div className="mt-3 rounded-lg border border-surface-border bg-background/40 p-3 text-[11px] leading-5 text-foreground/55">
-                                <p className="font-mono text-[10px] uppercase tracking-wider text-foreground/35">
+                                <p className="font-mono text-[10px] uppercase tracking-wider text-foreground/60">
                                   r{comparison.from.revision}→r{comparison.to.revision}
                                   {comparison.cross_world ? " · cross-world" : ""}
                                 </p>
@@ -1080,12 +1127,12 @@ export default function WorldLibraryPage() {
                                       .join(" · ")}
                                   </p>
                                 ) : null}
-                                <p className="mt-2 text-foreground/30">{comparison.diff.note}</p>
+                                <p className="mt-2 text-foreground/60">{comparison.diff.note}</p>
                               </div>
                             ) : null}
                               </>
                             ) : (
-                              <p className="mt-2 text-[11px] text-foreground/40">
+                              <p className="mt-2 text-[11px] text-foreground/60">
                                 Loading revisions…
                               </p>
                             )}
@@ -1160,7 +1207,7 @@ export default function WorldLibraryPage() {
                                   key={`${world.world_id}-prop-${index}`}
                                   className="grid gap-2 rounded-md border border-surface-border/70 p-2 sm:grid-cols-[1.2fr_1.6fr_0.7fr_0.7fr_0.7fr_0.7fr_auto]"
                                 >
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     Kind
                                     <select
                                       aria-label={`Edit prop ${index + 1} kind`}
@@ -1183,7 +1230,7 @@ export default function WorldLibraryPage() {
                                       ))}
                                     </select>
                                   </label>
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     Label
                                     <input
                                       aria-label={`Edit prop ${index + 1} label`}
@@ -1201,7 +1248,7 @@ export default function WorldLibraryPage() {
                                       className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
                                     />
                                   </label>
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     X
                                     <input
                                       aria-label={`Edit prop ${index + 1} X`}
@@ -1222,7 +1269,7 @@ export default function WorldLibraryPage() {
                                       className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
                                     />
                                   </label>
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     Z
                                     <input
                                       aria-label={`Edit prop ${index + 1} Z`}
@@ -1243,7 +1290,7 @@ export default function WorldLibraryPage() {
                                       className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
                                     />
                                   </label>
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     Rotation°
                                     <input
                                       aria-label={`Edit prop ${index + 1} rotation`}
@@ -1267,7 +1314,7 @@ export default function WorldLibraryPage() {
                                       className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
                                     />
                                   </label>
-                                  <label className="text-[10px] text-foreground/45">
+                                  <label className="text-[10px] text-foreground/60">
                                     Scale
                                     <input
                                       aria-label={`Edit prop ${index + 1} scale`}
@@ -1288,7 +1335,7 @@ export default function WorldLibraryPage() {
                                       className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
                                     />
                                   </label>
-                                  <label className="text-[10px] text-foreground/45 sm:col-span-7">
+                                  <label className="text-[10px] text-foreground/60 sm:col-span-7">
                                     Examination prompt (optional)
                                     <input
                                       aria-label={`Edit prop ${index + 1} prompt`}
@@ -1304,7 +1351,7 @@ export default function WorldLibraryPage() {
                                         )
                                       }
                                       placeholder="Shown when you examine this object"
-                                      className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs"
+                                      className="mt-1 w-full rounded-md border border-surface-border bg-background px-1.5 py-1 text-xs placeholder:text-foreground/60"
                                     />
                                   </label>
                                   <button
@@ -1322,7 +1369,7 @@ export default function WorldLibraryPage() {
                                 </div>
                               ))}
                               {editProps.length === 0 ? (
-                                <p className="text-xs text-foreground/45">
+                                <p className="text-xs text-foreground/60">
                                   This world has no authored props. Add one to place a user-authored
                                   object.
                                 </p>
@@ -1444,7 +1491,7 @@ export default function WorldLibraryPage() {
                   </article>
                 ))
               ) : (
-                <p className="text-xs text-foreground/40">
+                <p className="text-xs text-foreground/60">
                   {saved.length === 0
                     ? "No saved worlds for this pseudonym."
                     : "No saved worlds match this search."}
@@ -1453,10 +1500,10 @@ export default function WorldLibraryPage() {
             </div>
 
             <h3 className="mt-8 font-display text-xl text-foreground/80">Session world history</h3>
-            <p className="mt-1 text-xs text-foreground/40">Worlds persist with their sessions.</p>
+            <p className="mt-1 text-xs text-foreground/60">Worlds persist with their sessions.</p>
             <div className="mt-3 space-y-2">
               {library === null ? (
-                <p className="text-xs text-foreground/40">
+                <p className="text-xs text-foreground/60">
                   Session worlds appear after you load a pseudonym.
                 </p>
               ) : library.length ? (
@@ -1475,7 +1522,7 @@ export default function WorldLibraryPage() {
                       />
                       <div className="min-w-0">
                         <h4 className="truncate text-sm">{item.world.name}</h4>
-                        <p className="text-[11px] text-foreground/40">
+                        <p className="text-[11px] text-foreground/60">
                           seed {item.world.seed} · {item.world.time_of_day} · {item.world.weather}
                         </p>
                         <Link
@@ -1489,7 +1536,7 @@ export default function WorldLibraryPage() {
                   </article>
                 ))
               ) : (
-                <p className="text-xs text-foreground/40">
+                <p className="text-xs text-foreground/60">
                   No session used a world for this pseudonym.
                 </p>
               )}

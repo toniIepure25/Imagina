@@ -54,8 +54,12 @@ export class ImaginaSocket {
       }
     };
 
-    this.ws.onclose = () => {
+    this.ws.onclose = (event) => {
       this.setStatus("disconnected");
+      if (event.code === 1000) {
+        this.shouldReconnect = false;
+        return;
+      }
       if (this.shouldReconnect) this.scheduleReconnect();
     };
 

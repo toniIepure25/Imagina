@@ -45,7 +45,7 @@ export function BenchmarkScenarioStudioPanel({
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-teal-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Scenario Studio (V38)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Scenario Studio (V38)</div>
         {validation && (
           <span className={`px-2 py-0.5 rounded text-[11px] ${validation.valid ? "bg-signal/10 text-signal" : "bg-danger/10 text-danger"}`}>
             {validation.valid ? "Valid" : "Invalid"} · {validation.quality_score}/100
@@ -79,7 +79,7 @@ export function BenchmarkScenarioStudioPanel({
         <button onClick={() => onRunScenario(scenarioId)} disabled={!scenarioId} className="px-3 py-1.5 rounded bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-500/30 disabled:opacity-30">Run</button>
       </div>
 
-      <div className="text-foreground/20 text-[11px]">{validation?.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{validation?.scientific_boundary}</div>
     </div>
   );
 }

@@ -45,7 +45,7 @@ const RESPONSE_COLORS: Record<string, string> = {
   stable_response: "text-foreground/60 bg-foreground/[0.06]",
   fatigue_limited_response: "text-lock bg-amber-500/10",
   negative_response: "text-danger bg-danger/[0.06]",
-  insufficient_checkpoint_data: "text-foreground/40 bg-foreground/[0.06]",
+  insufficient_checkpoint_data: "text-foreground/60 bg-foreground/[0.06]",
 };
 
 export function AdaptiveExecutionPanel({ execution, analysis, onStart, onCompleteDay, onClose, onRefresh }: AEPProps) {
@@ -55,7 +55,7 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
   if (!execution) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-teal-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Plan Execution (V15)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Plan Execution (V15)</div>
         <div className="text-foreground/50">No active execution. Start one from your adaptive plan.</div>
         <button onClick={onStart} className="px-3 py-1.5 rounded bg-teal-500/20 border border-teal-500/30 text-teal-300 hover:bg-teal-500/30">
           Start Execution
@@ -69,30 +69,30 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-teal-500/50">
       <div className="flex justify-between items-center">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Plan Execution (V15)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Plan Execution (V15)</div>
         <span className={`px-2 py-0.5 rounded text-[11px] ${active ? "bg-signal/10 text-signal" : "bg-foreground/10 text-foreground/50"}`}>
           {active ? "Active" : "Completed"}
         </span>
       </div>
 
       <div className="text-foreground/60">{execution.plan_title}</div>
-      <div className="text-foreground/40 text-[11px]">Focus: {execution.training_focus?.replace(/_/g, " ") || "—"}</div>
+      <div className="text-foreground/60 text-[11px]">Focus: {execution.training_focus?.replace(/_/g, " ") || "—"}</div>
 
       <div className="grid grid-cols-4 gap-1 text-center">
         <div className="p-1 rounded bg-surface/30">
-          <div className="text-foreground/30 text-[11px]">Done</div>
+          <div className="text-foreground/60 text-[11px]">Done</div>
           <div className="text-signal text-[11px]">{execution.summary.completed_days}/{execution.summary.total_days}</div>
         </div>
         <div className="p-1 rounded bg-surface/30">
-          <div className="text-foreground/30 text-[11px]">Skip</div>
+          <div className="text-foreground/60 text-[11px]">Skip</div>
           <div className="text-danger text-[11px]">{execution.summary.skipped_days}</div>
         </div>
         <div className="p-1 rounded bg-surface/30">
-          <div className="text-foreground/30 text-[11px]">Left</div>
+          <div className="text-foreground/60 text-[11px]">Left</div>
           <div className="text-foreground/50 text-[11px]">{execution.summary.pending_days}</div>
         </div>
         <div className="p-1 rounded bg-surface/30">
-          <div className="text-foreground/30 text-[11px]">Adh.</div>
+          <div className="text-foreground/60 text-[11px]">Adh.</div>
           <div className="text-foreground/50 text-[11px]">{(execution.summary.adherence_rate * 100).toFixed(0)}%</div>
         </div>
       </div>
@@ -100,13 +100,13 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
       <div className="space-y-1 max-h-48 overflow-y-auto">
         {execution.days?.map((d) => (
           <div key={d.day} className={`flex items-center gap-2 p-1.5 rounded ${d.status === "completed" ? "bg-signal/[0.04]" : d.status === "skipped" ? "bg-danger/[0.04]" : "bg-surface/30"}`}>
-            <span className="text-foreground/30 w-5 text-[11px]">D{d.day}</span>
+            <span className="text-foreground/60 w-5 text-[11px]">D{d.day}</span>
             <span className="text-foreground/60 flex-1 truncate text-[11px]">{d.planned_exercise?.title || "—"}</span>
             <span className={`px-1.5 py-0.5 rounded text-[11px] ${STATUS_COLORS[d.status] || ""}`}>
               {d.status}
             </span>
             {d.requires_calibration && (
-              <span className={`text-[11px] ${d.checkpoint_pid != null ? "text-cyan-400" : "text-foreground/30"}`}>
+              <span className={`text-[11px] ${d.checkpoint_pid != null ? "text-cyan-400" : "text-foreground/60"}`}>
                 {d.checkpoint_pid != null ? `PID:${d.checkpoint_pid.toFixed(2)}` : "C"}
               </span>
             )}
@@ -121,7 +121,7 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
 
       {checkinDay && (
         <div className="p-3 rounded bg-surface/50 space-y-2">
-          <div className="text-foreground/40 text-[11px]">Day {checkinDay} Check-in</div>
+          <div className="text-foreground/60 text-[11px]">Day {checkinDay} Check-in</div>
           <div className="grid grid-cols-2 gap-2">
             {(["difficulty_rating", "clarity_rating", "fatigue_rating", "focus_quality"] as const).map((k) => (
               <div key={k} className="text-foreground/50 text-[11px]">
@@ -156,17 +156,17 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
         <div className="p-2 rounded bg-surface/30 space-y-1">
           <div className="text-foreground/50 text-[11px]">Response: <span className={`px-1.5 py-0.5 rounded text-[11px] ${RESPONSE_COLORS[analysis.response_category] || ""}`}>{analysis.response_category?.replace(/_/g, " ") || "—"}</span></div>
           {analysis.pid_checkpoint_analysis?.meaningful_improvement !== undefined && (
-            <div className="text-foreground/40 text-[11px]">
+            <div className="text-foreground/60 text-[11px]">
               PID Change: {analysis.pid_checkpoint_analysis?.baseline_to_final_change?.toFixed(3)} |
               Meaningful: {analysis.pid_checkpoint_analysis?.meaningful_improvement ? "Yes" : "No"}
             </div>
           )}
           {analysis.subjective_metrics && (
-            <div className="text-foreground/30 text-[11px]">
+            <div className="text-foreground/60 text-[11px]">
               Fatigue: {analysis.subjective_metrics.avg_fatigue} · Focus: {analysis.subjective_metrics.avg_focus_quality} · Clarity: {analysis.subjective_metrics.avg_clarity}
             </div>
           )}
-          <div className="text-foreground/40 text-[11px] leading-relaxed">{analysis.interpretation?.slice(0, 200)}</div>
+          <div className="text-foreground/60 text-[11px] leading-relaxed">{analysis.interpretation?.slice(0, 200)}</div>
         </div>
       )}
 
@@ -181,7 +181,7 @@ export function AdaptiveExecutionPanel({ execution, analysis, onStart, onComplet
         </button>
       </div>
 
-      <div className="text-foreground/20 text-[11px]">{execution.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{execution.scientific_boundary}</div>
     </div>
   );
 }

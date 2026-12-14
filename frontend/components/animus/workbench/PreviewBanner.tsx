@@ -93,7 +93,7 @@ export default function PreviewBanner({
         <p className="truncate text-xs font-medium text-lock">
           Previewing {previewTitle(preview)} <span className="font-normal text-lock/65">— not committed</span>
         </p>
-        <p className="truncate text-[11px] text-foreground/45">
+        <p className="truncate text-[11px] text-foreground/60">
           {stale ? "This preview is from an older head. Return or regenerate before keeping it." : previewDetail(preview)}
         </p>
       </div>
@@ -185,8 +185,8 @@ export function PreviewPanel({
     <div data-testid="preview-panel" className="flex h-full flex-col p-3">
       <p className="mono-label text-lock/75">Read-only preview</p>
       <h2 className="mt-1 font-display text-xl text-foreground/90">{previewTitle(preview)}</h2>
-      <p className="mt-1 text-xs leading-5 text-foreground/45">{previewDetail(preview)}</p>
-      <p data-testid="diff-basis" className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+      <p className="mt-1 text-xs leading-5 text-foreground/60">{previewDetail(preview)}</p>
+      <p data-testid="diff-basis" className="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
         Diff basis · {diffBasis}
       </p>
       {stale ? (
@@ -196,15 +196,15 @@ export function PreviewPanel({
       ) : null}
       <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
         <div className="rounded border border-white/8 py-2">
-          <dt className="font-mono text-[11px] uppercase text-foreground/35">Added</dt>
+          <dt className="font-mono text-[11px] uppercase text-foreground/60">Added</dt>
           <dd className="mt-0.5 font-mono text-base text-signal">{added}</dd>
         </div>
         <div className="rounded border border-white/8 py-2">
-          <dt className="font-mono text-[11px] uppercase text-foreground/35">Changed</dt>
+          <dt className="font-mono text-[11px] uppercase text-foreground/60">Changed</dt>
           <dd className="mt-0.5 font-mono text-base text-lock">{changed}</dd>
         </div>
         <div className="rounded border border-white/8 py-2">
-          <dt className="font-mono text-[11px] uppercase text-foreground/35">Removed</dt>
+          <dt className="font-mono text-[11px] uppercase text-foreground/60">Removed</dt>
           <dd className="mt-0.5 font-mono text-base text-red-300/90">{removed}</dd>
         </div>
       </dl>
@@ -223,7 +223,7 @@ export function PreviewPanel({
       </div>
       {explanation ? (
         <div className="mt-3 rounded border border-white/8 bg-white/[0.02] p-2.5">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/35">What changed</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">What changed</p>
           <p className="mt-1 text-xs leading-5 text-foreground/60">{explanation}</p>
         </div>
       ) : null}
@@ -244,9 +244,9 @@ export function PreviewPanel({
                   className="w-full text-left disabled:cursor-default"
                 >
                   <p className="text-foreground/65">
-                    {item.label} · <span className="font-mono text-[11px] text-foreground/40">{item.path}</span>
+                    {item.label} · <span className="font-mono text-[11px] text-foreground/60">{item.path}</span>
                   </p>
-                  <p className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[11px] text-foreground/40">
+                  <p className="mt-0.5 flex items-center justify-between gap-2 font-mono text-[11px] text-foreground/60">
                     <span>
                       {String(item.before)} → <span className="text-lock/80">{String(item.after)}</span>
                     </span>
@@ -262,7 +262,7 @@ export function PreviewPanel({
       ) : null}
       {diff?.added.length ? (
         <div className="mt-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/35">Added</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">Added</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {diff.added.slice(0, 8).map((item) => (
               <button
@@ -277,24 +277,24 @@ export function PreviewPanel({
             ))}
           </div>
           {diff.added.length > 8 ? (
-            <p className="mt-1 font-mono text-[11px] text-foreground/35">+{diff.added.length - 8} more</p>
+            <p className="mt-1 font-mono text-[11px] text-foreground/60">+{diff.added.length - 8} more</p>
           ) : null}
         </div>
       ) : null}
       {diff?.removed.length ? (
         <div className="mt-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/35">Removed</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">Removed</p>
           <p className="mt-1 text-xs leading-5 text-red-300/70">
             {diff.removed.slice(0, 8).map((item) => item.label).join(" · ")}
             {diff.removed.length > 8 ? ` · +${diff.removed.length - 8} more` : ""}
           </p>
-          <p className="mt-1 font-mono text-[11px] text-foreground/30">
+          <p className="mt-1 font-mono text-[11px] text-foreground/60">
             Previous positions are drawn as trace when available.
           </p>
         </div>
       ) : null}
       {diff?.locked_untouched.length ? (
-        <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+        <p className="mt-3 text-[11px] leading-5 text-foreground/60">
           Locked and untouched: {diff.locked_untouched.join(", ")}
         </p>
       ) : null}

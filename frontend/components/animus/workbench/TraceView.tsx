@@ -199,7 +199,7 @@ export default function TraceView({
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] text-foreground/40">
+            <span className="font-mono text-[11px] text-foreground/60">
               {entries.length} event{entries.length === 1 ? "" : "s"}
             </span>
             <Button size="sm" variant="secondary" onClick={() => void loadMore()} disabled={!hasMore || loading}>
@@ -218,7 +218,7 @@ export default function TraceView({
                 data-testid={`trace-filter-${item.id}`}
                 onClick={() => setFilter(item.id)}
                 className={`min-h-8 rounded-md px-2.5 text-xs transition-colors ${
-                  filter === item.id ? "bg-signal/12 text-signal" : "text-foreground/45 hover:text-foreground/80"
+                  filter === item.id ? "bg-signal/12 text-signal" : "text-foreground/60 hover:text-foreground/80"
                 }`}
               >
                 {item.label}
@@ -231,7 +231,7 @@ export default function TraceView({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search intent, event, or command…"
-              className="min-h-9 w-full rounded-lg border border-white/10 bg-white/[0.025] px-3 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-signal/40"
+              className="min-h-9 w-full rounded-lg border border-white/10 bg-white/[0.025] px-3 text-sm text-foreground outline-none placeholder:text-foreground/60 focus:border-signal/40"
             />
           </label>
         </div>
@@ -294,17 +294,17 @@ export default function TraceView({
                     active ? "bg-signal/[0.075]" : "hover:bg-white/[0.03]"
                   }`}
                 >
-                  <div className="font-mono text-[11px] leading-5 text-foreground/35">
+                  <div className="font-mono text-[11px] leading-5 text-foreground/60">
                     <div>#{entry.seq}</div>
                     <div>{traceTime(entry.createdAt)}</div>
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${active ? "text-signal" : "text-foreground/35"}`}>
+                      <span className={`font-mono text-[11px] uppercase tracking-[0.12em] ${active ? "text-signal" : "text-foreground/60"}`}>
                         {kindLabel(entry)}
                       </span>
                       {entry.versionId ? (
-                        <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-foreground/40">
+                        <span className="rounded-full border border-white/10 px-2 py-0.5 font-mono text-[11px] text-foreground/60">
                           {entry.versionId.slice(-8)}
                         </span>
                       ) : null}
@@ -315,9 +315,9 @@ export default function TraceView({
                       ) : null}
                     </div>
                     <div className="mt-1 truncate text-sm font-medium text-foreground/85">{entry.title}</div>
-                    <div className="mt-0.5 truncate text-xs text-foreground/45">{entry.detail}</div>
+                    <div className="mt-0.5 truncate text-xs text-foreground/60">{entry.detail}</div>
                   </div>
-                  <span className="mt-1 font-mono text-[11px] text-foreground/25" aria-hidden="true">
+                  <span className="mt-1 font-mono text-[11px] text-foreground/60" aria-hidden="true">
                     {active ? "◂" : ""}
                   </span>
                 </div>
@@ -342,7 +342,7 @@ export default function TraceView({
             <div className="border-b border-white/8 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="mono-label text-signal/75">{kindLabel(selected)} · #{selected.seq}</span>
-                <span className="font-mono text-[11px] text-foreground/35">{traceTime(selected.createdAt)}</span>
+                <span className="font-mono text-[11px] text-foreground/60">{traceTime(selected.createdAt)}</span>
               </div>
               <h3 className="mt-2 text-lg font-semibold text-foreground/90">{selected.title}</h3>
               <p className="mt-1 text-sm leading-6 text-foreground/50">{selected.detail}</p>
@@ -363,14 +363,14 @@ export default function TraceView({
             <div className="space-y-4 p-4">
               {selected.intentText ? (
                 <section>
-                  <h4 className="mono-label text-foreground/40">Intent text</h4>
+                  <h4 className="mono-label text-foreground/60">Intent text</h4>
                   <p className="mt-1.5 text-sm leading-6 text-foreground/70">“{selected.intentText}”</p>
                 </section>
               ) : null}
 
               {selected.resolutions.length ? (
                 <section>
-                  <h4 className="mono-label text-foreground/40">Resolutions</h4>
+                  <h4 className="mono-label text-foreground/60">Resolutions</h4>
                   <ul className="mt-1.5 space-y-1 text-xs leading-5 text-foreground/60">
                     {selected.resolutions.map((item) => (
                       <li key={item}>· {item}</li>
@@ -392,38 +392,38 @@ export default function TraceView({
 
               {selected.versionId ? (
                 <section>
-                  <h4 className="mono-label text-foreground/40">Typed commands</h4>
+                  <h4 className="mono-label text-foreground/60">Typed commands</h4>
                   {detailLoading ? (
-                    <p className="mt-1.5 text-xs text-foreground/40">Reading version detail…</p>
+                    <p className="mt-1.5 text-xs text-foreground/60">Reading version detail…</p>
                   ) : detailError ? (
-                    <p className="mt-1.5 text-xs text-foreground/45">{detailError}</p>
+                    <p className="mt-1.5 text-xs text-foreground/60">{detailError}</p>
                   ) : versionCommands(detail).length ? (
                     <ol className="mt-1.5 space-y-1.5">
                       {versionCommands(detail).map((command, index) => (
                         <li key={`${command.op}-${index}`} className="rounded-md border border-white/8 bg-white/[0.02] px-2.5 py-1.5 text-xs text-foreground/60">
-                          <span className="mr-1.5 font-mono text-[11px] text-foreground/30">{index + 1}.</span>
+                          <span className="mr-1.5 font-mono text-[11px] text-foreground/60">{index + 1}.</span>
                           {commandSummary(command)}
                         </li>
                       ))}
                     </ol>
                   ) : (
-                    <p className="mt-1.5 text-xs text-foreground/40">No typed commands were recorded for this version.</p>
+                    <p className="mt-1.5 text-xs text-foreground/60">No typed commands were recorded for this version.</p>
                   )}
                 </section>
               ) : null}
 
               <details className="rounded-md border border-white/8 bg-white/[0.02] p-2.5">
-                <summary className="cursor-pointer text-xs text-foreground/45">Raw event payload</summary>
-                <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-5 text-foreground/40">
+                <summary className="cursor-pointer text-xs text-foreground/60">Raw event payload</summary>
+                <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-5 text-foreground/60">
                   {formatPayload(selected.payload)}
                 </pre>
               </details>
 
-              <p className="border-t border-white/8 pt-3 text-[11px] leading-5 text-foreground/35">{TRACE_BOUNDARY}</p>
+              <p className="border-t border-white/8 pt-3 text-[11px] leading-5 text-foreground/60">{TRACE_BOUNDARY}</p>
             </div>
           </div>
         ) : (
-          <div className="rounded-xl border border-white/8 bg-white/[0.025] p-4 text-sm text-foreground/45">
+          <div className="rounded-xl border border-white/8 bg-white/[0.025] p-4 text-sm text-foreground/60">
             Select an event to inspect its intent and commands.
           </div>
         )}

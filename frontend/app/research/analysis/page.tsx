@@ -88,7 +88,7 @@ export default function AnalysisPage() {
           title="Confirmatory analysis workbench"
           description="One pre-specified primary contrast on synthetic data: adaptive versus yoked, on standardized objective reconstruction error. Exploratory output is labeled and never promoted to confirmatory."
           meta={
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
               estimand frozen · no human data
             </span>
           }
@@ -107,7 +107,7 @@ export default function AnalysisPage() {
           <p className="mt-2 font-mono text-sm text-foreground/65">
             E[Y(adaptive) − Y(yoked)] on standardized objective imagery reconstruction error
           </p>
-          <p className="mt-1 text-xs leading-5 text-foreground/45">
+          <p className="mt-1 text-xs leading-5 text-foreground/60">
             A negative effect means adaptive produces lower, better reconstruction error. The 8-level curriculum and
             safety monitor are part of the adaptive condition, not separate interventions.
           </p>
@@ -116,15 +116,15 @@ export default function AnalysisPage() {
         <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="mono-label text-foreground/45">Synthetic analysis</p>
+              <p className="mono-label text-foreground/60">Synthetic analysis</p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">Medium adaptive scenario</h2>
-              <p className="mt-1 text-[11px] text-foreground/40">18 participants · seed 42 · queued for local worker</p>
+              <p className="mt-1 text-[11px] text-foreground/60">18 participants · seed 42 · queued for local worker</p>
             </div>
             <button
               type="button"
               onClick={runAnalysis}
               disabled={loading}
-              className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
             >
               {loading ? "Queuing and checking…" : "Queue analysis"}
             </button>
@@ -141,7 +141,7 @@ export default function AnalysisPage() {
               Run <span className="font-mono text-foreground/75">#{run.id}</span> · status{" "}
               <span className={`font-mono ${run.status === "completed" ? "text-signal" : "text-lock"}`}>{run.status}</span>
               {run.status === "queued" ? (
-                <span className="mt-1 block text-[11px] text-foreground/35">
+                <span className="mt-1 block text-[11px] text-foreground/60">
                   No worker claimed this run. Start the local analysis worker to produce estimates.
                 </span>
               ) : null}
@@ -152,7 +152,7 @@ export default function AnalysisPage() {
             <div className="mt-3 space-y-4">
               <div className="flex items-start gap-2 rounded-lg border border-surface-border bg-white/[0.025] p-3">
                 <EvidenceMark evidenceId="synthetic.estimate" />
-                <p className="text-[11px] leading-5 text-foreground/45">
+                <p className="text-[11px] leading-5 text-foreground/60">
                   These values come from a synthetic scenario, not human participants. They check the analysis
                   pipeline and cannot support a claim about IMAGINA or a clinical population.
                 </p>
@@ -170,7 +170,7 @@ export default function AnalysisPage() {
                   ["Population", result.analysis_population],
                 ].map(([term, value]) => (
                   <div key={term} className="rounded-lg border border-white/8 bg-black/15 p-3">
-                    <dt className="text-[11px] text-foreground/40">{term}</dt>
+                    <dt className="text-[11px] text-foreground/60">{term}</dt>
                     <dd className="mt-1 truncate font-mono text-sm text-foreground/75">{value}</dd>
                   </div>
                 ))}
@@ -178,12 +178,12 @@ export default function AnalysisPage() {
 
               <div className="rounded-lg border border-white/8 bg-black/15 p-3 text-xs leading-6 text-foreground/55">
                 <p>
-                  <span className="text-foreground/40">Model:</span>{" "}
+                  <span className="text-foreground/60">Model:</span>{" "}
                   <code className="font-mono text-[11px] text-foreground/65">{result.model_formula}</code>
                 </p>
                 <p>
-                  <span className="text-foreground/40">Converged:</span> {result.converged ? "yes" : "no"} ·{" "}
-                  <span className="text-foreground/40">Classification:</span>{" "}
+                  <span className="text-foreground/60">Converged:</span> {result.converged ? "yes" : "no"} ·{" "}
+                  <span className="text-foreground/60">Classification:</span>{" "}
                   {result.is_fallback ? "fallback / exploratory" : "confirmatory"}
                 </p>
                 {result.singularity_warning ? (
@@ -194,8 +194,8 @@ export default function AnalysisPage() {
           ) : null}
         </section>
 
-        <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 text-xs leading-6 text-foreground/45">
-          <h2 className="mono-label text-foreground/45">Inference discipline</h2>
+        <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4 text-xs leading-6 text-foreground/60">
+          <h2 className="mono-label text-foreground/60">Inference discipline</h2>
           <ul className="mt-2 space-y-1.5">
             <li>· One primary contrast (adaptive versus yoked), with Holm correction for key secondary endpoints.</li>
             <li>· Exploratory analyses are labeled and receive no confirmatory interpretation.</li>

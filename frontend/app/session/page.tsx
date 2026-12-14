@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import AppShell from "@/components/layout/AppShell";
 import SessionSetup from "@/components/session/SessionSetup";
@@ -23,6 +24,7 @@ const DreamCorridorScene = dynamic(() => import("@/components/scene/DreamCorrido
 type Phase = "setup" | "calibration" | "running" | "summary";
 
 export default function SessionPage() {
+  const router = useRouter();
   const [phase, setPhase] = useState<Phase>("setup");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [sceneParams, setSceneParams] = useState<SceneParams>(DEFAULT_SCENE_PARAMS);
@@ -134,7 +136,7 @@ export default function SessionPage() {
     experimentRunId: string | null;
   }) => {
     if (config.mode === "replay") {
-      window.location.href = "/replay";
+      router.push("/replay");
       return;
     }
     setSignalProviderId(config.signalProviderId);
@@ -174,7 +176,7 @@ export default function SessionPage() {
     socketRef.current = sock;
 
     setTimeout(() => {
-      sock.send("start_session", { baseline, scenario, seed: 42 });
+      sock.send("start_session", { scenario, seed: 42 });
     }, 500);
 
     timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);

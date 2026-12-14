@@ -6,7 +6,7 @@ export function CapstoneReadinessPanel({ readiness, onCheck, onRefresh }: {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-emerald-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Readiness (V44)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Readiness (V44)</div>
         {readiness && (
           <span className={`px-2 py-0.5 rounded text-[11px] ${readiness.ready ? "bg-signal/10 text-signal" : "bg-lock/10 text-lock"}`}>
             {String(readiness.score || 0)} · {readiness.ready ? "Ready" : "Needs"}

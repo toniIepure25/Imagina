@@ -19,7 +19,7 @@ export default function Meter({
     <div className={className}>
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] text-foreground/55">{label}</span>
-        <span className="font-mono text-[11px] tabular-nums text-foreground/35">
+        <span className="font-mono text-[11px] tabular-nums text-foreground/60">
           {Math.round(clamped * 100)}
         </span>
       </div>
@@ -33,7 +33,7 @@ export default function Meter({
       >
         <span className={`block h-full ${bar}`} style={{ width: `${clamped * 100}%` }} />
       </div>
-      {detail ? <p className="mt-1.5 text-[11px] leading-4 text-foreground/30">{detail}</p> : null}
+      {detail ? <p className="mt-1.5 text-[11px] leading-4 text-foreground/60">{detail}</p> : null}
     </div>
   );
 }

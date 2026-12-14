@@ -40,8 +40,8 @@ export default function SceneNavigator({
   return (
     <div className="absolute bottom-3 right-3 z-20 hidden w-[184px] overflow-hidden rounded-lg border border-white/10 bg-[#05070f]/80 shadow-[0_16px_40px_rgba(0,0,0,0.4)] backdrop-blur-md sm:block">
       <div className="flex items-center justify-between border-b border-white/8 px-2.5 py-1.5">
-        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/35">Scene index</span>
-        <span className="font-mono text-[11px] text-foreground/20">top / xz</span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">Scene index</span>
+        <span className="font-mono text-[11px] text-foreground/60">top / xz</span>
       </div>
       <div className="relative h-[104px] overflow-hidden bg-[radial-gradient(circle_at_50%_42%,rgba(121,232,255,0.08),transparent_62%)]">
         <div
@@ -55,7 +55,7 @@ export default function SceneNavigator({
         />
         <div className="absolute inset-x-0 top-1/2 h-px bg-white/[0.06]" aria-hidden="true" />
         <div className="absolute inset-y-0 left-1/2 w-px bg-white/[0.06]" aria-hidden="true" />
-        <span className="absolute left-2 top-1.5 font-mono text-[11px] text-foreground/20">N</span>
+        <span className="absolute left-2 top-1.5 font-mono text-[11px] text-foreground/60">N</span>
 
         <svg
           viewBox="0 0 100 100"
@@ -112,7 +112,7 @@ export default function SceneNavigator({
         })}
       </div>
       <div className="border-t border-white/8 px-2.5 py-1.5">
-        <p className="truncate text-[11px] text-foreground/45">
+        <p className="truncate text-[11px] text-foreground/60">
           {selected ? `${selected.label} · ${entityKindLabel(selected.kind)}` : `${entities.length} elements · ${scene.relations.length} relations`}
         </p>
       </div>

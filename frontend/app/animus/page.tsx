@@ -141,10 +141,10 @@ export default function AnimusPage() {
               is right, and explore variations that preserve your choices. A behavioural scaffold for imagery
               practice — not a decoder.
             </p>
-            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-accent-glow/45">
+            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.2em] text-accent-glow/75">
               A calibrated mirror, not an oracle
             </p>
-            <div className="mt-6 flex flex-wrap gap-2 text-[11px] text-foreground/40">
+            <div className="mt-6 flex flex-wrap gap-2 text-[11px] text-foreground/60">
               <span className="rounded-full border border-white/10 px-2.5 py-1">local-first</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1">Lumen world engine</span>
               <span className="rounded-full border border-white/10 px-2.5 py-1">typed scene graph</span>
@@ -167,15 +167,15 @@ export default function AnimusPage() {
               </div>
               <div className="space-y-3 p-4">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-foreground/40">castle · ocean · moon</span>
+                  <span className="text-foreground/60">castle · ocean · moon</span>
                   <span className="text-accent-glow/60">3 kept locked</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-white/8">
                   <div className="h-full w-[72%] rounded-full bg-gradient-to-r from-accent to-accent-glow" />
                 </div>
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-foreground/35">correction loop</span>
-                  <span className="font-mono text-foreground/45">v3 · candidate</span>
+                  <span className="text-foreground/60">correction loop</span>
+                  <span className="font-mono text-foreground/60">v3 · candidate</span>
                 </div>
               </div>
             </div>
@@ -200,7 +200,7 @@ export default function AnimusPage() {
                 rows={2}
                 disabled={busy}
                 placeholder="A white castle above a dark ocean at dusk…"
-                className="mt-2 w-full resize-none bg-transparent text-base leading-relaxed text-foreground outline-none placeholder:text-foreground/22 disabled:opacity-50"
+                className="mt-2 w-full resize-none bg-transparent text-base leading-relaxed text-foreground outline-none placeholder:text-foreground/60 disabled:opacity-50"
               />
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 {EXAMPLES.map((example) => (
@@ -208,14 +208,14 @@ export default function AnimusPage() {
                     key={example}
                     type="button"
                     onClick={() => setIntention(example)}
-                    className="rounded-full border border-white/8 px-2.5 py-1 text-[11px] text-foreground/40 transition-colors hover:border-accent-glow/30 hover:text-foreground/75"
+                    className="rounded-full border border-white/8 px-2.5 py-1 text-[11px] text-foreground/60 transition-colors hover:border-accent-glow/30 hover:text-foreground/75"
                   >
                     {example}
                   </button>
                 ))}
               </div>
               <div className="mt-3 flex items-center justify-between gap-3 border-t border-white/8 pt-3">
-                <span className="text-[11px] text-foreground/30">
+                <span className="text-[11px] text-foreground/60">
                   {intention.length}/500 · no account · stays on this machine
                 </span>
                 <Button type="submit" disabled={busy || intention.trim().length < 3} size="md" data-testid="enter-studio">
@@ -237,7 +237,7 @@ export default function AnimusPage() {
                 <span className="rounded-full border border-signal/30 bg-signal/[0.07] px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-signal/80">
                   Lumen · world engine
                 </span>
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/30">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                   first-person · adaptive · 5 starter worlds
                 </span>
               </div>
@@ -263,7 +263,7 @@ export default function AnimusPage() {
                   ["vividness", "w-[58%]"],
                 ].map(([label, width]) => (
                   <div key={label} className="flex items-center gap-3">
-                    <span className="w-20 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/30">
+                    <span className="w-20 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
                       {label}
                     </span>
                     <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/8">
@@ -280,10 +280,10 @@ export default function AnimusPage() {
           <div className="mb-5 flex items-end justify-between">
             <div>
               <h2 className="text-xl font-semibold tracking-tight">One loop, four moves</h2>
-              <p className="mt-1 text-xs text-foreground/40">Imagine → see → correct → converge → keep or explore.</p>
+              <p className="mt-1 text-xs text-foreground/60">Imagine → see → correct → converge → keep or explore.</p>
             </div>
             <div className="flex items-center gap-3">
-              <Link href="/animus/profile" className="text-[11px] text-foreground/45 hover:text-foreground">
+              <Link href="/animus/profile" className="text-[11px] text-foreground/60 hover:text-foreground">
                 Behavioural profile →
               </Link>
               <Link href="/animus/about" className="text-[11px] text-accent-glow/60 hover:text-accent-glow">
@@ -294,9 +294,9 @@ export default function AnimusPage() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step) => (
               <div key={step.number} className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
-                <div className="font-mono text-[11px] text-accent-glow/50">{step.number}</div>
+                <div className="font-mono text-[11px] text-accent-glow/75">{step.number}</div>
                 <h3 className="mt-2 text-sm font-medium text-foreground/85">{step.title}</h3>
-                <p className="mt-1.5 text-[11px] leading-relaxed text-foreground/40">{step.body}</p>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-foreground/60">{step.body}</p>
               </div>
             ))}
           </div>
@@ -305,9 +305,9 @@ export default function AnimusPage() {
         <section className="mx-auto max-w-6xl px-6 pb-14">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <span className="mono-label text-accent-glow/45">instrument suite</span>
+              <span className="mono-label text-accent-glow/75">instrument suite</span>
               <h2 className="mt-2 text-xl font-semibold tracking-tight">One scene, four measurement surfaces</h2>
-              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-foreground/40">
+              <p className="mt-1 max-w-2xl text-xs leading-relaxed text-foreground/60">
                 Each instrument answers a different question. None of them is a composite imagery score, and none
                 of them leaves this machine.
               </p>
@@ -317,7 +317,7 @@ export default function AnimusPage() {
                 Open latest session →
               </Link>
             ) : (
-              <span className="text-[11px] text-foreground/25">Start a studio to unlock session instruments</span>
+              <span className="text-[11px] text-foreground/60">Start a studio to unlock session instruments</span>
             )}
           </div>
           <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
@@ -331,16 +331,16 @@ export default function AnimusPage() {
               const inner = (
                 <>
                   <div className="flex items-start justify-between gap-3">
-                    <span className="font-mono text-[11px] text-accent-glow/45">{instrument.index}</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/20">
+                    <span className="font-mono text-[11px] text-accent-glow/75">{instrument.index}</span>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
                       {instrument.kicker}
                     </span>
                   </div>
                   <h3 className="mt-5 text-base font-semibold text-foreground/90">{instrument.title}</h3>
-                  <p className="mt-2 min-h-[52px] text-[11px] leading-relaxed text-foreground/40">{instrument.body}</p>
+                  <p className="mt-2 min-h-[52px] text-[11px] leading-relaxed text-foreground/60">{instrument.body}</p>
                   <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-2.5">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/20">{instrument.boundary}</span>
-                    <span className={`text-[11px] ${href ? "text-accent-glow/55" : "text-foreground/20"}`}>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">{instrument.boundary}</span>
+                    <span className={`text-[11px] ${href ? "text-accent-glow/55" : "text-foreground/60"}`}>
                       {href ? "Open →" : "no session"}
                     </span>
                   </div>
@@ -368,11 +368,11 @@ export default function AnimusPage() {
             <div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-sm font-semibold text-foreground/80">Continue a studio</h2>
-                <span className="text-[11px] text-foreground/30">local sessions</span>
+                <span className="text-[11px] text-foreground/60">local sessions</span>
               </div>
               <div className="space-y-1.5">
                 {sessions.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-white/10 p-4 text-[11px] text-foreground/30">
+                  <p className="rounded-lg border border-dashed border-white/10 p-4 text-[11px] text-foreground/60">
                     No sessions yet. Your first scene will appear here.
                   </p>
                 )}
@@ -384,9 +384,9 @@ export default function AnimusPage() {
                   >
                     <div className="min-w-0">
                       <div className="truncate text-xs text-foreground/75">{session.title}</div>
-                      <div className="truncate text-[11px] text-foreground/30">{session.intention}</div>
+                      <div className="truncate text-[11px] text-foreground/60">{session.intention}</div>
                     </div>
-                    <span className="shrink-0 text-[11px] text-foreground/25">{formatRelative(session.updated_at)}</span>
+                    <span className="shrink-0 text-[11px] text-foreground/60">{formatRelative(session.updated_at)}</span>
                   </Link>
                 ))}
               </div>
@@ -400,7 +400,7 @@ export default function AnimusPage() {
               </div>
               <div className="space-y-1.5">
                 {worlds.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-white/10 p-4 text-[11px] text-foreground/30">
+                  <p className="rounded-lg border border-dashed border-white/10 p-4 text-[11px] text-foreground/60">
                     Save a scene from the studio to build a personal world library.
                   </p>
                 )}
@@ -411,7 +411,7 @@ export default function AnimusPage() {
                     className="block rounded-lg border border-white/8 bg-white/[0.02] px-3 py-2.5 transition-colors hover:border-accent-glow/25"
                   >
                     <div className="truncate text-xs text-foreground/75">{world.name}</div>
-                    <div className="truncate text-[11px] text-foreground/30">
+                    <div className="truncate text-[11px] text-foreground/60">
                       {world.scene.entities.length} elements · {world.scene.style}
                     </div>
                   </Link>
@@ -423,11 +423,11 @@ export default function AnimusPage() {
 
         <section className="border-t border-surface-border bg-black/20 px-6 py-6">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <p className="max-w-2xl text-[11px] leading-relaxed text-foreground/35">
+            <p className="max-w-2xl text-[11px] leading-relaxed text-foreground/60">
               Every scene is a symbolic, editable preview. Nothing is decoded from the body, and nothing is sent
               to a model.
             </p>
-            <Link href="/animus/about" className="text-[11px] text-foreground/45 underline-offset-4 hover:text-foreground hover:underline">
+            <Link href="/animus/about" className="text-[11px] text-foreground/60 underline-offset-4 hover:text-foreground hover:underline">
               Read the capability envelope
             </Link>
           </div>

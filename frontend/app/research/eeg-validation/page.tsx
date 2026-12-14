@@ -224,7 +224,7 @@ export default function EEGValidationPage() {
           </div>
           <div className="text-right space-y-1">
             <Badge label="Real EEG" ok={s.real_eeg_imported} />
-            <div className="text-[11px] text-foreground/40">{s.demo_status}</div>
+            <div className="text-[11px] text-foreground/60">{s.demo_status}</div>
           </div>
         </div>
         <p className="mt-4 text-xs text-foreground/50">{data.scientific_disclaimer}</p>
@@ -233,7 +233,7 @@ export default function EEGValidationPage() {
       {/* Dataset + IQI v2 + Condition + Evidence */}
       <div className="grid gap-4 md:grid-cols-4">
         <div className="glass panel-glow p-4">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Dataset</div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Dataset</div>
           <div className="mt-2 font-mono text-2xl font-bold text-accent-glow">{d.name}</div>
           <div className="mt-2 text-xs text-foreground/50 space-y-1">
             <div>Subjects: {d.subjects}</div>
@@ -243,7 +243,7 @@ export default function EEGValidationPage() {
         </div>
 
         <div className="glass panel-glow p-4">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">IQI v2</div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">IQI v2</div>
           <div className="mt-2 font-mono text-2xl font-bold text-accent-glow">
             {iq.available ? (iq.mean ?? 0).toFixed(3) : "N/A"}
           </div>
@@ -255,7 +255,7 @@ export default function EEGValidationPage() {
         </div>
 
         <div className="glass panel-glow p-4">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Signal Quality</div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Signal Quality</div>
           <div className="mt-2 font-mono text-2xl font-bold text-accent-glow">
             {data.signal_quality?.mean ? (data.signal_quality.mean * 100).toFixed(1) + "%" : "N/A"}
           </div>
@@ -266,7 +266,7 @@ export default function EEGValidationPage() {
         </div>
 
         <div className="glass panel-glow p-4">
-          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Condition Analysis</div>
+          <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Condition Analysis</div>
           <div className="mt-2 font-mono text-lg font-bold text-lock">
             {ca.status.toUpperCase()}
           </div>
@@ -285,7 +285,7 @@ export default function EEGValidationPage() {
         {/* Status row */}
         <div className="mt-3 grid gap-3 md:grid-cols-4 text-xs">
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Stim Channels</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Stim Channels</div>
             <div className="space-y-1">
               <Badge label="Stim Found" ok={es.stim_channels_found} />
               <Badge label="Events" ok={es.events_found} />
@@ -299,7 +299,7 @@ export default function EEGValidationPage() {
           </div>
 
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Evidence Files</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Evidence Files</div>
             <div className="space-y-1">
               <div className="text-foreground/50">
                 <span className="text-accent-glow font-mono">{es.evidence_files_analyzed || "?"}</span> analyzed
@@ -311,7 +311,7 @@ export default function EEGValidationPage() {
           </div>
 
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Confidence</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Confidence</div>
             <div className="space-y-1">
               <CountBadge label="Confirmed" count={es.confirmed_mappings_count} color="bg-signal/10 text-signal" />
               <CountBadge label="Strong" count={es.strong_hypothesis_count} color="bg-accent/10 text-accent-glow" />
@@ -321,7 +321,7 @@ export default function EEGValidationPage() {
           </div>
 
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Manifests</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Manifests</div>
             <div className="space-y-1">
               <Badge label="Production" ok={es.condition_manifest_exists} />
               <Badge label="Draft" ok={es.draft_manifest_exists} />
@@ -344,7 +344,7 @@ export default function EEGValidationPage() {
 
         {/* Code Families Table */}
         <div className="mt-4">
-          <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">
+          <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">
             Event Code Families
           </div>
           <div className="grid gap-2 md:grid-cols-2 text-[11px]">
@@ -355,7 +355,7 @@ export default function EEGValidationPage() {
                   {fam.codes.join(", ")}
                 </div>
                 <div className="mt-1 text-foreground/50 leading-relaxed">{fam.structural_meaning}</div>
-                <div className="mt-1 text-foreground/40 text-[11px]">Source: {fam.evidence_source}</div>
+                <div className="mt-1 text-foreground/60 text-[11px]">Source: {fam.evidence_source}</div>
               </div>
             ))}
           </div>
@@ -364,7 +364,7 @@ export default function EEGValidationPage() {
         {/* Beat file structure */}
         {Object.keys(es.beat_file_structure).length > 0 && (
           <div className="mt-4">
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">
               Beat File Structure (Confirmed)
             </div>
             <div className="text-[11px] text-foreground/50 bg-surface/30 p-2 rounded-lg font-mono">
@@ -381,7 +381,7 @@ export default function EEGValidationPage() {
         <h2 className="text-lg font-semibold text-accent-glow">Hard Metadata Recovery ΓÇö V3.9.4</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-4 text-xs">
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Excel Metadata</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Excel Metadata</div>
             <div className="space-y-1">
               <div className="text-foreground/50">
                 <span className="text-accent-glow font-mono">{hr.xlsx_files_found}</span> found
@@ -393,7 +393,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">MATLAB Scripts</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">MATLAB Scripts</div>
             <div className="space-y-1">
               <div className="text-foreground/50">
                 <span className="text-accent-glow font-mono">{hr.matlab_files_found}</span> found
@@ -405,7 +405,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Trigger Semantics</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Trigger Semantics</div>
             <div className="space-y-1">
               <Badge label="MATLAB Triggers" ok={hr.trigger_semantics_confirmed} />
               <div className="text-[11px] text-foreground/50 leading-relaxed">
@@ -414,7 +414,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Explicit Mappings</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Explicit Mappings</div>
             <div className="space-y-1">
               <Badge label="Code Maps" ok={hr.explicit_code_mappings_found} />
               <Badge label="P/I Confirmed" ok={hr.perception_imagery_mapping_confirmed} />
@@ -439,7 +439,7 @@ export default function EEGValidationPage() {
         <h2 className="text-lg font-semibold text-purple-300">StimTracker Encoding Validation ΓÇö V3.9.5</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-4 text-xs">
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Validation</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Validation</div>
             <div className="space-y-1">
               <div className="text-foreground/50">Score: <span className="text-purple-400 font-mono">{sv.overall_score?.toFixed(3) || "N/A"}</span></div>
               <div className="text-foreground/50">Confidence: <span className="text-purple-400 font-mono">{sv.overall_confidence}</span></div>
@@ -447,18 +447,18 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Production</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Production</div>
             <div className="space-y-1">
               <Badge label="Prod Unlocked" ok={sv.production_unlock_allowed} />
               <div className="text-[11px] text-foreground/50">Documentation required</div>
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Perception</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Perception</div>
             <div className="font-mono text-purple-400 text-[11px]">{sv.perception_codes.join(", ")}</div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Imagery</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Imagery</div>
             <div className="font-mono text-purple-400 text-[11px]">{sv.imagery_codes.join(", ")}</div>
           </div>
         </div>
@@ -475,7 +475,7 @@ export default function EEGValidationPage() {
         <h2 className="text-lg font-semibold text-pink-300">Experimental Condition EEG Analysis ΓÇö V3.9.6</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-4 text-xs">
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Status</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Status</div>
             <div className="space-y-1">
               <Badge label="Available" ok={ea.available} />
               <div className="text-foreground/50">Mode: <span className="text-pink-400">{ea.analysis_mode}</span></div>
@@ -483,7 +483,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Subjects</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Subjects</div>
             <div className="space-y-1">
               <div className="text-foreground/50">N: <span className="text-pink-400 font-mono">{ea.n_subjects || "?"}</span></div>
               <div className="text-foreground/50">Conditions: <span className="text-pink-400 font-mono">{ea.n_conditions || "?"}</span></div>
@@ -491,7 +491,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Top Effects</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Top Effects</div>
             <div className="space-y-1 max-h-24 overflow-y-auto">
               {ea.top_effects?.slice(0, 4).map((e, i) => (
                 <div key={i} className="text-[11px] text-foreground/50 font-mono">
@@ -501,7 +501,7 @@ export default function EEGValidationPage() {
             </div>
           </div>
           <div>
-            <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em] mb-2">Figures</div>
+            <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em] mb-2">Figures</div>
             <div className="space-y-1">
               <div className="text-foreground/50 font-mono">{ea.figures_available || 0} generated</div>
               <Badge label="Sci claims" ok={false} />
@@ -535,7 +535,7 @@ export default function EEGValidationPage() {
           <div className="mt-3 grid gap-2 md:grid-cols-4 text-xs">
             {Object.entries(iq.component_means).map(([name, val]) => (
               <div key={name} className="rounded-lg border border-surface-border bg-surface/30 p-2">
-                <div className="text-foreground/40 text-[11px] uppercase tracking-[0.1em]">
+                <div className="text-foreground/60 text-[11px] uppercase tracking-[0.1em]">
                   {name.replace(/([A-Z])/g, " $1").trim()}
                 </div>
                 <div className="mt-1 font-mono text-accent-glow">{val.toFixed(3)}</div>
@@ -553,7 +553,7 @@ export default function EEGValidationPage() {
             <li key={i}>- {lim}</li>
           ))}
         </ul>
-        <p className="mt-4 text-[11px] text-foreground/35">{data.privacy_note}</p>
+        <p className="mt-4 text-[11px] text-foreground/60">{data.privacy_note}</p>
       </div>
       </div>
     </AppShell>

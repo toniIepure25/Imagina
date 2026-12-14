@@ -20,7 +20,7 @@ export default function AsyncState({
       role={kind === "error" ? "alert" : "status"}
       aria-busy={kind === "loading" || undefined}
     >
-      <div className={`mono-label ${kind === "error" ? "text-danger/80" : "text-foreground/40"}`}>{label}</div>
+      <div className={`mono-label ${kind === "error" ? "text-danger/80" : "text-foreground/60"}`}>{label}</div>
       <div className="mt-2 text-base font-medium text-foreground/85">{title}</div>
       {body ? <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/55">{body}</p> : null}
       {action ? <div className="mt-4 flex flex-wrap gap-2">{action}</div> : null}

@@ -58,24 +58,24 @@ export default function ConsentDialog({
 
         <dl className="mt-4 space-y-2 rounded-xl border border-white/10 bg-white/[0.025] p-3 text-xs">
           <div className="flex justify-between gap-4">
-            <dt className="text-foreground/40">Prompt</dt>
+            <dt className="text-foreground/60">Prompt</dt>
             <dd className="max-w-[70%] truncate text-right text-foreground/70">{prompt}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-foreground/40">Conditioning</dt>
+            <dt className="text-foreground/60">Conditioning</dt>
             <dd className="font-mono text-signal/80">16 derived values · {vectorHash}</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-foreground/40">Never sent</dt>
+            <dt className="text-foreground/60">Never sent</dt>
             <dd className="text-right text-foreground/70">raw EEG · HRV · EDA · session id</dd>
           </div>
           <div className="flex justify-between gap-4">
-            <dt className="text-foreground/40">Retention</dt>
+            <dt className="text-foreground/60">Retention</dt>
             <dd className="text-right text-foreground/70">local job 24 h · worker assets 1 h</dd>
           </div>
         </dl>
 
-        <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+        <p className="mt-3 text-[11px] leading-5 text-foreground/60">
           Output is a generated environment texture. It is an aesthetic aid, not a reconstruction, a measurement, or a
           validated imagery score.
         </p>

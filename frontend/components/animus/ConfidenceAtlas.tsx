@@ -113,11 +113,11 @@ export default function ConfidenceAtlas({
     <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium">Confidence atlas</h2>
-        <span className="text-[11px] text-foreground/35">
+        <span className="text-[11px] text-foreground/60">
           {evidence.length} feature{evidence.length === 1 ? "" : "s"} · belief layer
         </span>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+      <p className="mt-1 text-xs leading-relaxed text-foreground/60">
         Position is a top-down sketch of the scene. Colour is provenance, opacity is posterior, and
         radius is uncertainty. This is a descriptive map, not a neural image.
       </p>
@@ -127,7 +127,7 @@ export default function ConfidenceAtlas({
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[560px] text-left text-xs">
           <caption className="sr-only">Accessible tabular view of the confidence atlas</caption>
-          <thead className="text-[11px] uppercase tracking-[0.14em] text-foreground/35">
+          <thead className="text-[11px] uppercase tracking-[0.14em] text-foreground/60">
             <tr>
               <th className="pb-2 pr-3 font-normal">Feature</th>
               <th className="pb-2 pr-3 font-normal">Provenance</th>
@@ -157,7 +157,7 @@ export default function ConfidenceAtlas({
           </tbody>
         </table>
         {evidence.length === 0 ? (
-          <p className="py-3 text-xs text-foreground/40">Complete an epistemic interview first.</p>
+          <p className="py-3 text-xs text-foreground/60">Complete an epistemic interview first.</p>
         ) : null}
       </div>
     </section>

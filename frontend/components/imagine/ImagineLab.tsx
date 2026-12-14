@@ -106,7 +106,7 @@ function SignalSlider({
         aria-valuetext={`${label}: ${clampPercent(value)} percent. ${SIGNAL_COPY[id as ImagineChannelId] ?? effect}`}
         className="mt-1 h-11 w-full cursor-pointer accent-[#6fe3c4]"
       />
-      <div className="-mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-foreground/30">
+      <div className="-mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-foreground/60">
         <span>{hint}</span>
         <span className="truncate text-right">{effect}</span>
       </div>
@@ -132,7 +132,7 @@ function TabButton({
       className={`min-h-11 flex-1 border-b px-2 font-mono text-[10px] uppercase tracking-[0.12em] transition-colors ${
         active
           ? "border-lumen-mint/70 text-lumen-mint"
-          : "border-transparent text-foreground/35 hover:text-foreground/70"
+          : "border-transparent text-foreground/60 hover:text-foreground/70"
       }`}
     >
       {children}
@@ -497,7 +497,7 @@ export default function ImagineLab() {
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <HudLabel className="text-lumen-mint/70">LUMEN / IMAGINE</HudLabel>
-                <span className="hidden font-mono text-[9px] uppercase tracking-[0.16em] text-foreground/25 md:inline">
+                <span className="hidden font-mono text-[9px] uppercase tracking-[0.16em] text-foreground/60 md:inline">
                   first-person world engine
                 </span>
               </div>
@@ -525,7 +525,7 @@ export default function ImagineLab() {
             <button
               type="button"
               onClick={captureStill}
-              className="min-h-10 px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/35 transition-colors hover:text-foreground/75"
+              className="min-h-10 px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/60 transition-colors hover:text-foreground/75"
             >
               Capture
             </button>
@@ -533,7 +533,7 @@ export default function ImagineLab() {
               type="button"
               onClick={() => void toggleFullscreen()}
               aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
-              className="min-h-10 border border-white/10 px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/45 transition-colors hover:border-white/25"
+              className="min-h-10 border border-white/10 px-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-foreground/60 transition-colors hover:border-white/25"
             >
               {isFullscreen ? "Exit" : "Full"}
             </button>
@@ -556,11 +556,11 @@ export default function ImagineLab() {
                   Direct the world.
                 </h2>
               </div>
-              <span className="mt-1 border border-white/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-foreground/30">
+              <span className="mt-1 border border-white/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-foreground/60">
                 v2
               </span>
             </div>
-            <p className="mt-2 text-[11px] leading-5 text-foreground/40">
+            <p className="mt-2 text-[11px] leading-5 text-foreground/60">
               Language owns the scene. The signal vector tunes light, haze, and pace. Every preview is composed in this
               browser; the diffusion lane stays closed until a worker is attached.
             </p>
@@ -573,7 +573,7 @@ export default function ImagineLab() {
                   ["light", world.timeOfDay],
                 ].map(([label, value]) => (
                   <div key={label} className="bg-[#080b13] px-2 py-1.5">
-                    <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-foreground/25">{label}</p>
+                    <p className="font-mono text-[8px] uppercase tracking-[0.16em] text-foreground/60">{label}</p>
                     <p className="mt-0.5 truncate text-[10px] capitalize text-foreground/65">{value}</p>
                   </div>
                 ))}
@@ -589,10 +589,10 @@ export default function ImagineLab() {
             >
               <div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <label htmlFor="imagine-prompt" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/45">
+                  <label htmlFor="imagine-prompt" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
                     Initial description
                   </label>
-                  <span className="font-mono text-[11px] text-foreground/25">{draftPrompt.length}/420</span>
+                  <span className="font-mono text-[11px] text-foreground/60">{draftPrompt.length}/420</span>
                 </div>
                 <textarea
                   id="imagine-prompt"
@@ -600,10 +600,10 @@ export default function ImagineLab() {
                   maxLength={420}
                   rows={6}
                   onChange={(event) => setDraftPrompt(event.target.value)}
-                  className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 text-xs leading-5 text-foreground/85 outline-none transition-colors placeholder:text-foreground/25 focus:border-signal/45"
+                  className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-white/[0.025] px-3 py-2.5 text-xs leading-5 text-foreground/85 outline-none transition-colors placeholder:text-foreground/60 focus:border-signal/45"
                   placeholder="A corridor, a threshold, a light you can almost name…"
                 />
-                <p className="mt-1.5 text-[11px] leading-5 text-foreground/30">
+                <p className="mt-1.5 text-[11px] leading-5 text-foreground/60">
                   A brief, not a diagnosis. Text stays in this browser.
                 </p>
               </div>
@@ -614,7 +614,7 @@ export default function ImagineLab() {
                     key={chip}
                     type="button"
                     onClick={() => applyChip(chip)}
-                    className="min-h-9 rounded-full border border-white/10 px-2.5 py-1 text-left text-[11px] text-foreground/45 transition-colors hover:border-signal/30 hover:text-foreground/75"
+                    className="min-h-9 rounded-full border border-white/10 px-2.5 py-1 text-left text-[11px] text-foreground/60 transition-colors hover:border-signal/30 hover:text-foreground/75"
                   >
                     {chip.split(",")[0]}
                   </button>
@@ -623,7 +623,7 @@ export default function ImagineLab() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label htmlFor="imagine-style" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/45">
+                  <label htmlFor="imagine-style" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
                     Style
                   </label>
                   <select
@@ -645,7 +645,7 @@ export default function ImagineLab() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="imagine-seed" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/45">
+                  <label htmlFor="imagine-seed" className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
                     Seed
                   </label>
                   <input
@@ -663,10 +663,11 @@ export default function ImagineLab() {
               </div>
 
               <details className="rounded-lg border border-white/[0.07] bg-white/[0.015] px-2.5 py-2">
-                <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+                <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
                   Negative prompt
                 </summary>
                 <textarea
+                  aria-label="Negative prompt"
                   value={negativePrompt}
                   maxLength={240}
                   rows={2}
@@ -698,41 +699,41 @@ export default function ImagineLab() {
                   Resample
                 </button>
               </div>
-              <p className="font-mono text-[11px] text-foreground/25">
+              <p className="font-mono text-[11px] text-foreground/60">
                 scene hash {fingerprint} · {scene.entities.length} elements · local only
               </p>
             </form>
 
             <div className="mt-4 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/35">Pipeline</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">Pipeline</p>
               <ol className="mt-2 space-y-1.5 font-mono text-[11px]">
                 <li className="flex justify-between gap-2">
-                  <span className="text-foreground/45">text brief</span>
+                  <span className="text-foreground/60">text brief</span>
                   <span className="text-signal/75">ready</span>
                 </li>
                 <li className="flex justify-between gap-2">
-                  <span className="text-foreground/45">16D conditioning</span>
+                  <span className="text-foreground/60">16D conditioning</span>
                   <span className="text-signal/75">ready</span>
                 </li>
                 <li className="flex justify-between gap-2">
-                  <span className="text-foreground/45">local first-person</span>
+                  <span className="text-foreground/60">local first-person</span>
                   <span className="text-accent-glow/75">active</span>
                 </li>
                 <li className="flex justify-between gap-2">
-                  <span className="text-foreground/45">A100 skybox</span>
+                  <span className="text-foreground/60">A100 skybox</span>
                   <span className="text-lock/80">blocked</span>
                 </li>
               </ol>
               <button
                 type="button"
                 onClick={downloadJob}
-                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-white/10 px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/45 hover:border-white/25"
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-white/10 px-3 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60 hover:border-white/25"
               >
                 Download job spec
               </button>
             </div>
 
-            <p className="mt-4 border-t border-white/[0.07] pt-3 text-[11px] leading-5 text-foreground/30">
+            <p className="mt-4 border-t border-white/[0.07] pt-3 text-[11px] leading-5 text-foreground/60">
               Symbolic scene instrument. No thought decoding, dream decoding, imagery reconstruction, diagnosis, or
               validated imagery score. Claim ceiling L1 behavioural-assisted.
             </p>
@@ -762,7 +763,7 @@ export default function ImagineLab() {
                 ["coherence", `${clampPercent(coherence)}%`],
               ].map(([label, value]) => (
                 <div key={label} className="bg-[#060810] px-3 py-2.5">
-                  <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-foreground/25">{label}</p>
+                  <p className="font-mono text-[8px] uppercase tracking-[0.18em] text-foreground/60">{label}</p>
                   <p className="mt-0.5 truncate text-[11px] text-foreground/70">{value}</p>
                 </div>
               ))}
@@ -798,14 +799,14 @@ export default function ImagineLab() {
                     policyMemory.current = { ...DEFAULT_POLICY_MEMORY };
                     setNotice("Signal vector reset to the demo defaults.");
                   }}
-                  className="min-h-10 px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground/35 hover:text-foreground/70"
+                  className="min-h-10 px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground/60 hover:text-foreground/70"
                 >
                   Reset
                 </button>
                 <button
                   type="button"
                   onClick={() => setInstrumentOpen(false)}
-                  className="min-h-10 border border-white/10 px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground/40 xl:hidden"
+                  className="min-h-10 border border-white/10 px-2 font-mono text-[10px] uppercase tracking-[0.1em] text-foreground/60 xl:hidden"
                 >
                   Close
                 </button>
@@ -826,7 +827,7 @@ export default function ImagineLab() {
 
             {tab === "Signals" ? (
               <div role="tabpanel" aria-label="Signals" className="mt-3 space-y-3">
-                <div className="rounded-lg border border-lock/15 bg-lock/[0.03] px-2.5 py-2 text-[11px] leading-5 text-foreground/40">
+                <div className="rounded-lg border border-lock/15 bg-lock/[0.03] px-2.5 py-2 text-[11px] leading-5 text-foreground/60">
                   Demo control surface, not a measurement. No EEG, HRV, or EDA device is connected.
                 </div>
                 <SignalConstellation conditioning={conditioning} />
@@ -857,7 +858,7 @@ export default function ImagineLab() {
                   type="button"
                   aria-expanded={advanced}
                   onClick={() => setAdvanced((value) => !value)}
-                  className="flex min-h-11 w-full items-center justify-between rounded-lg border border-white/10 px-2.5 text-left font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/45 hover:border-white/20 hover:text-foreground/70"
+                  className="flex min-h-11 w-full items-center justify-between rounded-lg border border-white/10 px-2.5 text-left font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60 hover:border-white/20 hover:text-foreground/70"
                 >
                   <span>Bands + physiology</span>
                   <span aria-hidden="true">{advanced ? "−" : "+"}</span>
@@ -907,7 +908,7 @@ export default function ImagineLab() {
                       className={`min-h-9 rounded-full border px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] transition-colors ${
                         adaptive
                           ? "border-signal/40 bg-signal/[0.1] text-signal"
-                          : "border-white/10 text-foreground/40 hover:text-foreground/70"
+                          : "border-white/10 text-foreground/60 hover:text-foreground/70"
                       }`}
                     >
                       {adaptive ? "loop on" : "loop off"}
@@ -928,16 +929,16 @@ export default function ImagineLab() {
                         className={`min-h-10 rounded-lg border px-1 text-[11px] transition-colors ${
                           targetId === option.id
                             ? "border-signal/35 bg-signal/[0.08] text-signal"
-                            : "border-white/10 text-foreground/40 hover:text-foreground/70"
+                            : "border-white/10 text-foreground/60 hover:text-foreground/70"
                         }`}
                       >
                         {option.label}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-foreground/40">{target.description}</p>
+                  <p className="mt-2 text-[11px] leading-5 text-foreground/60">{target.description}</p>
                   <div className="mt-2">
-                    <div className="flex items-center justify-between font-mono text-[11px] text-foreground/35">
+                    <div className="flex items-center justify-between font-mono text-[11px] text-foreground/60">
                       <span>coherence</span>
                       <span className="tabular-nums text-signal/75">{clampPercent(coherence)}%</span>
                     </div>
@@ -948,7 +949,7 @@ export default function ImagineLab() {
                       />
                     </div>
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-foreground/30">
+                  <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                     Capped at 0.12/s with deadband, hysteresis, dwell, and a fatigue stop. Not live neurofeedback.
                   </p>
                   {decision.safetyStop ? (
@@ -962,11 +963,11 @@ export default function ImagineLab() {
 
                 <div className="rounded-xl border border-white/[0.07] bg-white/[0.02] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/35">Simulated scenarios</p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">Simulated scenarios</p>
                     <button
                       type="button"
                       onClick={() => setScenarioSpeed((value) => (value === 1 ? 2 : 1))}
-                      className="min-h-9 font-mono text-[11px] text-foreground/40 hover:text-foreground/70"
+                      className="min-h-9 font-mono text-[11px] text-foreground/60 hover:text-foreground/70"
                     >
                       {scenarioSpeed}×
                     </button>
@@ -981,14 +982,14 @@ export default function ImagineLab() {
                         className={`min-h-10 rounded-lg border px-2 text-left text-[11px] transition-colors ${
                           scenarioId === scenario.id
                             ? "border-signal/35 bg-signal/[0.08] text-signal"
-                            : "border-white/10 text-foreground/45 hover:text-foreground/75"
+                            : "border-white/10 text-foreground/60 hover:text-foreground/75"
                         }`}
                       >
                         {scenario.label}
                       </button>
                     ))}
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-foreground/30">
+                  <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                     {scenarioId
                       ? `${scenarioId} at ${scenarioElapsed.toFixed(0)} s of ${SCENARIO_DURATION_SECONDS}. No live person is involved.`
                       : SCENARIOS.find((scenario) => scenario.id === scenarioId)?.description ??

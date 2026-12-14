@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 export default async function PlatformSessionPage({ params }: { params: Promise<{ sessionId: string }> }) {
   const { sessionId } = await params;
-  return <PlatformSessionRunner sessionId={sessionId} />;
+  return <PlatformSessionRunner key={sessionId} sessionId={sessionId} />;
 }

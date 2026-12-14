@@ -61,9 +61,9 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mono-label text-foreground/45">{label}</span>
+      <span className="mono-label text-foreground/60">{label}</span>
       {children}
-      {hint ? <span className="mt-1 block text-[11px] leading-5 text-foreground/35">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-[11px] leading-5 text-foreground/60">{hint}</span> : null}
     </label>
   );
 }
@@ -260,7 +260,7 @@ export default function StudyDesigner() {
             className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-[11px] transition-colors ${
               step === index
                 ? "border-signal/35 bg-signal/[0.08] text-signal"
-                : "border-surface-border text-foreground/45 hover:bg-white/[0.04] hover:text-foreground/70"
+                : "border-surface-border text-foreground/60 hover:bg-white/[0.04] hover:text-foreground/70"
             }`}
           >
             <span className="font-mono">{index + 1}</span>
@@ -312,7 +312,7 @@ export default function StudyDesigner() {
                     } disabled:opacity-60`}
                   >
                     <span className="block text-sm font-medium text-foreground/85">{mode.label}</span>
-                    <span className="mt-1 block text-[11px] leading-5 text-foreground/45">{mode.description}</span>
+                    <span className="mt-1 block text-[11px] leading-5 text-foreground/60">{mode.description}</span>
                   </button>
                 ))}
               </div>
@@ -339,7 +339,7 @@ export default function StudyDesigner() {
                     onChange={(event) => update({ title: event.target.value })}
                     disabled={Boolean(design.lockedAt)}
                     placeholder="Vividness under guided practice: a personal N-of-1 plan"
-                    className="mt-1 h-11 w-full rounded-lg border border-surface-border bg-white/[0.03] px-3 text-sm outline-none placeholder:text-foreground/25 focus:border-signal/40 disabled:opacity-60"
+                    className="mt-1 h-11 w-full rounded-lg border border-surface-border bg-white/[0.03] px-3 text-sm outline-none placeholder:text-foreground/60 focus:border-signal/40 disabled:opacity-60"
                   />
                 </Field>
                 <Field label="Question" hint="State a directional, falsifiable question about this case.">
@@ -349,7 +349,7 @@ export default function StudyDesigner() {
                     disabled={Boolean(design.lockedAt)}
                     rows={4}
                     placeholder="In this case, does guided imagery practice change self-reported vividness relative to rest?"
-                    className="mt-1 w-full rounded-lg border border-surface-border bg-white/[0.03] px-3 py-2 text-sm leading-6 outline-none placeholder:text-foreground/25 focus:border-signal/40 disabled:opacity-60"
+                    className="mt-1 w-full rounded-lg border border-surface-border bg-white/[0.03] px-3 py-2 text-sm leading-6 outline-none placeholder:text-foreground/60 focus:border-signal/40 disabled:opacity-60"
                   />
                 </Field>
               </div>
@@ -410,7 +410,7 @@ export default function StudyDesigner() {
                 </div>
 
                 <div>
-                  <p className="mono-label text-foreground/45">Secondary outcomes · exploratory</p>
+                  <p className="mono-label text-foreground/60">Secondary outcomes · exploratory</p>
                   <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                     {eligible
                       .filter((entry) => entry.id !== design.primaryOutcome)
@@ -560,8 +560,8 @@ export default function StudyDesigner() {
 
                 <div className="rounded-lg border border-surface-border bg-white/[0.025] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="mono-label text-foreground/40">Allocation preview</p>
-                    <p className="font-mono text-[11px] text-foreground/45">
+                    <p className="mono-label text-foreground/60">Allocation preview</p>
+                    <p className="font-mono text-[11px] text-foreground/60">
                       {totalSessions(design)} sessions · A={preview.perCondition.a} B={preview.perCondition.b} ·
                       imbalance {preview.imbalance}
                     </p>
@@ -580,12 +580,12 @@ export default function StudyDesigner() {
                       </span>
                     ))}
                     {preview.sequence.length > 72 ? (
-                      <span className="grid h-6 place-items-center px-2 text-foreground/35">
+                      <span className="grid h-6 place-items-center px-2 text-foreground/60">
                         +{preview.sequence.length - 72}
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-2 text-[11px] leading-5 text-foreground/35">
+                  <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                     Seed hash {preview.seedHash.toString(16)}. Preview only; not allocation concealment.
                   </p>
                 </div>
@@ -758,25 +758,25 @@ export default function StudyDesigner() {
                 <>
                   <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div>
-                      <dt className="mono-label text-foreground/35">Title</dt>
+                      <dt className="mono-label text-foreground/60">Title</dt>
                       <dd className="mt-1 text-foreground/80">{design.title}</dd>
                     </div>
                     <div>
-                      <dt className="mono-label text-foreground/35">Revision</dt>
+                      <dt className="mono-label text-foreground/60">Revision</dt>
                       <dd className="mt-1 font-mono text-foreground/80">{design.revision}</dd>
                     </div>
                     <div className="sm:col-span-2">
-                      <dt className="mono-label text-foreground/35">SHA-256</dt>
+                      <dt className="mono-label text-foreground/60">SHA-256</dt>
                       <dd className="mt-1 break-all font-mono text-[11px] text-signal/75">
                         {hash ?? "not computed — Web Crypto unavailable"}
                       </dd>
                     </div>
                     <div>
-                      <dt className="mono-label text-foreground/35">Primary</dt>
+                      <dt className="mono-label text-foreground/60">Primary</dt>
                       <dd className="mt-1 text-foreground/80">{primaryEvidence?.label}</dd>
                     </div>
                     <div>
-                      <dt className="mono-label text-foreground/35">Sessions</dt>
+                      <dt className="mono-label text-foreground/60">Sessions</dt>
                       <dd className="mt-1 font-mono text-foreground/80">{totalSessions(design)}</dd>
                     </div>
                   </dl>
@@ -844,25 +844,25 @@ export default function StudyDesigner() {
 
         <aside className="space-y-4">
           <Panel className="p-4">
-            <h2 className="mono-label text-foreground/40">Plan posture</h2>
+            <h2 className="mono-label text-foreground/60">Plan posture</h2>
             <p className="mt-2 text-sm text-foreground/75">
               {design.lockedAt ? `Locked · revision ${design.revision}` : "Draft · not locked"}
             </p>
-            <p className="mt-1 text-[11px] leading-5 text-foreground/40">
+            <p className="mt-1 text-[11px] leading-5 text-foreground/60">
               {validation.readyToLock ? "No blocking errors." : `${validation.errors.length} blocking error(s).`}
             </p>
-            <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+            <p className="mt-3 text-[11px] leading-5 text-foreground/60">
               The hash is a local integrity check. It is not a trusted timestamp or registry deposition.
             </p>
           </Panel>
 
           <Panel className="p-4">
-            <h2 className="mono-label text-foreground/40">Claim ladder</h2>
-            <ol className="mt-2 space-y-2 text-[11px] leading-5 text-foreground/45">
+            <h2 className="mono-label text-foreground/60">Claim ladder</h2>
+            <ol className="mt-2 space-y-2 text-[11px] leading-5 text-foreground/60">
               <li>1. My ratings changed.</li>
               <li>2. The change is consistent with an effect in this case.</li>
-              <li className="text-foreground/25">3. The practice caused improvement.</li>
-              <li className="text-foreground/25">4. IMAGINA is effective.</li>
+              <li className="text-foreground/60">3. The practice caused improvement.</li>
+              <li className="text-foreground/60">4. IMAGINA is effective.</li>
             </ol>
             <p className="mt-2 text-[11px] leading-5 text-lock/65">
               This frontend plan supports only the first two, and only after honest execution.
@@ -870,7 +870,7 @@ export default function StudyDesigner() {
           </Panel>
 
           <Panel className="p-4">
-            <h2 className="mono-label text-foreground/40">Related</h2>
+            <h2 className="mono-label text-foreground/60">Related</h2>
             <div className="mt-2 flex flex-col gap-1.5 text-xs">
               <Link href="/method" className="text-signal/75 underline-offset-4 hover:underline">
                 Method &amp; Claim Atlas

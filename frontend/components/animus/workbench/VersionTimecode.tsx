@@ -43,7 +43,7 @@ export default function VersionTimecode({
     >
       <div className="shrink-0">
         <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-signal/65">Timecode</p>
-        <p className="mt-0.5 hidden text-[11px] text-foreground/30 sm:block">Preview a version in place.</p>
+        <p className="mt-0.5 hidden text-[11px] text-foreground/60 sm:block">Preview a version in place.</p>
       </div>
       <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
         {ordered.map((version) => {
@@ -62,12 +62,12 @@ export default function VersionTimecode({
               className={`group flex shrink-0 items-center gap-1.5 rounded border px-2 py-1 text-left transition-colors disabled:opacity-40 ${
                 isCurrent
                   ? "border-lock/45 bg-lock/[0.08] text-lock"
-                  : "border-white/8 bg-white/[0.02] text-foreground/45 hover:border-white/20 hover:text-foreground/75"
+                  : "border-white/8 bg-white/[0.02] text-foreground/60 hover:border-white/20 hover:text-foreground/75"
               }`}
             >
               <span className="font-mono text-[11px]">v{version.number}</span>
               <span className="hidden max-w-[110px] truncate text-[11px] sm:block">{version.label}</span>
-              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/25">
+              <span className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">
                 {versionSource(version.source)}
               </span>
               {isHead ? (
@@ -79,7 +79,7 @@ export default function VersionTimecode({
           );
         })}
       </div>
-      <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/25 md:block">
+      <span className="hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60 md:block">
         {previewVersionId ? "previewing · not committed" : "live head"}
       </span>
     </section>

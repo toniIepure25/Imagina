@@ -6,11 +6,11 @@ export function PolicyLeaderboardPanel({ leaderboard, onBuild, onRefresh }: {
 }) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Leaderboard (V41)</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Leaderboard (V41)</div>
       {leaderboard ? (
         <div className="space-y-1">
           <div className="text-foreground/50">Best: <span className="text-lock">{leaderboard.category_winners?.best_overall || "—"}</span></div>
-          <div className="text-foreground/30 text-[11px]">{leaderboard.tradeoff_summary || ""}</div>
+          <div className="text-foreground/60 text-[11px]">{leaderboard.tradeoff_summary || ""}</div>
         </div>
       ) : (
         <div className="text-foreground/50">Build a leaderboard to see rankings.</div>

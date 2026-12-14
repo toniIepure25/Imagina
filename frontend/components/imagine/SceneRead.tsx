@@ -26,7 +26,7 @@ export default function SceneRead({ scene }: { scene: SceneGraph }) {
         </span>
       </div>
 
-      <p className="mt-2 text-[11px] leading-5 text-foreground/45">
+      <p className="mt-2 text-[11px] leading-5 text-foreground/70">
         You enter a {label(world.mood)} {label(world.biome)} at {label(world.timeOfDay)}, with a{" "}
         {label(world.archetype)} held at the threshold. Every form comes from the written brief; the signals only
         tune light, haze, and pace.
@@ -41,17 +41,17 @@ export default function SceneRead({ scene }: { scene: SceneGraph }) {
           ["Weather", world.weather],
         ].map(([term, value]) => (
           <div key={term}>
-            <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-foreground/25">{term}</dt>
-            <dd className="mt-0.5 truncate text-[11px] text-foreground/65">{label(value)}</dd>
+            <dt className="font-mono text-[9px] uppercase tracking-[0.16em] text-foreground/70">{term}</dt>
+            <dd className="mt-0.5 truncate text-[11px] text-foreground/75">{label(value)}</dd>
           </div>
         ))}
       </dl>
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/[0.07] pt-2.5">
-        <span className="truncate font-mono text-[10px] text-foreground/30">
+        <span className="truncate font-mono text-[10px] text-foreground/70">
           focus · {world.focal.label}
         </span>
-        <span className="shrink-0 font-mono text-[10px] tabular-nums text-foreground/30">
+        <span className="shrink-0 font-mono text-[10px] tabular-nums text-foreground/70">
           {world.layers.length} layers · {scene.entities.length} forms
         </span>
       </div>

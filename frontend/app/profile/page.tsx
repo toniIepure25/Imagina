@@ -91,12 +91,12 @@ export default function ProfilePage() {
           eyebrow="Local-only profile"
           title="Imagery progress"
           description="A local record of completed sessions and experimental proxy metrics. This profile never leaves the machine and carries no account, email, or cloud identifier."
-          meta={<span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">no account · no telemetry</span>}
+          meta={<span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">no account · no telemetry</span>}
           actions={
             profile ? (
               <Link
                 href="/session"
-                className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
+                className="inline-flex min-h-10 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
               >
                 Start a session
               </Link>
@@ -134,7 +134,7 @@ export default function ProfilePage() {
               type="button"
               onClick={createProfile}
               disabled={loading}
-              className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
+              className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
             >
               {loading ? "Creating…" : "Create local profile"}
             </button>
@@ -156,7 +156,7 @@ export default function ProfilePage() {
               ].map((item) => (
                 <div key={item.label} className="rounded-lg border border-white/10 bg-white/[0.025] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">{item.label}</p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">{item.label}</p>
                     {item.evidenceId ? <EvidenceMark evidenceId={item.evidenceId} /> : null}
                   </div>
                   <p className="mt-1.5 truncate font-mono text-lg text-accent-glow">{item.value}</p>
@@ -166,20 +166,20 @@ export default function ProfilePage() {
 
             <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Recommended next session</h2>
+                <h2 className="mono-label text-foreground/60">Recommended next session</h2>
                 <p className="mt-2 text-sm leading-6 text-foreground/65">
                   {report
                     ? `Start near level ${report.recommendation.recommended_starting_level} with ${report.recommendation.recommended_task.replaceAll("_", " ")} for about ${report.recommendation.recommended_duration_minutes} minutes.`
                     : `Start near level ${Math.max(1, profile.max_level_reached)} with ${profile.preferred_task_type.replaceAll("_", " ")}.`}
                 </p>
-                {report ? <p className="mt-2 text-xs leading-5 text-foreground/45">{report.recommendation.rationale}</p> : null}
-                <p className="mt-3 border-t border-white/8 pt-3 text-[11px] leading-5 text-foreground/35">
+                {report ? <p className="mt-2 text-xs leading-5 text-foreground/60">{report.recommendation.rationale}</p> : null}
+                <p className="mt-3 border-t border-white/8 pt-3 text-[11px] leading-5 text-foreground/60">
                   The profile id is remembered in this browser and attached to new local sessions.
                 </p>
               </section>
 
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Longitudinal trends</h2>
+                <h2 className="mono-label text-foreground/60">Longitudinal trends</h2>
                 {report ? (
                   <>
                     <dl className="mt-3 grid grid-cols-3 gap-3">
@@ -189,18 +189,18 @@ export default function ProfilePage() {
                         ["Fatigue slope", fixed(report.trends.fatigue_slope, 4)],
                       ].map(([term, value]) => (
                         <div key={term}>
-                          <dt className="text-[11px] text-foreground/40">{term}</dt>
+                          <dt className="text-[11px] text-foreground/60">{term}</dt>
                           <dd className="mt-0.5 font-mono text-sm text-accent-glow">{value}</dd>
                         </div>
                       ))}
                     </dl>
-                    <p className="mt-3 text-xs leading-5 text-foreground/45">
+                    <p className="mt-3 text-xs leading-5 text-foreground/60">
                       Based on {report.trends.session_count} completed session{report.trends.session_count === 1 ? "" : "s"}. Slopes
                       are descriptive, not a forecast or a treatment effect.
                     </p>
                   </>
                 ) : (
-                  <p className="mt-3 text-xs leading-5 text-foreground/45">
+                  <p className="mt-3 text-xs leading-5 text-foreground/60">
                     Trends appear after the first completed session. One session cannot support a trend claim.
                   </p>
                 )}
@@ -210,8 +210,8 @@ export default function ProfilePage() {
             <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 className="mono-label text-foreground/45">Recent sessions</h2>
-                  <p className="mt-1 text-xs text-foreground/40">Newest first · local records</p>
+                  <h2 className="mono-label text-foreground/60">Recent sessions</h2>
+                  <p className="mt-1 text-xs text-foreground/60">Newest first · local records</p>
                 </div>
                 <Link href="/replay" className="text-xs text-accent-glow/75 hover:text-accent-glow">
                   Open replay →
@@ -221,7 +221,7 @@ export default function ProfilePage() {
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full min-w-[560px] text-left text-xs">
                     <thead>
-                      <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">
+                      <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">
                         <th className="py-2 pr-3 font-normal">Session</th>
                         <th className="py-2 pr-3 font-normal">IQI</th>
                         <th className="py-2 pr-3 font-normal">PID</th>
@@ -259,7 +259,7 @@ export default function ProfilePage() {
                   </table>
                 </div>
               ) : (
-                <p className="mt-3 rounded-lg border border-white/8 bg-black/15 px-3 py-4 text-xs text-foreground/45">
+                <p className="mt-3 rounded-lg border border-white/8 bg-black/15 px-3 py-4 text-xs text-foreground/60">
                   No completed sessions yet. Finish a session to populate this table.
                 </p>
               )}

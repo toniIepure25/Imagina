@@ -112,7 +112,7 @@ export default function WorldSoundscape({ world }: { world: World }) {
   }, [on, world]);
 
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-foreground/45">
+    <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-foreground/60">
       <button
         type="button"
         aria-pressed={on}
@@ -124,7 +124,7 @@ export default function WorldSoundscape({ world }: { world: World }) {
       <span role="status" aria-live="polite">
         {status ?? "Procedural ambience is off. No audio files are loaded or sent anywhere."}
       </span>
-      <span className="text-foreground/35">
+      <span className="text-foreground/60">
         The world specification stores an audio descriptor; the walkthrough synthesizes it locally.
       </span>
     </div>

@@ -15,7 +15,7 @@ export function PolicyProfileStudioPanel({ onValidate, onImport, onRun, onGetExa
   const [pid, setPid] = useState("");
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-fuchsia-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Policy Studio (V41)</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Policy Studio (V41)</div>
       <textarea value={text} onChange={e => setText(e.target.value)} className="w-full h-24 bg-surface/50 border border-surface-border rounded p-2 text-foreground/60 text-[11px] font-mono" />
       <div className="flex gap-1">
         <button onClick={async () => { setText(JSON.stringify(await onGetExample(), null, 2)); }} className="px-2 py-1 rounded bg-fuchsia-500/20 border border-fuchsia-500/30 text-fuchsia-300 text-[11px]">Example</button>

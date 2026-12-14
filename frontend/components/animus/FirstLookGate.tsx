@@ -34,7 +34,7 @@ export default function FirstLookGate({
         <div className="absolute inset-0 bg-gradient-to-t from-[#080a0c] via-transparent to-transparent" />
         <div className="absolute left-4 top-4">
           <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-signal/60">Deliberate first look</p>
-          <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-foreground/45">
+          <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-foreground/60">
             The candidate is hidden until you have written down your own starting point.
           </p>
         </div>
@@ -45,11 +45,11 @@ export default function FirstLookGate({
 
       <div className="flex flex-col p-4 sm:p-5">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-foreground/30">Before the scene appears</p>
-          <h1 id="first-look-title" className="mt-1 font-display text-2xl leading-tight text-foreground/90">
+          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-foreground/60">Before the scene appears</p>
+          <h2 id="first-look-title" className="mt-1 font-display text-2xl leading-tight text-foreground/90">
             Start from your image, not the candidate.
-          </h1>
-          <p id="first-look-body" className="mt-2 text-[11px] leading-relaxed text-foreground/40">
+          </h2>
+          <p id="first-look-body" className="mt-2 text-[11px] leading-relaxed text-foreground/60">
             This is not a test and nothing is scored. The notes stay in this browser tab and are not sent anywhere.
             You can skip and reveal the scene at any time.
           </p>
@@ -61,13 +61,13 @@ export default function FirstLookGate({
               <label key={prompt.id} className="block">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-[11px] text-foreground/65">{prompt.label}</span>
-                  <span className="text-[11px] text-foreground/25">{prompt.hint}</span>
+                  <span className="text-[11px] text-foreground/60">{prompt.hint}</span>
                 </span>
                 <textarea
                   value={answers[prompt.id] ?? ""}
                   onChange={(event) => setAnswers((current) => ({ ...current, [prompt.id]: event.target.value }))}
                   rows={2}
-                  className="mt-1 w-full resize-none rounded border border-white/10 bg-white/[0.025] px-2.5 py-1.5 text-[11px] leading-relaxed text-foreground/75 placeholder:text-foreground/20 focus:border-signal/35 focus:outline-none"
+                  className="mt-1 w-full resize-none rounded border border-white/10 bg-white/[0.025] px-2.5 py-1.5 text-[11px] leading-relaxed text-foreground/75 placeholder:text-foreground/60 focus:border-signal/35 focus:outline-none"
                   placeholder="Optional — a few words are enough"
                 />
               </label>
@@ -87,14 +87,14 @@ export default function FirstLookGate({
           <button
             type="button"
             onClick={() => setShowPrompts((current) => !current)}
-            className="rounded border border-white/10 px-2.5 py-1.5 text-[11px] text-foreground/40 hover:text-foreground/70"
+            className="rounded border border-white/10 px-2.5 py-1.5 text-[11px] text-foreground/60 hover:text-foreground/70"
           >
             {showPrompts ? "Hide prompts" : "Show prompts"}
           </button>
           <button
             type="button"
             onClick={onReveal}
-            className="ml-auto text-[11px] text-foreground/30 underline decoration-white/20 underline-offset-2 hover:text-foreground/60"
+            className="ml-auto text-[11px] text-foreground/60 underline decoration-white/20 underline-offset-2 hover:text-foreground/60"
           >
             Skip for now
           </button>

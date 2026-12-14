@@ -83,13 +83,13 @@ export default function ReportPage() {
           <div>
             <p className="mono-label text-accent-glow/70">Experimental proxy report</p>
             <h1 className="mt-2 font-display text-3xl tracking-tight text-foreground">Session dossier</h1>
-            <p className="mt-1 font-mono text-[11px] text-foreground/40">session · {sessionId.slice(0, 18)}</p>
+            <p className="mt-1 font-mono text-[11px] text-foreground/60">session · {sessionId.slice(0, 18)}</p>
           </div>
           <div className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex min-h-9 items-center rounded-lg bg-accent px-3 text-xs font-medium text-white hover:bg-accent-glow hover:text-background"
+              className="inline-flex min-h-9 items-center rounded-lg bg-accent-strong px-3 text-xs font-medium text-white hover:bg-accent-glow hover:text-background"
             >
               Print / save PDF
             </button>
@@ -133,18 +133,18 @@ export default function ReportPage() {
               ].map((item) => (
                 <div key={item.label} className="rounded-lg border border-white/10 bg-white/[0.025] p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">{item.label}</p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">{item.label}</p>
                     <EvidenceMark evidenceId={item.evidenceId} />
                   </div>
                   <p className={`mt-2 font-mono text-2xl font-semibold ${item.color}`}>{item.value}</p>
-                  <p className="mt-1 text-[11px] text-foreground/40">{item.sub}</p>
+                  <p className="mt-1 text-[11px] text-foreground/60">{item.sub}</p>
                 </div>
               ))}
             </section>
 
             <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Interpretation</h2>
+                <h2 className="mono-label text-foreground/60">Interpretation</h2>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {interpretationChips(report).map((chip) => (
                     <span key={chip} className="rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] text-accent-glow">
@@ -160,7 +160,7 @@ export default function ReportPage() {
                     ["Safety events", String(report.summary.safety_events_count)],
                   ].map(([term, value]) => (
                     <div key={term}>
-                      <dt className="text-[11px] text-foreground/40">{term}</dt>
+                      <dt className="text-[11px] text-foreground/60">{term}</dt>
                       <dd className="mt-0.5 font-mono text-xs text-foreground/70">{value}</dd>
                     </div>
                   ))}
@@ -176,7 +176,7 @@ export default function ReportPage() {
                       ["Self reports", String(report.analysis.self_report_count)],
                     ].map(([term, value]) => (
                       <div key={term}>
-                        <dt className="text-[11px] text-foreground/40">{term}</dt>
+                        <dt className="text-[11px] text-foreground/60">{term}</dt>
                         <dd className="mt-0.5 font-mono text-xs text-foreground/70">{value}</dd>
                       </div>
                     ))}
@@ -185,7 +185,7 @@ export default function ReportPage() {
               </section>
 
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Session context</h2>
+                <h2 className="mono-label text-foreground/60">Session context</h2>
                 <dl className="mt-2 grid grid-cols-2 gap-3">
                   {[
                     ["Task", report.metadata?.task_id || "unknown"],
@@ -196,7 +196,7 @@ export default function ReportPage() {
                     ["Warnings", String(report.calibration?.warnings.length || 0)],
                   ].map(([term, value]) => (
                     <div key={term}>
-                      <dt className="text-[11px] text-foreground/40">{term}</dt>
+                      <dt className="text-[11px] text-foreground/60">{term}</dt>
                       <dd className="mt-0.5 break-all font-mono text-xs text-foreground/70">{value}</dd>
                     </div>
                   ))}
@@ -213,15 +213,15 @@ export default function ReportPage() {
             <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h2 className="mono-label text-foreground/45">Timeline</h2>
-                  <p className="mt-1 text-xs text-foreground/40">
+                  <h2 className="mono-label text-foreground/60">Timeline</h2>
+                  <p className="mt-1 text-xs text-foreground/60">
                     All {report.timeline.length} events · virtualized rows · local timestamps
                   </p>
                 </div>
-                <span className="font-mono text-[11px] text-foreground/35">{report.timeline.length} events</span>
+                <span className="font-mono text-[11px] text-foreground/60">{report.timeline.length} events</span>
               </div>
               <div className="mt-3">
-                <div className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] gap-2 border-b border-white/10 pb-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">
+                <div className="grid grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] gap-2 border-b border-white/10 pb-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">
                   <span>Event</span>
                   <span>Window</span>
                   <span>Value</span>
@@ -236,7 +236,7 @@ export default function ReportPage() {
                   renderRow={(event) => (
                     <div className="grid h-full grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] items-center gap-2 border-b border-white/[0.06] text-xs">
                       <span className="truncate text-foreground/70">{event.event_type}</span>
-                      <span className="font-mono text-foreground/45">
+                      <span className="font-mono text-foreground/60">
                         {typeof event.payload.window_index === "number" ? event.payload.window_index : "—"}
                       </span>
                       <span className="truncate font-mono text-foreground/60">{eventValue(event.payload)}</span>
@@ -247,7 +247,7 @@ export default function ReportPage() {
             </section>
 
             <section className="no-print rounded-xl border border-white/10 bg-white/[0.025] p-4">
-              <h2 className="mono-label text-foreground/45">Exports</h2>
+              <h2 className="mono-label text-foreground/60">Exports</h2>
               <div className="mt-3 flex flex-wrap gap-2">
                 {downloadLink(sessionId, `/api/reports/${sessionId}`, "JSON report")}
                 {downloadLink(sessionId, `/api/reports/${sessionId}/html`, "HTML report")}
@@ -275,7 +275,7 @@ export default function ReportPage() {
             <div className="no-print flex flex-wrap gap-2">
               <Link
                 href="/session"
-                className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
+                className="inline-flex min-h-10 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
               >
                 Start another session
               </Link>

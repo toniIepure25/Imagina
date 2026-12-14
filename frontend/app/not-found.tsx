@@ -15,7 +15,7 @@ export default function NotFound() {
           <div className="mt-6 flex flex-wrap gap-2">
             <Link
               href="/animus"
-              className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
+              className="inline-flex min-h-10 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background"
             >
               Open Studio
             </Link>

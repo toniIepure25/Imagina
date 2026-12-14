@@ -85,7 +85,7 @@ export default function WorldStage({ world, active }: { world: World; active?: s
         <span>
           {world.name} · seed {world.seed} · {world.time_of_day}
         </span>
-        <span className="text-foreground/35">{world.audio.status.replaceAll("_", " ")}</span>
+        <span className="text-foreground/60">{world.audio.status.replaceAll("_", " ")}</span>
       </figcaption>
     </figure>
   );

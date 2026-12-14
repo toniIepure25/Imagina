@@ -83,7 +83,7 @@ export default function ShortcutOverlay({ open, onClose }: { open: boolean; onCl
         <div className="grid gap-6 p-5 sm:grid-cols-3">
           {GROUPS.map((group) => (
             <section key={group.title}>
-              <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/40">{group.title}</h3>
+              <h3 className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">{group.title}</h3>
               <dl className="mt-2 space-y-2">
                 {group.items.map(([keys, label]) => (
                   <div key={keys}>
@@ -95,7 +95,7 @@ export default function ShortcutOverlay({ open, onClose }: { open: boolean; onCl
             </section>
           ))}
         </div>
-        <p className="border-t border-white/8 px-5 py-3 text-xs leading-5 text-foreground/40">
+        <p className="border-t border-white/8 px-5 py-3 text-xs leading-5 text-foreground/60">
           Shortcuts are ignored while typing in an input, textarea, or editable field. Shortcuts never bypass locks.
         </p>
       </div>

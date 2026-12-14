@@ -22,7 +22,7 @@ export default function DatasetsPage() {
           title="Dataset readiness"
           description="Local-first dataset status. Real EEG files must be imported manually. No raw EEG samples are exposed, and all metrics remain experimental proxy estimates."
           meta={
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/35">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
               Local SQLite · no external transfer
               <EvidenceMark evidenceId="dataset.readiness" />
             </span>

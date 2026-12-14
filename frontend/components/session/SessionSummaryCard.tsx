@@ -13,8 +13,8 @@ export default function SessionSummaryCard({ summary }: { summary: SessionSummar
       {summary.calibration_quality_score != null && (
         <div className="rounded-lg border border-accent/20 bg-accent/8 p-3 text-sm">
           Calibration quality <span className="font-mono text-accent-glow">{pct(summary.calibration_quality_score)}</span>
-          {summary.signal_provider_id && <span className="ml-2 text-foreground/45">via {summary.signal_provider_id}</span>}
-          {summary.scenario && <span className="ml-2 text-foreground/45">({summary.scenario})</span>}
+          {summary.signal_provider_id && <span className="ml-2 text-foreground/60">via {summary.signal_provider_id}</span>}
+          {summary.scenario && <span className="ml-2 text-foreground/60">({summary.scenario})</span>}
         </div>
       )}
       {summary.experiment_run_id && (

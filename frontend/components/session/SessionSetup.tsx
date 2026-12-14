@@ -139,7 +139,7 @@ export default function SessionSetup({ experimentRunId = null, onStart }: Props)
             <button
               key={m.id}
               onClick={() => setMode(m.id)}
-              className={`px-4 py-2 rounded-lg text-sm transition-colors ${mode === m.id ? "bg-accent text-white" : "border border-surface-border text-foreground/70 hover:bg-surface"}`}
+              className={`px-4 py-2 rounded-lg text-sm transition-colors ${mode === m.id ? "bg-accent-strong text-white" : "border border-surface-border text-foreground/70 hover:bg-surface"}`}
             >
               {m.name}
             </button>
@@ -176,7 +176,7 @@ export default function SessionSetup({ experimentRunId = null, onStart }: Props)
                 {disabledReason && (
                   <div className="mt-2 text-[11px] text-lock/80">{disabledReason}</div>
                 )}
-                <div className="mt-2 text-[11px] uppercase tracking-[0.14em] text-foreground/38">
+                <div className="mt-2 text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                   {provider.provider_type} | {provider.health?.status || "unknown"}
                 </div>
               </label>

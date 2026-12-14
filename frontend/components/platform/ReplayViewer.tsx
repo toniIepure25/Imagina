@@ -60,7 +60,7 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
                 ["Deterministic", replay.deterministic ? "yes" : "no"],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-xl border border-surface-border p-3">
-                  <dt className="text-[11px] uppercase tracking-[0.15em] text-foreground/40">{label}</dt>
+                  <dt className="text-[11px] uppercase tracking-[0.15em] text-foreground/60">{label}</dt>
                   <dd className="mt-1 font-mono text-sm">{String(value)}</dd>
                 </div>
               ))}
@@ -68,7 +68,7 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
 
             <div className="mt-6 rounded-xl border border-surface-border bg-surface/20 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-foreground/45">
+                <p className="text-xs text-foreground/60">
                   Step {visible.length} of {replay.steps.length}
                 </p>
                 <div className="flex gap-2">
@@ -93,7 +93,7 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
                       setCursor((value) => Math.min(replay.steps.length - 1, value + 1))
                     }
                     disabled={cursor >= replay.steps.length - 1}
-                    className="min-h-9 rounded-lg bg-accent px-3 text-xs text-white disabled:opacity-40"
+                    className="min-h-9 rounded-lg bg-accent-strong px-3 text-xs text-white disabled:opacity-40"
                   >
                     Next
                   </button>
@@ -108,7 +108,7 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
               </div>
               {current ? (
                 <div className="mt-4">
-                  <p className="font-mono text-[11px] text-foreground/40">
+                  <p className="font-mono text-[11px] text-foreground/60">
                     #{current.seq} · {current.phase} · {current.at}
                   </p>
                   <p className="mt-1 font-display text-xl">{current.summary}</p>
@@ -122,17 +122,17 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
                   key={step.seq}
                   className="flex gap-3 rounded-lg px-3 py-2 text-xs odd:bg-surface/10"
                 >
-                  <span className="w-8 shrink-0 font-mono text-foreground/35">{step.seq}</span>
-                  <span className="w-40 shrink-0 font-mono text-foreground/45">{step.type}</span>
+                  <span className="w-8 shrink-0 font-mono text-foreground/60">{step.seq}</span>
+                  <span className="w-40 shrink-0 font-mono text-foreground/60">{step.type}</span>
                   <span className="min-w-0 break-words text-foreground/70">{step.summary}</span>
                 </li>
               ))}
             </ol>
 
-            <p className="mt-6 break-all font-mono text-[10px] text-foreground/30">
+            <p className="mt-6 break-all font-mono text-[10px] text-foreground/60">
               SHA-256 {replay.digest_sha256}
             </p>
-            <p className="mt-2 text-[11px] leading-5 text-foreground/35">
+            <p className="mt-2 text-[11px] leading-5 text-foreground/60">
               {replay.digest_note} {replay.replay_note}
               {replay.unrecognized_types.length
                 ? ` Unrecognised event types: ${replay.unrecognized_types.join(", ")}.`
@@ -140,7 +140,7 @@ export default function ReplayViewer({ sessionId }: { sessionId: string }) {
             </p>
           </>
         ) : !error ? (
-          <p className="mt-8 text-sm text-foreground/40">Loading event timeline…</p>
+          <p className="mt-8 text-sm text-foreground/60">Loading event timeline…</p>
         ) : null}
       </div>
     </AppShell>

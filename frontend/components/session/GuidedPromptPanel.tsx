@@ -7,7 +7,7 @@ export default function GuidedPromptPanel({ text }: { text: string }) {
       <p className="text-base text-foreground/88 leading-relaxed">
         {text || "Let the corridor settle into a simple, steady outline."}
       </p>
-      <p className="mt-2 text-[11px] text-foreground/42">
+      <p className="mt-2 text-[11px] text-foreground/60">
         Adaptive feedback scaffold. Not decoded mental content.
       </p>
     </div>

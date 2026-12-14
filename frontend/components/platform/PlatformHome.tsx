@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSingleFlight } from "@/lib/useSingleFlight";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -50,6 +51,7 @@ const PHASE_LABELS: Record<string, string> = {
 
 export default function PlatformHome() {
   const router = useRouter();
+  const runSingleFlight = useSingleFlight();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [recent, setRecent] = useState<SessionListItem[]>([]);
@@ -111,21 +113,23 @@ export default function PlatformHome() {
 
   async function start() {
     if (!canStart) return;
-    setBusy(true);
-    setLoadError(null);
-    try {
-      const snapshot = await platformApi.createSession({
-        user_id: userId,
-        workflow_id: workflowId,
-        goal: goal.trim(),
-        consent,
-        seed: Date.now() % 2 ** 31,
-      });
-      router.push(`/platform/session/${snapshot.session.session_id}`);
-    } catch (error) {
-      setLoadError(error instanceof Error ? error.message : "Could not start the session");
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setLoadError(null);
+      try {
+        const snapshot = await platformApi.createSession({
+          user_id: userId,
+          workflow_id: workflowId,
+          goal: goal.trim(),
+          consent,
+          seed: Date.now() % 2 ** 31,
+        });
+        router.push(`/platform/session/${snapshot.session.session_id}`);
+      } catch (error) {
+        setLoadError(error instanceof Error ? error.message : "Could not start the session");
+        setBusy(false);
+      }
+    });
   }
 
   return (
@@ -167,7 +171,7 @@ export default function PlatformHome() {
           <section className="glass self-start p-5 md:p-6" aria-labelledby="start-heading">
             <div className="flex items-center justify-between">
               <div>
-                <div className="mono-label text-foreground/40">Flagship workflow</div>
+                <div className="mono-label text-foreground/60">Flagship workflow</div>
                 <h2 id="start-heading" className="mt-1 font-display text-2xl">
                   Begin a session
                 </h2>
@@ -215,7 +219,7 @@ export default function PlatformHome() {
             </select>
 
             {selected ? (
-              <ol className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-foreground/45">
+              <ol className="mt-3 flex flex-wrap gap-1.5 text-[11px] text-foreground/60">
                 {selected.phases.map((phase, index) => (
                   <li key={phase.phase} className="rounded border border-surface-border/70 px-2 py-0.5">
                     {index + 1}. {phase.title}
@@ -249,11 +253,11 @@ export default function PlatformHome() {
               type="button"
               onClick={start}
               disabled={!canStart}
-              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-glow hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
+              className="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-glow hover:text-background disabled:cursor-not-allowed disabled:opacity-40"
             >
               {busy ? "Starting…" : "Start local session"}
             </button>
-            <p className="mt-3 text-[11px] leading-5 text-foreground/40">
+            <p className="mt-3 text-[11px] leading-5 text-foreground/60">
               No account, no telemetry, no external generation. The backend must run on this machine.
             </p>
           </section>
@@ -289,7 +293,7 @@ export default function PlatformHome() {
                     >
                       <span className="min-w-0">
                         <span className="block truncate text-sm text-foreground/85">{session.goal}</span>
-                        <span className="mt-1 block text-[11px] text-foreground/40">
+                        <span className="mt-1 block text-[11px] text-foreground/60">
                           {session.workflow_id.replaceAll("_", " ")} · {new Date(session.updated_at).toLocaleString()}
                         </span>
                       </span>
@@ -303,7 +307,7 @@ export default function PlatformHome() {
             )}
             {nextPractice?.exercise_title ? (
               <div className="mt-4 rounded-xl border border-accent/20 bg-accent/5 p-4">
-                <div className="mono-label text-accent/70">Recommended next practice</div>
+                <div className="mono-label text-accent-glow">Recommended next practice</div>
                 <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
                   <span className="font-display text-lg">{nextPractice.exercise_title}</span>
                   <span className="rounded-full border border-surface-border px-2.5 py-1 text-[11px] text-foreground/55">
@@ -317,7 +321,7 @@ export default function PlatformHome() {
                     ? ` · next due ${new Date(nextPractice.next_due_at).toLocaleDateString()}`
                     : ""}
                 </p>
-                <p className="mt-1 text-[11px] leading-5 text-foreground/35">
+                <p className="mt-1 text-[11px] leading-5 text-foreground/60">
                   Selected by the spacing and coverage policy from prior task evidence. It is a
                   practice suggestion, not a claim of improvement.
                 </p>
@@ -333,7 +337,7 @@ export default function PlatformHome() {
 
           <aside className="space-y-4">
             <div className="rounded-xl border border-surface-border bg-surface/20 p-4">
-              <div className="mono-label text-foreground/40">Capability boundary</div>
+              <div className="mono-label text-foreground/60">Capability boundary</div>
               <p className="mt-2 text-xs leading-6 text-foreground/60">
                 {capabilities?.engines.hypnos.status === "non_clinical_enabled_hypnosis_gated"
                   ? "Three non-clinical preparation protocols are enabled. Experimental hypnosis and clinical content are disabled pending expert review."

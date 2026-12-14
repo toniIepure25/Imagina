@@ -49,7 +49,7 @@ export default function WorldWaypoints({ worldId }: { worldId: string }) {
         >
           Save location
         </button>
-        <span className="text-[11px] text-foreground/35">
+        <span className="text-[11px] text-foreground/60">
           {waypoints.length}/6 locally saved viewpoints for this world
         </span>
       </div>
@@ -69,7 +69,7 @@ export default function WorldWaypoints({ worldId }: { worldId: string }) {
                 type="button"
                 onClick={() => setWaypoints((current) => current.filter((entry) => entry.id !== item.id))}
                 aria-label={`Delete ${item.name}`}
-                className="min-h-7 border-l border-surface-border px-2 text-[11px] text-foreground/35 hover:text-red-300"
+                className="min-h-7 border-l border-surface-border px-2 text-[11px] text-foreground/60 hover:text-red-300"
               >
                 ×
               </button>
@@ -77,7 +77,7 @@ export default function WorldWaypoints({ worldId }: { worldId: string }) {
           ))}
         </ul>
       ) : (
-        <p className="text-[11px] text-foreground/35">
+        <p className="text-[11px] text-foreground/60">
           Move, then save a viewpoint to return to it during rehearsal.
         </p>
       )}

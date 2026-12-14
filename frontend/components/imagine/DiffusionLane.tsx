@@ -34,7 +34,7 @@ export default function DiffusionLane({
     <div className="space-y-3" data-testid="diffusion-lane">
       <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35">Diffusion lane</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">Diffusion lane</p>
           <span
             className={`rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.12em] ${
               blocked ? "border-lock/30 text-lock/80" : "border-signal/30 text-signal"
@@ -43,10 +43,10 @@ export default function DiffusionLane({
             {blocked ? "offline" : "ready"}
           </span>
         </div>
-        <p className="mt-2 text-[11px] leading-5 text-foreground/40">
+        <p className="mt-2 text-[11px] leading-5 text-foreground/60">
           {diffusion?.reason ?? "Remote diffusion is disabled by local configuration."}
         </p>
-        <p className="mt-1 font-mono text-[11px] text-foreground/30">
+        <p className="mt-1 font-mono text-[11px] text-foreground/60">
           {diffusion?.model_slot ?? "scene-diffusion-v0"} · skybox {diffusion?.max_skybox.width ?? 4096}×
           {diffusion?.max_skybox.height ?? 2048}
         </p>
@@ -87,7 +87,7 @@ export default function DiffusionLane({
               {jobStateLabel(job.state)}
             </span>
           </div>
-          {job.staged ? <p className="mt-1 font-mono text-[11px] text-foreground/35">stage: {job.staged}</p> : null}
+          {job.staged ? <p className="mt-1 font-mono text-[11px] text-foreground/60">stage: {job.staged}</p> : null}
           {job.error_message ? <p className="mt-1 text-[11px] text-lock/70">{job.error_message}</p> : null}
           {preview ? (
             <div
@@ -99,7 +99,7 @@ export default function DiffusionLane({
           ) : null}
           {job.state === "succeeded" && job.manifest ? (
             <div className="mt-2 space-y-2">
-              <p className="font-mono text-[11px] text-foreground/35">
+              <p className="font-mono text-[11px] text-foreground/60">
                 model {job.manifest.model_hash.slice(0, 12)} · seed {job.manifest.seed} · expires{" "}
                 {new Date(job.manifest.expires_at).toLocaleTimeString()}
               </p>
@@ -125,7 +125,7 @@ export default function DiffusionLane({
         </div>
       ) : null}
 
-      <p className="text-[11px] leading-5 text-foreground/30">
+      <p className="text-[11px] leading-5 text-foreground/60">
         Generated skybox is an environment texture, not a reconstruction. Geometry, collision, and first-person
         navigation stay local and symbolic.
       </p>

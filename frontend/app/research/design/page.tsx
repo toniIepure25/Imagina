@@ -15,7 +15,7 @@ export default function StudyDesignPage() {
       <Suspense
         fallback={
           <div className="mx-auto w-full max-w-[1320px] px-4 py-10 md:px-6">
-            <p className="text-sm text-foreground/45">Loading the local study designer…</p>
+            <p className="text-sm text-foreground/60">Loading the local study designer…</p>
           </div>
         }
       >

@@ -160,7 +160,7 @@ export default function StructureView({
       <div className="instrument-panel relative min-h-[360px] overflow-hidden rounded-lg">
         <div className="pointer-events-none absolute left-3 top-3 z-10">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-signal/60">Top-down structure</p>
-          <p className="mt-1 text-[11px] text-foreground/35">
+          <p className="mt-1 text-[11px] text-foreground/60">
             Drag an unlocked node to move it on the ground plane. Arrow keys nudge it.
           </p>
         </div>
@@ -253,7 +253,7 @@ export default function StructureView({
                   stroke={selected ? "#6fe3c4" : locked ? "#e8b45a" : "rgba(0,0,0,0.45)"}
                   strokeWidth={selected || locked ? 2.4 : 1}
                 />
-                <text x={item.x} y={item.y + 3.2} textAnchor="middle" fontSize="11" fill="#07080a" fontWeight="700">
+                <text x={item.x} y={item.y + 3.2} textAnchor="middle" fontSize="11" fill="#07080a" fontWeight="700" aria-hidden="true">
                   {item.entity.label.slice(0, 2).toUpperCase()}
                 </text>
                 <text x={item.x} y={item.y + 30} textAnchor="middle" fontSize="11" fill="rgba(236,231,218,0.72)">
@@ -277,9 +277,9 @@ export default function StructureView({
 
       <aside className="space-y-3">
         <section className="instrument-panel rounded-lg p-3">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/35">Add relation</h2>
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">Add relation</h2>
           <div className="mt-2 space-y-2">
-            <label className="block text-[11px] text-foreground/45">
+            <label className="block text-[11px] text-foreground/60">
               Subject
               <select
                 value={subjectId}
@@ -292,7 +292,7 @@ export default function StructureView({
                 ))}
               </select>
             </label>
-            <label className="block text-[11px] text-foreground/45">
+            <label className="block text-[11px] text-foreground/60">
               Relation
               <select
                 value={relation}
@@ -305,7 +305,7 @@ export default function StructureView({
                 ))}
               </select>
             </label>
-            <label className="block text-[11px] text-foreground/45">
+            <label className="block text-[11px] text-foreground/60">
               Object
               <select
                 value={objectId}
@@ -331,11 +331,11 @@ export default function StructureView({
         </section>
 
         <section className="instrument-panel rounded-lg p-3">
-          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/35">
+          <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">
             Relations · {scene.relations.length}
           </h2>
           {scene.relations.length === 0 ? (
-            <p className="mt-2 text-[11px] text-foreground/35">No relations yet. The scene is still valid.</p>
+            <p className="mt-2 text-[11px] text-foreground/60">No relations yet. The scene is still valid.</p>
           ) : (
             <ul className="mt-2 max-h-52 space-y-1 overflow-y-auto pr-1">
               {scene.relations.map((item, index) => {
@@ -353,7 +353,7 @@ export default function StructureView({
                       aria-label={`Remove relation ${relationLabel(item.relation)}`}
                       disabled={readOnly || busy}
                       onClick={() => void onRemoveRelation(item)}
-                      className="shrink-0 rounded px-1 text-[11px] text-foreground/30 hover:text-red-300 disabled:opacity-30"
+                      className="shrink-0 rounded px-1 text-[11px] text-foreground/60 hover:text-red-300 disabled:opacity-30"
                     >
                       ×
                     </button>
@@ -366,10 +366,10 @@ export default function StructureView({
 
         {scene.constraints.length ? (
           <section className="instrument-panel rounded-lg p-3">
-            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/35">Constraints</h2>
+            <h2 className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">Constraints</h2>
             <ul className="mt-2 space-y-1.5">
               {scene.constraints.map((constraint, index) => (
-                <li key={`${constraint.kind}-${constraint.target}-${index}`} className="text-[11px] leading-relaxed text-foreground/45">
+                <li key={`${constraint.kind}-${constraint.target}-${index}`} className="text-[11px] leading-relaxed text-foreground/60">
                   <span className="font-mono text-[11px] uppercase text-lock/70">{constraint.kind}</span>{" "}
                   {constraint.target} · {String(constraint.value)} · {constraint.provenance}
                 </li>
@@ -379,13 +379,13 @@ export default function StructureView({
         ) : null}
 
         <details className="instrument-panel rounded-lg p-3">
-          <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/35">
+          <summary className="cursor-pointer font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">
             Table view
           </summary>
           <table className="mt-2 w-full text-left text-[11px] text-foreground/55">
             <caption className="sr-only">Scene elements and their positions</caption>
             <thead>
-              <tr className="text-foreground/30">
+              <tr className="text-foreground/60">
                 <th scope="col" className="py-1 font-normal">Element</th>
                 <th scope="col" className="py-1 font-normal">x</th>
                 <th scope="col" className="py-1 font-normal">z</th>

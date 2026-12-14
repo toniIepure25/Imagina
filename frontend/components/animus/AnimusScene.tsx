@@ -930,20 +930,20 @@ export default function AnimusScene({
               {scene.style} · {scene.atmosphere.time_of_day} · {scene.atmosphere.weather}
             </div>
             <h2 className="mt-1 truncate font-display text-base text-foreground/90">{scene.title}</h2>
-            <div className="mt-1 font-mono text-[11px] text-foreground/40">
+            <div className="mt-1 font-mono text-[11px] text-foreground/60">
               {renderEntities.length} element{renderEntities.length === 1 ? "" : "s"} · v{scene.version} · symbolic
               scene graph
             </div>
           </div>
           <div className="pointer-events-none absolute right-4 top-4 z-10 flex items-center gap-2">
-            <span className="rounded-full border border-white/10 bg-background/65 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/45 backdrop-blur">
+            <span className="rounded-full border border-white/10 bg-background/65 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60 backdrop-blur">
               L1 · behavioral
             </span>
-            <span className="rounded-full border border-white/10 bg-background/65 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/45 backdrop-blur">
+            <span className="rounded-full border border-white/10 bg-background/65 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60 backdrop-blur">
               no image model
             </span>
           </div>
-          <div className="pointer-events-none absolute bottom-3 left-4 z-10 font-mono text-[11px] text-foreground/35">
+          <div className="pointer-events-none absolute bottom-3 left-4 z-10 font-mono text-[11px] text-foreground/60">
             {readOnly ? "Preview is read-only · return to head to edit" : "Drag to orbit · scroll to zoom · click to edit or lock"}
           </div>
           {((layers.changes && diff) || layers.provenance) && (
@@ -951,7 +951,7 @@ export default function AnimusScene({
               data-testid="scene-lens-legend"
               className="pointer-events-none absolute bottom-3 right-4 z-10 hidden max-w-[285px] rounded-lg border border-white/10 bg-background/80 px-2.5 py-2 backdrop-blur sm:block"
             >
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35">Scene lens</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">Scene lens</p>
               {layers.changes && diff ? (
                 <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px]">
                   <span className="text-signal">+{diff.added.length} added</span>
@@ -960,16 +960,16 @@ export default function AnimusScene({
                 </div>
               ) : null}
               {layers.changes && diff ? (
-                <p className="mt-1 font-mono text-[11px] text-foreground/30">solid = added · dashed = changed</p>
+                <p className="mt-1 font-mono text-[11px] text-foreground/60">solid = added · dashed = changed</p>
               ) : null}
               {layers.changes && traceSet?.shown ? (
-                <p data-testid="trace-legend" className="mt-1 font-mono text-[11px] text-foreground/35">
+                <p data-testid="trace-legend" className="mt-1 font-mono text-[11px] text-foreground/60">
                   trace: {traceSet.shown}
                   {traceSet.omitted ? ` of ${traceSet.total}` : ""} previous position{traceSet.shown === 1 ? "" : "s"}
                 </p>
               ) : null}
               {layers.provenance ? (
-                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-foreground/35">
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-foreground/60">
                   <span className="inline-flex items-center gap-1">
                     <span className="h-1.5 w-1.5 rounded-full bg-signal" /> explicit
                   </span>

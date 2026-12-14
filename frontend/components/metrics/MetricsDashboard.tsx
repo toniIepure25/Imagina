@@ -10,7 +10,7 @@ const TimelineChart = dynamic(() => import("./TimelineChart"), {
     <div
       role="status"
       aria-label="Loading proxy timeline"
-      className="flex h-[200px] items-center justify-center font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/30"
+      className="flex h-[200px] items-center justify-center font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60"
     >
       Loading timeline…
     </div>
@@ -41,7 +41,7 @@ export default function MetricsDashboard({ iqi, pid, attention, fatigue, uncerta
       </div>
       <div className="glass p-3 panel-glow">
         <div className="flex justify-between items-center mb-2">
-          <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/45">Live Timeline</span>
+          <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Live Timeline</span>
           <span className={`text-xs font-medium ${interpretationColor(interpretation)}`}>
             {interpretation}
           </span>

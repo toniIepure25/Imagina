@@ -64,7 +64,7 @@ export default function LandingPage() {
             <div className="mt-8 flex flex-wrap gap-2.5">
               <Link
                 href="/animus"
-                className="inline-flex min-h-12 items-center rounded-lg bg-accent px-5 text-sm font-semibold text-white shadow-[0_0_32px_rgba(92,124,250,0.24)] transition-colors hover:bg-accent-glow hover:text-background"
+                className="inline-flex min-h-12 items-center rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white shadow-[0_0_32px_rgba(92,124,250,0.24)] transition-colors hover:bg-accent-glow hover:text-background"
               >
                 Open ANIMUS
               </Link>
@@ -89,7 +89,7 @@ export default function LandingPage() {
               ].map(([value, label]) => (
                 <div key={label}>
                   <p className="font-mono text-xl text-foreground/85">{value}</p>
-                  <p className="mt-1 text-[11px] leading-4 text-foreground/40">{label}</p>
+                  <p className="mt-1 text-[11px] leading-4 text-foreground/60">{label}</p>
                 </div>
               ))}
             </div>
@@ -106,7 +106,7 @@ export default function LandingPage() {
                 className="object-cover"
               />
             </div>
-            <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/40">
+            <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/60">
               <span>ANIMUS Studio — symbolic scene graph, immutable versions</span>
               <span className="font-mono uppercase tracking-[0.18em]">local · experimental</span>
             </figcaption>
@@ -117,7 +117,7 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-[1500px] px-4 py-16 md:px-8 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.55fr)_minmax(0,1fr)]">
           <div>
-            <span className="mono-label text-foreground/40">The loop</span>
+            <span className="mono-label text-foreground/60">The loop</span>
             <h2 className="mt-3 text-balance font-display text-3xl leading-tight text-foreground sm:text-4xl">
               One loop. Every step inspectable.
             </h2>
@@ -142,7 +142,7 @@ export default function LandingPage() {
         <div className="mx-auto w-full max-w-[1500px] px-4 py-16 md:px-8 lg:py-20">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <span className="mono-label text-foreground/40">Three surfaces</span>
+              <span className="mono-label text-foreground/60">Three surfaces</span>
               <h2 className="mt-3 font-display text-3xl leading-tight text-foreground sm:text-4xl">
                 Compose. Walk. Audit.
               </h2>
@@ -160,7 +160,7 @@ export default function LandingPage() {
                 className="group flex min-h-64 flex-col rounded-xl border border-white/10 bg-[#080a0d]/70 p-5 transition-colors hover:border-accent-glow/35"
               >
                 <div className="flex items-center justify-between">
-                  <span className="mono-label text-foreground/35">{surface.index}</span>
+                  <span className="mono-label text-foreground/60">{surface.index}</span>
                   <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent-glow/60">{surface.label}</span>
                 </div>
                 <h3 className="mt-5 text-balance font-display text-2xl leading-tight text-foreground/90">{surface.title}</h3>
@@ -176,7 +176,7 @@ export default function LandingPage() {
 
       <section className="mx-auto grid w-full max-w-[1500px] gap-10 px-4 py-16 md:px-8 lg:grid-cols-2 lg:py-20">
         <div className="rounded-xl border border-white/10 bg-[#080a0d]/70 p-6">
-          <span className="mono-label text-foreground/40">What this is</span>
+          <span className="mono-label text-foreground/60">What this is</span>
           <ul className="mt-5 space-y-3 text-sm leading-6 text-foreground/65">
             {[
               "A local-first instrument for symbolic scene authoring, correction, and comparison.",
@@ -191,7 +191,7 @@ export default function LandingPage() {
           </ul>
         </div>
         <div className="rounded-xl border border-white/10 bg-[#080a0d]/70 p-6">
-          <span className="mono-label text-foreground/40">What this is not</span>
+          <span className="mono-label text-foreground/60">What this is not</span>
           <ul className="mt-5 space-y-3 text-sm leading-6 text-foreground/65">
             {[
               "Not an image generator, neural reconstruction system, or decoder of imagined content.",
@@ -214,7 +214,7 @@ export default function LandingPage() {
         <div className="mx-auto w-full max-w-[1500px] px-4 py-16 md:px-8 lg:py-20">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1fr)] lg:items-start">
             <div>
-              <span className="mono-label text-foreground/40">For research teams</span>
+              <span className="mono-label text-foreground/60">For research teams</span>
               <h2 className="mt-3 text-balance font-display text-3xl leading-tight text-foreground sm:text-4xl">
                 A study surface you can defend.
               </h2>
@@ -247,7 +247,7 @@ export default function LandingPage() {
               ].map(([title, body]) => (
                 <div key={title} className="rounded-lg border border-white/10 bg-white/[0.02] p-4">
                   <p className="text-sm font-medium text-foreground/85">{title}</p>
-                  <p className="mt-2 text-xs leading-5 text-foreground/45">{body}</p>
+                  <p className="mt-2 text-xs leading-5 text-foreground/60">{body}</p>
                 </div>
               ))}
             </div>

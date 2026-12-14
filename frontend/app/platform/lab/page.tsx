@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useSingleFlight } from "@/lib/useSingleFlight";
+
 import AppShell from "@/components/layout/AppShell";
 import { dimensionLabel, IMPLEMENTED_DIMENSIONS } from "@/lib/dimensions";
 import { platformApi, type Catalog } from "@/lib/platformApi";
@@ -19,6 +21,7 @@ const CONSENTS = [
 
 export default function ImaginationLabPage() {
   const router = useRouter();
+  const runSingleFlight = useSingleFlight();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [participant, setParticipant] = useState("");
@@ -78,22 +81,24 @@ export default function ImaginationLabPage() {
 
   async function start() {
     if (!canStart) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const snapshot = await platformApi.createSession({
-        user_id: participant.trim(),
-        workflow_id: "imagination_training",
-        goal: goal.trim(),
-        consent: { ...consent, optional_sensors: false },
-        goal_dimensions: selected,
-        difficulty_cap: ceiling,
-      });
-      router.push(`/platform/session/${snapshot.session.session_id}`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start training");
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        const snapshot = await platformApi.createSession({
+          user_id: participant.trim(),
+          workflow_id: "imagination_training",
+          goal: goal.trim(),
+          consent: { ...consent, optional_sensors: false },
+          goal_dimensions: selected,
+          difficulty_cap: ceiling,
+        });
+        router.push(`/platform/session/${snapshot.session.session_id}`);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not start training");
+        setBusy(false);
+      }
+    });
   }
 
   return (
@@ -127,7 +132,7 @@ export default function ImaginationLabPage() {
               <h2 id="focus-heading" className="font-display text-2xl">
                 Choose focus
               </h2>
-              <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/35">
+              <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                 {selected.length}/3 selected
               </span>
             </div>
@@ -149,7 +154,7 @@ export default function ImaginationLabPage() {
                   >
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="font-display text-lg">{dimensionLabel(dimension)}</span>
-                      <span className="font-mono text-[10px] text-foreground/35">
+                      <span className="font-mono text-[10px] text-foreground/60">
                         {exercise?.exercise_id ?? dimension}
                       </span>
                     </div>
@@ -160,13 +165,13 @@ export default function ImaginationLabPage() {
                 );
               })}
               {!catalog ? (
-                <p role="status" className="text-sm text-foreground/40">
+                <p role="status" className="text-sm text-foreground/60">
                   Loading exercise catalogue…
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-6 rounded-xl border border-surface-border p-5 text-xs leading-5 text-foreground/45">
+            <div className="mt-6 rounded-xl border border-surface-border p-5 text-xs leading-5 text-foreground/60">
               <h3 className="font-display text-lg text-foreground/80">How adaptation works</h3>
               <p className="mt-2">
                 <strong className="text-foreground/70">Coverage first.</strong> A dimension with fewer
@@ -213,7 +218,7 @@ export default function ImaginationLabPage() {
               maxLength={300}
               className="mt-1 w-full rounded-lg border border-surface-border bg-background px-3 py-2 text-sm"
             />
-            <p className="mt-2 text-[11px] leading-5 text-foreground/35">
+            <p className="mt-2 text-[11px] leading-5 text-foreground/60">
               Selected:{" "}
               {selected.length
                 ? selected.map((item) => dimensionLabel(item)).join(", ")
@@ -248,7 +253,7 @@ export default function ImaginationLabPage() {
                   </label>
                 ))}
               </div>
-              <p className="mt-2 text-[11px] leading-5 text-foreground/35">
+              <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                 A hard ceiling on generated difficulty. Adaptation still follows your performance;
                 it cannot exceed this value. Change it by starting a new session.
               </p>
@@ -274,11 +279,11 @@ export default function ImaginationLabPage() {
               type="button"
               onClick={start}
               disabled={!canStart}
-              className="mt-5 min-h-10 w-full rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+              className="mt-5 min-h-10 w-full rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
             >
               {busy ? "Starting…" : "Begin baseline"}
             </button>
-            <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+            <p className="mt-3 text-[11px] leading-5 text-foreground/60">
               One fixed baseline trial, then adaptive practice in your selected dimensions.
             </p>
           </section>

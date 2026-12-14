@@ -107,7 +107,7 @@ export default function LivePage() {
             ["State", String(demo.summary?.latest_adaptive_state || "—").replace(/_/g, " ")],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg border border-white/10 bg-white/[0.025] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/40">{label}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">{label}</p>
               <p className="mt-1 truncate text-sm text-foreground/75">{value}</p>
             </div>
           ))}
@@ -116,7 +116,7 @@ export default function LivePage() {
         {f ? (
           <div className="grid gap-3 md:grid-cols-3">
             <div className="rounded-lg border border-signal/20 bg-signal/[0.04] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/45">Signal</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">Signal</p>
               <p className="mt-2 font-mono text-2xl text-signal">{f.sqi?.toFixed(2)}</p>
               <div className="mt-2">
                 <Badge
@@ -124,30 +124,30 @@ export default function LivePage() {
                   tone={f.gate_state === "open" || f.gate_state === "excellent" ? "ok" : "warn"}
                 />
               </div>
-              <p className="mt-2 text-[11px] text-foreground/40">Raw EEG: false</p>
+              <p className="mt-2 text-[11px] text-foreground/60">Raw EEG: false</p>
             </div>
             <div className="rounded-lg border border-signal/25 bg-signal/[0.06] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/45">State</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">State</p>
               <p className="mt-2 font-mono text-2xl text-signal">{f.adaptive_state?.replace(/_/g, " ")}</p>
               <div className="mt-2">
                 <Badge label={`conf: ${(f.state_confidence || 0).toFixed(2)}`} tone="ok" />
               </div>
-              <p className="mt-2 text-[11px] text-foreground/40">Not neural decoding</p>
+              <p className="mt-2 text-[11px] text-foreground/60">Not neural decoding</p>
             </div>
             <div className="rounded-lg border border-lock/20 bg-lock/[0.04] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/45">Policy</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">Policy</p>
               <p className="mt-2 font-mono text-2xl text-lock">{f.policy_action?.replace(/_/g, " ")}</p>
               <div className="mt-2">
                 <Badge label="preview only" tone="warn" />
               </div>
-              <p className="mt-2 text-[11px] text-foreground/40">No auto-intervention</p>
+              <p className="mt-2 text-[11px] text-foreground/60">No auto-intervention</p>
             </div>
           </div>
         ) : null}
 
         {active ? (
           <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-            <h2 className="mono-label text-foreground/45">Check-in</h2>
+            <h2 className="mono-label text-foreground/60">Check-in</h2>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {(["vividness", "stability", "effort", "fatigue", "confidence", "discomfort"] as const).map((key) => (
                 <div key={key}>
@@ -171,11 +171,11 @@ export default function LivePage() {
 
         {demo.events.length > 0 ? (
           <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-            <h2 className="mono-label text-foreground/45">Event timeline · {demo.events.length}</h2>
+            <h2 className="mono-label text-foreground/60">Event timeline · {demo.events.length}</h2>
             <div className="mt-2 max-h-64 space-y-1 overflow-y-auto">
               {demo.events.slice(-12).reverse().map((event, index) => (
                 <div key={index} className="flex gap-2 border-b border-white/[0.06] py-1.5 text-[11px] last:border-0">
-                  <span className="w-24 shrink-0 truncate font-mono text-foreground/40">
+                  <span className="w-24 shrink-0 truncate font-mono text-foreground/60">
                     {(typeof event.event_type === "string" ? event.event_type : "").replace(/_/g, " ")}
                   </span>
                   <span className="flex-1 truncate text-foreground/60">{String(event.payload ?? "").slice(0, 80)}</span>

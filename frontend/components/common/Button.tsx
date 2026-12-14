@@ -10,7 +10,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-accent text-white shadow-[0_0_24px_rgba(91,108,255,0.18)] hover:bg-accent-glow hover:text-background",
+    "bg-accent-strong text-white shadow-[0_0_24px_rgba(91,108,255,0.18)] hover:bg-accent-glow hover:text-background",
   secondary: "border border-surface-border text-foreground/80 hover:bg-surface hover:border-accent/50",
   danger: "bg-danger text-white hover:bg-danger/80 shadow-[0_0_20px_rgba(239,68,68,0.16)]",
   ghost: "text-foreground/60 hover:text-foreground hover:bg-surface",

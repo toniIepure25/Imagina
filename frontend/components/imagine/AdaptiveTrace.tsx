@@ -37,8 +37,8 @@ export default function AdaptiveTrace({
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3" data-testid="adaptive-trace">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35">Adaptive trace</p>
-        <span className="font-mono text-[11px] text-foreground/35">{target.label}</span>
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">Adaptive trace</p>
+        <span className="font-mono text-[11px] text-foreground/60">{target.label}</span>
       </div>
       <svg viewBox={`0 0 ${width} ${height}`} className="mt-2 h-[78px] w-full" role="img" aria-label="adaptive trace">
         <rect x="0" y="0" width={width} height={height} fill="rgba(5,7,17,0.25)" rx="4" />
@@ -66,12 +66,12 @@ export default function AdaptiveTrace({
           />
         ))}
       </svg>
-      <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-foreground/35">
+      <div className="mt-1 flex items-center justify-between font-mono text-[11px] text-foreground/60">
         <span>attention</span>
         <span className="text-[#9d87ff]">valence</span>
         <span>60 s demo</span>
       </div>
-      <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-foreground/40">{reason}</p>
+      <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-foreground/60">{reason}</p>
       <table className="sr-only">
         <caption>Adaptive samples</caption>
         <tbody>

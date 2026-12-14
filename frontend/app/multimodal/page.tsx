@@ -135,7 +135,7 @@ export default function MultimodalCommandCenter() {
                   onClick={() => setTab(t)}
                   className={`min-h-9 rounded-lg px-3 text-xs ${
                     tab === t
-                      ? "bg-accent text-white"
+                      ? "bg-accent-strong text-white"
                       : "border border-white/10 text-foreground/55 hover:bg-white/[0.04] hover:text-foreground"
                   }`}
                 >
@@ -244,7 +244,7 @@ export default function MultimodalCommandCenter() {
                       </span>
                     </div>
                   </div>
-                ) : <p className="text-xs text-foreground/40">Start a simulation to see estimates.</p>}
+                ) : <p className="text-xs text-foreground/60">Start a simulation to see estimates.</p>}
               </Panel>
 
               <Panel title="Dream Corridor" hint={corridor?.delivered ? "feedback delivered" : "neutral scene (not delivered)"}>
@@ -282,25 +282,25 @@ export default function MultimodalCommandCenter() {
                       ))}
                     </tbody>
                   </table>
-                ) : <p className="text-xs text-foreground/40">No streams.</p>}
+                ) : <p className="text-xs text-foreground/60">No streams.</p>}
               </Panel>
 
               <Panel title="Neurofeedback policy monitor" hint="Hash-chained decision trace">
                 <div className="space-y-1 text-[11px] font-mono max-h-72 overflow-y-auto">
                   {decisions.map((d) => (
                     <div key={d.tick} className="flex flex-wrap gap-2 border-b border-surface-border py-1">
-                      <span className="text-foreground/40">t={d.t.toFixed(0)}</span>
+                      <span className="text-foreground/60">t={d.t.toFixed(0)}</span>
                       <span>{d.controller_state}</span>
-                      <span className={d.delivered ? "text-success" : "text-foreground/40"}>{d.delivered ? "delivered" : "not delivered"}</span>
+                      <span className={d.delivered ? "text-success" : "text-foreground/60"}>{d.delivered ? "delivered" : "not delivered"}</span>
                       {d.hold_reason && <span className="text-warning">hold: {d.hold_reason}</span>}
                       {d.adaptation_note && <span className="text-foreground/50">{d.adaptation_note}</span>}
                       {d.safety_findings.filter((f) => f.severity !== "hold").map((f) => (
                         <span key={f.code} className="text-danger">⚠ {f.code}</span>
                       ))}
-                      <span className="text-foreground/30 ml-auto">{d.hash.slice(0, 10)}</span>
+                      <span className="text-foreground/60 ml-auto">{d.hash.slice(0, 10)}</span>
                     </div>
                   ))}
-                  {decisions.length === 0 && <p className="text-foreground/40">No decisions yet.</p>}
+                  {decisions.length === 0 && <p className="text-foreground/60">No decisions yet.</p>}
                 </div>
               </Panel>
             </div>
@@ -375,7 +375,7 @@ function ProtocolsTab() {
 function HardwareTab() {
   const [chk, setChk] = useState<Awaited<ReturnType<typeof getHardwareChecklist>> | null>(null);
   useEffect(() => { getHardwareChecklist().then(setChk).catch(() => setChk(null)); }, []);
-  if (!chk) return <Panel title="Hardware validation"><p className="text-xs text-foreground/40">Checklist unavailable.</p></Panel>;
+  if (!chk) return <Panel title="Hardware validation"><p className="text-xs text-foreground/60">Checklist unavailable.</p></Panel>;
   return (
     <Panel title="Hardware validation checklist" hint={chk.status}>
       <p className="text-xs text-foreground/60">{chk.scope}</p>
@@ -384,7 +384,7 @@ function HardwareTab() {
           <h3 className="text-xs font-semibold text-foreground/80">{s.name}</h3>
           <ul className="text-xs text-foreground/60 space-y-0.5">
             {s.items.map((i) => (
-              <li key={i.id}><span className="font-mono text-foreground/40">{i.id}</span> {i.check}
+              <li key={i.id}><span className="font-mono text-foreground/60">{i.id}</span> {i.check}
                 {i.gating && <span className="ml-1 text-warning">(gating)</span>}</li>
             ))}
           </ul>

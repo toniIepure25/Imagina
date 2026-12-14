@@ -69,6 +69,17 @@ describe("world library filter", () => {
     expect(filterWorlds(worlds, "day", "recent").map((item) => item.world_id)).toEqual(["b"]);
   });
 
+  it("sorts SQLite space timestamps and ISO timestamps together", () => {
+    const mixed = [
+      world({ world_id: "iso", updated_at: "2026-01-03T09:59:00Z" }),
+      world({ world_id: "sqlite", updated_at: "2026-01-03 10:00:00" }),
+    ];
+    expect(filterWorlds(mixed, "", "recent").map((item) => item.world_id)).toEqual([
+      "sqlite",
+      "iso",
+    ]);
+  });
+
   it("does not mutate the input", () => {
     const copy = worlds.map((item) => item.world_id);
     filterWorlds(worlds, "", "name");

@@ -8,13 +8,13 @@ interface PSPProps { builtin: BuiltinProtocol[]; activeRun: ProtocolRun | null; 
 export function ImageryProtocolStudioPanel({ builtin, activeRun, onInstantiate, onStartBlock, onCompleteBlock, onRefresh }: PSPProps) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Protocol Studio (V23)</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Protocol Studio (V23)</div>
       {activeRun ? (
         <div className="p-2 rounded bg-green-500/10 space-y-1">
           <div className="text-foreground/60">{activeRun.protocol_title}</div>
           <div className="flex gap-1 text-[11px]">
             <span className="text-signal">{activeRun.status}</span>
-            <span className="text-foreground/30">{activeRun.progress.completed_blocks}/{activeRun.progress.total_blocks} blocks ({ (activeRun.progress.completion_rate * 100).toFixed(0)}%)</span>
+            <span className="text-foreground/60">{activeRun.progress.completed_blocks}/{activeRun.progress.total_blocks} blocks ({ (activeRun.progress.completion_rate * 100).toFixed(0)}%)</span>
           </div>
           <div className="flex gap-1">
             {activeRun.active_session_id ? (
@@ -29,7 +29,7 @@ export function ImageryProtocolStudioPanel({ builtin, activeRun, onInstantiate, 
           {builtin?.slice(0, 4).map(bp => (
             <div key={bp.template_id} className="flex gap-2 text-[11px] p-1.5 rounded bg-surface/30 items-center">
               <span className="text-foreground/60 flex-1 truncate">{bp.title}</span>
-              <span className="text-foreground/30">{bp.duration_days}d</span>
+              <span className="text-foreground/60">{bp.duration_days}d</span>
               <button onClick={() => onInstantiate(bp.template_id)} className="px-2 py-0.5 rounded bg-lock/10 border border-amber-500/30 text-lock hover:bg-amber-500/30">Use</button>
             </div>
           ))}

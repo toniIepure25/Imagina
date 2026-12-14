@@ -76,7 +76,7 @@ export default function WorldsPage() {
           <div>
             <div className="text-[11px] uppercase tracking-[0.22em] text-accent-glow/60">World library</div>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">Saved worlds</h1>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-foreground/45">
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-foreground/60">
               Every world is a complete scene graph you chose to keep. Open one to branch it into a new studio,
               or remove it from local storage.
             </p>
@@ -132,11 +132,11 @@ export default function WorldsPage() {
         )}
 
         {loading ? (
-          <div className="mt-10 text-xs text-foreground/35">Loading local worlds…</div>
+          <div className="mt-10 text-xs text-foreground/60">Loading local worlds…</div>
         ) : worlds.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-white/12 bg-white/[0.015] p-10 text-center">
             <h2 className="text-sm font-medium text-foreground/70">No saved worlds yet</h2>
-            <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-foreground/35">
+            <p className="mx-auto mt-2 max-w-md text-[11px] leading-relaxed text-foreground/60">
               Build a scene in the studio, correct it until it fits, then choose “Save world”. It will appear here.
             </p>
             <ButtonLink href="/animus" size="sm" className="mt-4">
@@ -159,10 +159,10 @@ export default function WorldsPage() {
                 </div>
                 <div className="space-y-2 p-3.5">
                   <h2 className="truncate text-sm font-medium text-foreground/85">{world.name}</h2>
-                  <p className="line-clamp-2 min-h-[2.5em] text-[11px] leading-relaxed text-foreground/35">
+                  <p className="line-clamp-2 min-h-[2.5em] text-[11px] leading-relaxed text-foreground/60">
                     {world.description || world.scene.title}
                   </p>
-                  <div className="flex items-center justify-between text-[11px] text-foreground/25">
+                  <div className="flex items-center justify-between text-[11px] text-foreground/60">
                     <span>{world.scene.entities.length} elements</span>
                     <span>{formatRelative(world.created_at)}</span>
                   </div>

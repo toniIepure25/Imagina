@@ -34,7 +34,7 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
   if (!report || report.summary.n_calibration_sessions + report.summary.n_executions < 1) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-indigo-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Longitudinal Progress (V15)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Longitudinal Progress (V15)</div>
         <div className="text-foreground/50">Not enough data for a progress report yet. Complete calibrations and training executions.</div>
         <button onClick={onGenerate} className="px-3 py-1.5 rounded bg-surface border border-surface-border text-foreground/50 hover:bg-surface/50">
           Generate Report
@@ -54,7 +54,7 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-indigo-500/50">
       <div className="flex justify-between items-center">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Longitudinal Progress (V15)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Longitudinal Progress (V15)</div>
         <span className={`px-2 py-0.5 rounded text-[11px] ${
           ps.meaningful_change ? "bg-signal/10 text-signal" : "bg-foreground/10 text-foreground/50"
         }`}>
@@ -64,15 +64,15 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
 
       <div className="grid grid-cols-3 gap-2">
         <div className="p-2 rounded bg-surface/30 text-center">
-          <div className="text-foreground/30 text-[11px]">Calibrations</div>
+          <div className="text-foreground/60 text-[11px]">Calibrations</div>
           <div className="text-foreground">{s.n_calibration_sessions}</div>
         </div>
         <div className="p-2 rounded bg-surface/30 text-center">
-          <div className="text-foreground/30 text-[11px]">Executions</div>
+          <div className="text-foreground/60 text-[11px]">Executions</div>
           <div className="text-foreground">{s.n_executions}</div>
         </div>
         <div className="p-2 rounded bg-surface/30 text-center">
-          <div className="text-foreground/30 text-[11px]">PID Trend</div>
+          <div className="text-foreground/60 text-[11px]">PID Trend</div>
           <div className={`text-[11px] ${ps.trend?.includes("improving") ? "text-signal" : ps.trend?.includes("declining") ? "text-lock" : "text-foreground/60"}`}>{trendLabel}</div>
         </div>
       </div>
@@ -94,13 +94,13 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
 
       {report.timeline && report.timeline.length > 0 && (
         <div className="space-y-1 max-h-32 overflow-y-auto">
-          <div className="text-foreground/40 text-[11px] tracking-[0.05em]">Timeline</div>
+          <div className="text-foreground/60 text-[11px] tracking-[0.05em]">Timeline</div>
           {report.timeline.slice(0, 8).map((t, i) => (
             <div key={i} className="flex gap-2 text-[11px] p-1 rounded bg-surface/30">
               <span className={t.type === "calibration" ? "text-cyan-400" : "text-violet-400"}>
                 {t.type === "calibration" ? "[C]" : "[E]"}
               </span>
-              <span className="text-foreground/40">{t.date.slice(0, 10)}</span>
+              <span className="text-foreground/60">{t.date.slice(0, 10)}</span>
               <span className="text-foreground/60 truncate flex-1">
                 {t.pid_v2 != null ? `PID:${t.pid_v2.toFixed(2)}` : t.plan_title?.slice(0, 25) || "—"}
               </span>
@@ -110,7 +110,7 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
       )}
 
       {report.recommendations && report.recommendations.length > 0 && (
-        <div className="text-foreground/40 text-[11px] leading-relaxed p-2 rounded bg-surface/20">
+        <div className="text-foreground/60 text-[11px] leading-relaxed p-2 rounded bg-surface/20">
           <span className="text-foreground/50">Recommendations:</span>
           <br />{report.recommendations.slice(0, 2).join(" ")}
         </div>
@@ -120,7 +120,7 @@ export function LongitudinalProgressPanel({ report, onGenerate }: LPPProps) {
         Regenerate Report
       </button>
 
-      <div className="text-foreground/20 text-[11px]">{report.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{report.scientific_boundary}</div>
     </div>
   );
 }

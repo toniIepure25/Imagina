@@ -47,7 +47,7 @@ export default function NarrationPlayer({ text }: { text: string }) {
 
   if (!supported) {
     return (
-      <p className="mt-3 rounded-lg border border-surface-border bg-background/30 p-3 text-[11px] leading-5 text-foreground/40">
+      <p className="mt-3 rounded-lg border border-surface-border bg-background/30 p-3 text-[11px] leading-5 text-foreground/60">
         Audio narration is unavailable in this browser. The script above remains readable, and
         no voice or playback control is offered here.
       </p>
@@ -69,7 +69,7 @@ export default function NarrationPlayer({ text }: { text: string }) {
   return (
     <div className="mt-3 rounded-lg border border-surface-border bg-background/30 p-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="text-[11px] text-foreground/45">
+        <label className="text-[11px] text-foreground/60">
           Voice
           <select
             aria-label="Narration voice"
@@ -88,7 +88,7 @@ export default function NarrationPlayer({ text }: { text: string }) {
             ))}
           </select>
         </label>
-        <label className="text-[11px] text-foreground/45">
+        <label className="text-[11px] text-foreground/60">
           Speed {rate.toFixed(2)}×
           <input
             type="range"
@@ -135,7 +135,7 @@ export default function NarrationPlayer({ text }: { text: string }) {
           </button>
         ) : null}
       </div>
-      <p role="status" className="mt-2 text-[11px] text-foreground/35">
+      <p role="status" className="mt-2 text-[11px] text-foreground/60">
         {mode === "speaking"
           ? "Reading the current step."
           : mode === "paused"

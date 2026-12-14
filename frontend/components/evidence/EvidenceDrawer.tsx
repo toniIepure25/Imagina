@@ -33,9 +33,8 @@ export default function EvidenceDrawer() {
 
   return (
     <div className="fixed inset-0 z-[120] flex justify-end">
-      <button
-        type="button"
-        aria-label="Dismiss evidence panel"
+      <div
+        aria-hidden="true"
         className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
         onClick={closeEvidence}
       />
@@ -53,12 +52,12 @@ export default function EvidenceDrawer() {
               <span className="inline-flex h-6 w-6 items-center justify-center rounded border border-signal/30 bg-signal/10 font-mono text-[11px] text-signal">
                 {EVIDENCE_KIND_LETTER[activeEntry.kind]}
               </span>
-              <span className="mono-label text-foreground/45">{EVIDENCE_KIND_LABEL[activeEntry.kind]}</span>
+              <span className="mono-label text-foreground/60">{EVIDENCE_KIND_LABEL[activeEntry.kind]}</span>
             </div>
             <h2 id="evidence-drawer-title" className="mt-3 text-xl font-semibold tracking-tight">
               {activeEntry.label}
             </h2>
-            <p className="mt-1 font-mono text-[11px] text-foreground/40">{activeEntry.id}</p>
+            <p className="mt-1 font-mono text-[11px] text-foreground/60">{activeEntry.id}</p>
           </div>
           <button
             type="button"
@@ -72,22 +71,22 @@ export default function EvidenceDrawer() {
 
         <div className="flex-1 space-y-6 overflow-y-auto p-5">
           <section>
-            <h3 className="mono-label text-foreground/40">What it is</h3>
+            <h3 className="mono-label text-foreground/60">What it is</h3>
             <p className="mt-2 text-sm leading-6 text-foreground/75">{activeEntry.what}</p>
           </section>
 
           <section>
-            <h3 className="mono-label text-foreground/40">Source</h3>
+            <h3 className="mono-label text-foreground/60">Source</h3>
             <p className="mt-2 break-words font-mono text-[12px] leading-5 text-signal/80">{activeEntry.source}</p>
           </section>
 
           <section>
-            <h3 className="mono-label text-foreground/40">Method</h3>
+            <h3 className="mono-label text-foreground/60">Method</h3>
             <p className="mt-2 text-sm leading-6 text-foreground/65">{activeEntry.method}</p>
           </section>
 
           <section>
-            <h3 className="mono-label text-foreground/40">Uncertainty</h3>
+            <h3 className="mono-label text-foreground/60">Uncertainty</h3>
             <p className="mt-2 text-sm leading-6 text-lock/80">{activeEntry.uncertainty}</p>
           </section>
 
@@ -97,7 +96,7 @@ export default function EvidenceDrawer() {
           </section>
 
           <section>
-            <h3 className="mono-label text-foreground/40">Surfaces</h3>
+            <h3 className="mono-label text-foreground/60">Surfaces</h3>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {activeEntry.surfaces.map((surface) => (
                 <span
@@ -128,7 +127,7 @@ export default function EvidenceDrawer() {
           >
             Open the Method &amp; Claim Atlas
           </Link>
-          <p className="pt-1 text-[11px] leading-5 text-foreground/35">
+          <p className="pt-1 text-[11px] leading-5 text-foreground/60">
             {EVIDENCE_KIND_COPY[activeEntry.kind]} Reviewed {activeEntry.reviewedAt}.
           </p>
         </footer>

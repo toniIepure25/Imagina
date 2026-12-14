@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { formatBootstrapInterval } from "@/lib/bootstrapInterval";
 import {
+  PlatformApiError,
   getLocalUserId,
   platformApi,
   type ApitAnalysis,
@@ -62,11 +64,13 @@ export default function ApitResearchPage() {
   const [apitSessionId, setApitSessionId] = useState("");
   const [trial, setTrial] = useState<ApitTrial | null>(null);
   const [sceneHidden, setSceneHidden] = useState(false);
+  const [sequenceHidden, setSequenceHidden] = useState(false);
   const [responseText, setResponseText] = useState("");
   const [confidence, setConfidence] = useState(0.6);
   const [trialResult, setTrialResult] = useState<ApitTrialResult | null>(null);
   const [recorded, setRecorded] = useState<number | null>(null);
   const [analysis, setAnalysis] = useState<ApitAnalysis | null>(null);
+  const analysisRequest = useRef(0);
   const [recovery, setRecovery] = useState<
     Awaited<ReturnType<typeof platformApi.apitModelRecovery>> | null
   >(null);
@@ -93,21 +97,30 @@ export default function ApitResearchPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([
+    Promise.allSettled([
       platformApi.apitProtocol(),
       platformApi.apitRegistrations(),
       platformApi.signingKey(),
-    ])
-      .then(([value, registrations, key]) => {
-        if (!cancelled) {
-          setProtocol(value);
-          setApitRegistrations(registrations);
-          setSigningKey(key);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setError(cause instanceof Error ? cause.message : "Could not load the protocol");
-      });
+    ]).then(([protocolResult, registrationResult, keyResult]) => {
+      if (cancelled) return;
+      if (protocolResult.status === "fulfilled") {
+        setProtocol(protocolResult.value);
+      } else {
+        setError(
+          protocolResult.reason instanceof Error
+            ? protocolResult.reason.message
+            : "Could not load the protocol",
+        );
+      }
+      if (registrationResult.status === "fulfilled") {
+        setApitRegistrations(registrationResult.value);
+      }
+      if (keyResult.status === "fulfilled") {
+        setSigningKey(keyResult.value);
+      } else {
+        setSigningKey(null);
+      }
+    });
     return () => {
       cancelled = true;
     };
@@ -169,25 +182,30 @@ export default function ApitResearchPage() {
   useEffect(() => {
     let cancelled = false;
     const userId = getLocalUserId();
-    Promise.all([platformApi.protocolTemplates(), platformApi.protocols(userId)])
-      .then(([templateValue, list]) => {
+    Promise.allSettled([platformApi.protocolTemplates(), platformApi.protocols(userId)]).then(
+      ([templateResult, listResult]) => {
         if (cancelled) return;
-        setTemplates(templateValue);
-        setRegistrations(list.registrations);
-        if (
-          templateValue.dimensions.length > 0 &&
-          !templateValue.dimensions.includes("scene_reconstruction")
-        ) {
-          setDimension(templateValue.dimensions[0]);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) {
+        if (templateResult.status === "fulfilled") {
+          const templateValue = templateResult.value;
+          setTemplates(templateValue);
+          if (
+            templateValue.dimensions.length > 0 &&
+            !templateValue.dimensions.includes("scene_reconstruction")
+          ) {
+            setDimension(templateValue.dimensions[0]);
+          }
+        } else {
           setPlanError(
-            cause instanceof Error ? cause.message : "Could not load N-of-1 design templates",
+            templateResult.reason instanceof Error
+              ? templateResult.reason.message
+              : "Could not load N-of-1 design templates",
           );
         }
-      });
+        if (listResult.status === "fulfilled") {
+          setRegistrations(listResult.value.registrations);
+        }
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -333,6 +351,17 @@ export default function ApitResearchPage() {
     URL.revokeObjectURL(url);
   }
 
+  function resetParticipantRunner() {
+    setTrial(null);
+    setTrialResult(null);
+    setRecorded(null);
+    setResponseText("");
+    setSceneHidden(false);
+    setSequenceHidden(false);
+    setStage("baseline");
+    setApitSessionId("");
+  }
+
   async function enroll() {
     setBusy(true);
     setError(null);
@@ -340,6 +369,7 @@ export default function ApitResearchPage() {
       setEnrollment(
         await platformApi.apitEnroll(participantId.trim(), consent, expectation),
       );
+      resetParticipantRunner();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not enroll");
     } finally {
@@ -362,6 +392,7 @@ export default function ApitResearchPage() {
       setEnrollment(null);
       setAnalysis(null);
       setWithdrawText("");
+      resetParticipantRunner();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not withdraw");
     } finally {
@@ -370,14 +401,23 @@ export default function ApitResearchPage() {
   }
 
   async function loadAnalysis(protocolVersion?: string) {
+    const request = analysisRequest.current + 1;
+    analysisRequest.current = request;
     setBusy(true);
     setError(null);
     try {
-      setAnalysis(await platformApi.apitAnalysis(protocolVersion));
+      const next = await platformApi.apitAnalysis(protocolVersion);
+      if (analysisRequest.current === request) {
+        setAnalysis(next);
+      }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load analysis");
+      if (analysisRequest.current === request) {
+        setError(cause instanceof Error ? cause.message : "Could not load analysis");
+      }
     } finally {
-      setBusy(false);
+      if (analysisRequest.current === request) {
+        setBusy(false);
+      }
     }
   }
 
@@ -510,6 +550,7 @@ export default function ApitResearchPage() {
       );
       setResponseText("");
       setSceneHidden(false);
+      setSequenceHidden(false);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not start the trial");
     } finally {
@@ -550,7 +591,14 @@ export default function ApitResearchPage() {
       setTrialResult(result);
       setTrial(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not submit the trial");
+      if (cause instanceof PlatformApiError && cause.status === 409) {
+        setTrial(null);
+        setTrialResult(null);
+        setRecorded(null);
+        await startTrial();
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not submit the trial");
+      }
     } finally {
       setBusy(false);
     }
@@ -568,7 +616,14 @@ export default function ApitResearchPage() {
       setRecorded(Number(assessment.score));
       setTrialResult(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not record the stage");
+      if (cause instanceof PlatformApiError && cause.status === 409) {
+        setTrial(null);
+        setTrialResult(null);
+        setRecorded(null);
+        await startTrial();
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not record the stage");
+      }
     } finally {
       setBusy(false);
     }
@@ -579,6 +634,7 @@ export default function ApitResearchPage() {
     consent.voluntary_participation &&
     consent.local_data_processing &&
     consent.withdrawal_acknowledged &&
+    enrollment === null &&
     !busy;
 
   return (
@@ -598,7 +654,7 @@ export default function ApitResearchPage() {
               "Loading the versioned protocol. APIT tests whether perceptual scaffolding changes independently measured imagery performance; it does not assume that it does."}
           </p>
           {protocol ? (
-            <p className="mt-3 font-mono text-xs text-foreground/40">
+            <p className="mt-3 font-mono text-xs text-foreground/60">
               {protocol.protocol_version} · {protocol.stages.length} stages · {protocol.conditions.length}{" "}
               balanced conditions
             </p>
@@ -621,7 +677,7 @@ export default function ApitResearchPage() {
           <>
             <section className="mt-10 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
               <div>
-                <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/40">Stages</h2>
+                <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/60">Stages</h2>
                 <ol className="mt-4 space-y-3">
                   {protocol.stages.map((stage, index) => (
                     <li key={stage.stage} className="rounded-xl border border-surface-border bg-surface p-4">
@@ -630,14 +686,14 @@ export default function ApitResearchPage() {
                           {index + 1}. {stage.title}
                         </p>
                         {stage.held_out ? (
-                          <span className="rounded-full border border-accent/30 px-2 py-0.5 text-[10px] uppercase tracking-wider text-accent">
+                          <span className="rounded-full border border-accent/30 px-2 py-0.5 text-[10px] uppercase tracking-wider text-accent-glow">
                             held out
                           </span>
                         ) : null}
                       </div>
                       <p className="mt-1.5 text-sm text-foreground/55">{stage.purpose}</p>
-                      <p className="mt-2 font-mono text-[11px] text-foreground/35">
-                        seeds {stage.seed_range[0]}–{stage.seed_range[1]}
+                      <p className="mt-2 font-mono text-[11px] text-foreground/60">
+                        seeds: {stage.seed_strategy}
                       </p>
                     </li>
                   ))}
@@ -645,7 +701,7 @@ export default function ApitResearchPage() {
               </div>
 
               <div>
-                <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/40">
+                <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/60">
                   Conditions
                 </h2>
                 <ul className="mt-4 space-y-3">
@@ -663,10 +719,10 @@ export default function ApitResearchPage() {
                 </ul>
                 {protocol.condition_delivery ? (
                   <div className="mt-4 rounded-lg border border-surface-border/70 p-3">
-                    <p className="text-[11px] uppercase tracking-[0.14em] text-foreground/40">
+                    <p className="text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                       Not offered
                     </p>
-                    <ul className="mt-2 space-y-2 text-xs leading-relaxed text-foreground/45">
+                    <ul className="mt-2 space-y-2 text-xs leading-relaxed text-foreground/60">
                       {Object.entries(protocol.condition_delivery.not_offered).map(
                         ([condition, reason]) => (
                           <li key={condition}>
@@ -676,7 +732,7 @@ export default function ApitResearchPage() {
                         ),
                       )}
                     </ul>
-                    <p className="mt-2 text-[11px] leading-relaxed text-foreground/35">
+                    <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                       Only implemented procedures are assignable. Planned conditions are not
                       included in the balanced blocks.
                     </p>
@@ -694,67 +750,67 @@ export default function ApitResearchPage() {
               </p>
               {latestRegistration ? (
                 <div className="mt-5 rounded-xl border border-accent/25 p-4">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-accent">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-accent-glow">
                     Locked before data
                   </p>
                   <dl className="mt-3 grid gap-2 text-xs text-foreground/55 sm:grid-cols-2">
                     <div>
-                      <dt className="text-foreground/35">Created</dt>
+                      <dt className="text-foreground/60">Created</dt>
                       <dd className="font-mono">{latestRegistration.created_at}</dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Protocol</dt>
+                      <dt className="text-foreground/60">Protocol</dt>
                       <dd className="font-mono">
                         {latestRegistration.protocol_version} ·{" "}
                         {latestRegistration.protocol_digest.slice(0, 16)}…
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Plan digest</dt>
+                      <dt className="text-foreground/60">Plan digest</dt>
                       <dd className="font-mono">{latestRegistration.plan_digest.slice(0, 24)}…</dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Plan version</dt>
+                      <dt className="text-foreground/60">Plan version</dt>
                       <dd className="font-mono">{latestRegistration.plan_version}</dd>
                     </div>
                   </dl>
                   {lockedPlan ? (
                     <div className="mt-4 space-y-2 text-sm leading-relaxed text-foreground/60">
                       <p>
-                        <span className="text-foreground/40">Primary:</span>{" "}
+                        <span className="text-foreground/60">Primary:</span>{" "}
                         {lockedPlan.primary_contrast} on {lockedPlan.primary_stage}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Secondary:</span>{" "}
+                        <span className="text-foreground/60">Secondary:</span>{" "}
                         {lockedPlan.secondary_outcomes.join("; ")}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Missing data:</span>{" "}
+                        <span className="text-foreground/60">Missing data:</span>{" "}
                         {lockedPlan.missing_data}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Multiplicity:</span>{" "}
+                        <span className="text-foreground/60">Multiplicity:</span>{" "}
                         {lockedPlan.multiplicity}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Exclusions:</span>{" "}
+                        <span className="text-foreground/60">Exclusions:</span>{" "}
                         {lockedPlan.exclusions}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Planned sample:</span>{" "}
+                        <span className="text-foreground/60">Planned sample:</span>{" "}
                         {lockedPlan.planned_sample_per_arm
                           ? `${lockedPlan.planned_sample_per_arm} complete per arm`
                           : "not specified"}
                       </p>
                       <p>
-                        <span className="text-foreground/40">Interim looks:</span>{" "}
+                        <span className="text-foreground/60">Interim looks:</span>{" "}
                         {lockedPlan.interim_looks?.length
                           ? `${lockedPlan.interim_looks.join(", ")} complete per arm`
                           : "none"}
                       </p>
                     </div>
                   ) : null}
-                  <p className="mt-3 text-xs text-foreground/35">
+                  <p className="mt-3 text-xs text-foreground/60">
                     Immutable for this protocol version. A protocol revision requires a new
                     registration.
                   </p>
@@ -791,7 +847,7 @@ export default function ApitResearchPage() {
                       />
                     </label>
                   </div>
-                  <p className="mt-2 text-xs leading-5 text-foreground/40">
+                  <p className="mt-2 text-xs leading-5 text-foreground/60">
                     Looks are descriptive checkpoints only. This lock does not implement alpha
                     spending, stopping boundaries, or external oversight.
                   </p>
@@ -847,7 +903,7 @@ export default function ApitResearchPage() {
                     <option value={6}>6</option>
                     <option value={7}>7 — a great deal</option>
                   </select>
-                  <span className="mt-1 block text-[11px] leading-5 text-foreground/35">
+                  <span className="mt-1 block text-[11px] leading-5 text-foreground/60">
                     Recorded before the condition is revealed. It is a self-report covariate, not an
                     outcome or a prediction.
                   </span>
@@ -876,9 +932,9 @@ export default function ApitResearchPage() {
                   type="button"
                   onClick={enroll}
                   disabled={!canEnroll}
-                  className="min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+                  className="min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
                 >
-                  {busy ? "Working…" : "Enroll and reveal condition"}
+                  {enrollment ? "Enrolled" : busy ? "Working…" : "Enroll and reveal condition"}
                 </button>
                 <button
                   type="button"
@@ -921,13 +977,13 @@ export default function ApitResearchPage() {
                   Run simulated recovery
                 </button>
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-foreground/35">
+              <p className="mt-3 text-xs leading-relaxed text-foreground/60">
                 The manifest records protocol and export SHA-256 digests. It detects content changes,
                 but it is not a signature and does not prove who produced the file. The trial CSV
                 contains presented items, responses, difficulty, and scores, but no answer keys.
               </p>
               <div className="mt-4 rounded-xl border border-surface-border bg-surface/10 p-4">
-                <p className="text-xs uppercase tracking-[0.16em] text-foreground/40">
+                <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">
                   Local export signature
                 </p>
                 <p className="mt-2 text-xs leading-5 text-foreground/55">
@@ -955,7 +1011,7 @@ export default function ApitResearchPage() {
                       {signingBusy ? "Creating…" : "Create local signing key"}
                     </button>
                   )}
-                  <span className="font-mono text-[10px] text-foreground/35">
+                  <span className="font-mono text-[10px] text-foreground/60">
                     {signingKey?.exists ? `key ${signingKey.key_id}` : "no key"}
                   </span>
                 </div>
@@ -968,24 +1024,31 @@ export default function ApitResearchPage() {
 
               {analysis ? (
                 <div className="mt-5 rounded-xl border border-surface-border bg-surface/20 p-4">
-                  <p className="text-xs uppercase tracking-[0.16em] text-foreground/45">
+                  <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">
                     Analysis readiness
                   </p>
                   <p className="mt-2 text-sm text-foreground/70">
                     {analysis.eligibility_reason}
                   </p>
-                  <p className="mt-2 text-xs text-foreground/45">
+                  <p className="mt-2 text-xs text-foreground/60">
                     {analysis.analysis_registration?.registered
                       ? `Pre-analysis plan locked: ${analysis.analysis_registration.plan_digest?.slice(0, 16)}…`
                       : "No pre-analysis plan is locked; treat this contrast as exploratory."}
                   </p>
+                  {analysis.analysis_registration?.registered &&
+                  analysis.analysis_registration.registered_before_data === false ? (
+                    <p className="mt-1 text-xs text-amber-300/80">
+                      {analysis.analysis_registration.timing_warning ??
+                        "This plan was registered after data collection; it is not a preregistration."}
+                    </p>
+                  ) : null}
                   {analysis.sample_monitoring ? (
-                    <p className="mt-1 text-xs text-foreground/45">
+                    <p className="mt-1 text-xs text-foreground/60">
                       Sample position:{" "}
                       {analysis.sample_monitoring.status === "planned"
                         ? `${analysis.sample_monitoring.minimum_complete_primary_arm ?? 0} of ${analysis.sample_monitoring.planned_sample_per_arm} complete per primary arm · ${analysis.sample_monitoring.maturity.replaceAll("_", " ")}`
                         : "no planned sample size registered"}{" "}
-                      <span className="text-foreground/30">
+                      <span className="text-foreground/60">
                         · descriptive only; no alpha spending or stopping authority
                       </span>
                     </p>
@@ -995,6 +1058,16 @@ export default function ApitResearchPage() {
                       Filtered to protocol {analysis.filtered_protocol_version}. Other versions are
                       excluded from these counts.
                     </p>
+                  ) : null}
+                  {analysis.filtered_protocol_version ? (
+                    <button
+                      type="button"
+                      onClick={() => loadAnalysis()}
+                      disabled={busy}
+                      className="mt-2 min-h-9 rounded-lg border border-surface-border px-3 text-xs text-foreground/70 hover:bg-background disabled:opacity-40"
+                    >
+                      Show all protocol versions
+                    </button>
                   ) : null}
                   {analysis.data_quality.mixed_protocol_versions ? (
                     <>
@@ -1006,14 +1079,16 @@ export default function ApitResearchPage() {
                         ; do not pool arms across versions without an explicit plan.
                       </p>
                       {protocol ? (
-                        <button
-                          type="button"
-                          onClick={() => loadAnalysis(protocol.protocol_version)}
-                          disabled={busy}
-                          className="mt-2 min-h-9 rounded-lg border border-surface-border px-3 text-xs text-foreground/70 hover:bg-background disabled:opacity-40"
-                        >
-                          Analyze {protocol.protocol_version} only
-                        </button>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => loadAnalysis(protocol.protocol_version)}
+                            disabled={busy}
+                            className="min-h-9 rounded-lg border border-surface-border px-3 text-xs text-foreground/70 hover:bg-background disabled:opacity-40"
+                          >
+                            Analyze {protocol.protocol_version} only
+                          </button>
+                        </div>
                       ) : null}
                     </>
                   ) : null}
@@ -1026,17 +1101,34 @@ export default function ApitResearchPage() {
                       ; do not describe the combined assignment as one randomized sequence.
                     </p>
                   ) : null}
-                  <p className="mt-2 font-mono text-[11px] text-foreground/40">
+                  <p className="mt-2 font-mono text-[11px] text-foreground/60">
                     enrolled {analysis.data_quality.enrolled} · baseline{" "}
                     {analysis.data_quality.with_baseline} · transfer{" "}
                     {analysis.data_quality.with_transfer} · retention{" "}
                     {analysis.data_quality.with_retention}
+                    {analysis.data_quality.withdrawn
+                      ? ` · withdrawn ${analysis.data_quality.withdrawn}`
+                      : ""}
+                    {analysis.data_quality.stage_prerequisite_violations
+                      ? ` · stage-order deviations ${analysis.data_quality.stage_prerequisite_violations}`
+                      : ""}
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-foreground/40">
+                  {analysis.data_quality.stage_prerequisite_violations ? (
+                    <p className="mt-1 text-xs text-amber-300/80">
+                      {analysis.data_quality.stage_prerequisite_note}
+                    </p>
+                  ) : null}
+                  {analysis.data_quality.withdrawn ? (
+                    <p className="mt-1 text-xs text-amber-300/80">
+                      {analysis.data_quality.withdrawal_note ??
+                        "Withdrawn participants are excluded from arm counts; their allocation slots remain consumed."}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 font-mono text-[11px] text-foreground/60">
                     expectancy {analysis.data_quality.expectancy_recorded} recorded ·{" "}
                     {analysis.data_quality.expectancy_missing} missing
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-foreground/40">
+                  <p className="mt-1 font-mono text-[11px] text-foreground/60">
                     allocation{" "}
                     {(analysis.data_quality.allocation_methods ?? ["derived_block_v1"]).join(", ")}
                   </p>
@@ -1045,7 +1137,7 @@ export default function ApitResearchPage() {
                       <caption className="sr-only">
                         Descriptive baseline and expectancy balance by condition
                       </caption>
-                      <thead className="text-foreground/40">
+                      <thead className="text-foreground/60">
                         <tr>
                           <th scope="col" className="py-1 pr-3 font-normal">
                             Condition
@@ -1117,13 +1209,19 @@ export default function ApitResearchPage() {
                         <span className="font-mono">
                           {analysis.effect_estimate.difference.toFixed(3)}
                         </span>
-                        {analysis.effect_estimate.ci95
-                          ? ` (95% bootstrap ${analysis.effect_estimate.ci95[0].toFixed(3)} to ${analysis.effect_estimate.ci95[1].toFixed(3)})`
-                          : ""}
+                        {formatBootstrapInterval(
+                          analysis.effect_estimate.ci95,
+                          analysis.effect_estimate.interval_note,
+                        )}
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-foreground/45">
+                      <p className="mt-1 text-xs leading-5 text-foreground/60">
                         {analysis.effect_estimate.interpretation}
                       </p>
+                      {analysis.effect_estimate.interval_note ? (
+                        <p className="mt-1 text-xs leading-5 text-foreground/60">
+                          {analysis.effect_estimate.interval_note}
+                        </p>
+                      ) : null}
                     </div>
                   ) : null}
                   {analysis.baseline_adjusted_contrast ? (
@@ -1133,16 +1231,26 @@ export default function ApitResearchPage() {
                         <span className="font-mono">
                           {analysis.baseline_adjusted_contrast.difference.toFixed(3)}
                         </span>
-                        {analysis.baseline_adjusted_contrast.ci95
-                          ? ` (95% bootstrap ${analysis.baseline_adjusted_contrast.ci95[0].toFixed(3)} to ${analysis.baseline_adjusted_contrast.ci95[1].toFixed(3)})`
-                          : ""}
+                        {formatBootstrapInterval(
+                          analysis.baseline_adjusted_contrast.ci95,
+                          analysis.baseline_adjusted_contrast.interval_note,
+                        )}
                       </p>
-                      <p className="mt-1 text-xs leading-5 text-foreground/45">
+                      <p className="mt-1 text-xs leading-5 text-foreground/60">
                         {analysis.baseline_adjusted_contrast.interpretation}
                       </p>
+                      {analysis.baseline_adjusted_contrast.interval_note ? (
+                        <p className="mt-1 text-xs leading-5 text-foreground/60">
+                          {analysis.baseline_adjusted_contrast.interval_note}
+                        </p>
+                      ) : null}
                     </div>
+                  ) : analysis.baseline_adjusted_note ? (
+                    <p className="mt-3 border-t border-surface-border pt-3 text-xs leading-5 text-foreground/60">
+                      {analysis.baseline_adjusted_note}
+                    </p>
                   ) : null}
-                  <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+                  <p className="mt-3 text-[11px] leading-5 text-foreground/60">
                     {analysis.notes.join(" ")}
                   </p>
                 </div>
@@ -1159,27 +1267,42 @@ export default function ApitResearchPage() {
                   </p>
                   <dl className="mt-3 grid grid-cols-2 gap-2 font-mono text-xs text-foreground/55">
                     <div>
-                      <dt className="text-foreground/35">Mean estimate</dt>
+                      <dt className="text-foreground/60">Mean estimate</dt>
                       <dd>{recovery.mean_estimate?.toFixed(3) ?? "—"}</dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Bias</dt>
+                      <dt className="text-foreground/60">Bias</dt>
                       <dd>{recovery.bias?.toFixed(3) ?? "—"}</dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Coverage</dt>
+                      <dt className="text-foreground/60">Intervals containing zero</dt>
                       <dd>
-                        {recovery.coverage95 === null
+                        {recovery.ci_covers_zero_rate === null
                           ? "—"
-                          : `${(recovery.coverage95 * 100).toFixed(0)}%`}
+                          : `${(recovery.ci_covers_zero_rate * 100).toFixed(0)}%`}
+                        {recovery.ci_covers_zero_ci95 ? (
+                          <span className="mt-0.5 block text-[10px] text-foreground/60">
+                            Monte Carlo 95% CI{" "}
+                            {recovery.ci_covers_zero_ci95
+                              .map((value) => `${(value * 100).toFixed(0)}%`)
+                              .join("–")}
+                          </span>
+                        ) : null}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-foreground/35">Mean CI width</dt>
+                      <dt className="text-foreground/60">Mean CI width</dt>
                       <dd>{recovery.mean_ci_width?.toFixed(3) ?? "—"}</dd>
                     </div>
                   </dl>
-                  <p className="mt-3 text-[11px] leading-5 text-foreground/40">
+                  {recovery.degenerate_intervals > 0 ? (
+                    <p className="mt-3 text-[11px] leading-5 text-foreground/60">
+                      {recovery.degenerate_intervals} point interval
+                      {recovery.degenerate_intervals === 1 ? "" : "s"} with no within-arm
+                      variability excluded from interval coverage and width.
+                    </p>
+                  ) : null}
+                  <p className="mt-3 text-[11px] leading-5 text-foreground/60">
                     {recovery.warning}
                   </p>
                 </div>
@@ -1190,7 +1313,7 @@ export default function ApitResearchPage() {
                   <p className="text-xs uppercase tracking-[0.16em] text-accent">Assigned condition</p>
                   <p className="mt-1 text-lg font-medium">{enrollment.assignment.label}</p>
                   <p className="mt-1 text-sm text-foreground/60">{enrollment.assignment.scaffold}</p>
-                  <p className="mt-3 font-mono text-xs text-foreground/40">
+                  <p className="mt-3 font-mono text-xs text-foreground/60">
                     block {enrollment.enrollment.block_index} · position{" "}
                     {enrollment.enrollment.block_position} · expectancy{" "}
                     {enrollment.enrollment.expectancy}/7
@@ -1276,13 +1399,13 @@ export default function ApitResearchPage() {
                     type="button"
                     onClick={startTrial}
                     disabled={busy || Boolean(trial)}
-                    className="min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+                    className="min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
                   >
                     {trial ? "Trial open" : "Start trial"}
                   </button>
                 </div>
                 {stage === "retention" && protocol.retention_policy ? (
-                  <p className="mt-2 text-xs text-foreground/40">
+                  <p className="mt-2 text-xs text-foreground/60">
                     Delayed retention opens {protocol.retention_policy.minimum_delay_hours} hours
                     after independent reconstruction. The server enforces the window; an early
                     attempt is rejected.
@@ -1292,7 +1415,7 @@ export default function ApitResearchPage() {
                 {trial ? (
                   <div className="mt-5 rounded-xl border border-surface-border bg-background p-4">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-xs uppercase tracking-[0.16em] text-foreground/40">
+                      <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">
                         Trial {trial.trial_index + 1} of {trial.trials_per_stage} ·{" "}
                         {trial.exercise_id}
                         {trial.condition ? ` · ${trial.condition}` : ""}
@@ -1300,10 +1423,10 @@ export default function ApitResearchPage() {
                           ? ` · difficulty ${trial.difficulty.toFixed(2)}`
                           : ""}
                       </p>
-                      <p className="text-xs text-foreground/40">No answer key shown</p>
+                      <p className="text-xs text-foreground/60">No answer key shown</p>
                     </div>
                     {trial.session_id ? (
-                      <p className="mt-2 font-mono text-[11px] text-foreground/40">
+                      <p className="mt-2 font-mono text-[11px] text-foreground/60">
                         Linked session {trial.session_id}
                       </p>
                     ) : null}
@@ -1324,7 +1447,7 @@ export default function ApitResearchPage() {
                           {trial.item.scaffold_visible ? (
                             <p className="mt-3 text-sm text-foreground/70">{trial.item.scene}</p>
                           ) : (
-                            <p className="mt-3 text-xs text-foreground/40">
+                            <p className="mt-3 text-xs text-foreground/60">
                               Scene hidden. Reconstruct from memory; the description is not shown
                               while you answer.
                             </p>
@@ -1345,7 +1468,7 @@ export default function ApitResearchPage() {
                       )
                     ) : trial.item.task === "navigation" ? (
                       <>
-                        <p className="mt-3 text-xs uppercase tracking-[0.16em] text-foreground/40">
+                        <p className="mt-3 text-xs uppercase tracking-[0.16em] text-foreground/60">
                           Start [0, 0], facing north. Follow the moves, then report the final cell.
                         </p>
                         <ol className="mt-2 max-h-44 list-decimal space-y-1 overflow-y-auto pl-5 font-mono text-sm text-foreground/75">
@@ -1366,23 +1489,41 @@ export default function ApitResearchPage() {
                       </>
                     ) : (
                       <>
-                        <p
-                          data-testid="apit-sequence"
-                          className="mt-3 font-mono text-lg tracking-[0.2em] text-foreground/80"
-                        >
-                          {trial.item.sequence?.join(" ")}
-                        </p>
-                        <label className="mt-3 block text-sm">
-                          <span className="text-foreground/60">
-                            Reconstruct the order, separated by commas or spaces
-                          </span>
-                          <input
-                            value={responseText}
-                            onChange={(event) => setResponseText(event.target.value)}
-                            aria-label="Symbol sequence"
-                            className="mt-1 w-full rounded-lg border border-surface-border bg-surface px-3 py-2 font-mono text-sm"
-                          />
-                        </label>
+                        {!sequenceHidden ? (
+                          <div className="mt-3 rounded-lg border border-surface-border bg-surface p-4">
+                            <p
+                              data-testid="apit-sequence"
+                              className="font-mono text-lg tracking-[0.2em] text-foreground/80"
+                            >
+                              {trial.item.sequence?.join(" ")}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setSequenceHidden(true)}
+                              className="mt-3 min-h-10 rounded-lg border border-accent/40 px-4 text-sm text-foreground/80 hover:bg-accent/10"
+                            >
+                              Hide sequence and reconstruct
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="mt-3 text-xs text-foreground/60">
+                              Sequence hidden. Reconstruct it from memory; the symbols are not shown
+                              while you answer.
+                            </p>
+                            <label className="mt-3 block text-sm">
+                              <span className="text-foreground/60">
+                                Reconstruct the order, separated by commas or spaces
+                              </span>
+                              <input
+                                value={responseText}
+                                onChange={(event) => setResponseText(event.target.value)}
+                                aria-label="Symbol sequence"
+                                className="mt-1 w-full rounded-lg border border-surface-border bg-surface px-3 py-2 font-mono text-sm"
+                              />
+                            </label>
+                          </>
+                        )}
                       </>
                     )}
                     <label className="mt-3 block text-sm">
@@ -1401,7 +1542,7 @@ export default function ApitResearchPage() {
                       type="button"
                       onClick={submitTrial}
                       disabled={busy || responseText.trim().length === 0}
-                      className="mt-3 min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+                      className="mt-3 min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
                     >
                       {busy ? "Scoring…" : "Submit trial"}
                     </button>
@@ -1412,7 +1553,7 @@ export default function ApitResearchPage() {
                   <div role="status" aria-live="polite" className="mt-5 rounded-xl border border-accent/30 bg-accent/5 p-4">
                     <p className="text-sm font-medium">Trial score: {Math.round(trialResult.score * 100)}%</p>
                     <p className="mt-1 text-sm text-foreground/60">{trialResult.feedback}</p>
-                    <p className="mt-2 text-xs text-foreground/40">
+                    <p className="mt-2 text-xs text-foreground/60">
                       {trialResult.remaining === 0
                         ? "All trials answered. Record the stage result."
                         : `${trialResult.remaining} trials remaining.`}
@@ -1422,7 +1563,7 @@ export default function ApitResearchPage() {
                         type="button"
                         onClick={recordStage}
                         disabled={busy}
-                        className="mt-3 min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+                        className="mt-3 min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
                       >
                         Record stage result
                       </button>
@@ -1444,7 +1585,7 @@ export default function ApitResearchPage() {
                     <p className="text-sm font-medium">
                       {stage.replaceAll("_", " ")} recorded at {Math.round(recorded * 100)}%.
                     </p>
-                    <p className="mt-1 text-xs text-foreground/40">
+                    <p className="mt-1 text-xs text-foreground/60">
                       This is one descriptive stage result. It is not a transfer conclusion.
                     </p>
                   </div>
@@ -1455,11 +1596,11 @@ export default function ApitResearchPage() {
             <section className="mt-8 rounded-xl border border-surface-border p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-medium">N-of-1 design template</h2>
-                <span className="mono-label text-foreground/35">
+                <span className="mono-label text-foreground/60">
                   design record · descriptive only
                 </span>
               </div>
-              <p className="mt-2 max-w-3xl text-xs leading-relaxed text-foreground/45">
+              <p className="mt-2 max-w-3xl text-xs leading-relaxed text-foreground/60">
                 Register a repeated-measures plan with a comparator, an alternating schedule, a
                 fixed analysis plan, and a delayed transfer check. Completed sessions can be attached
                 in the planned order; the resulting paired summary is descriptive, single-person, and
@@ -1523,7 +1664,7 @@ export default function ApitResearchPage() {
                       />
                     </label>
                   </div>
-                  <p className="mt-3 text-[11px] leading-5 text-foreground/40">
+                  <p className="mt-3 text-[11px] leading-5 text-foreground/60">
                     {templates.analysis_plan}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1537,7 +1678,7 @@ export default function ApitResearchPage() {
                         retentionDays < templates.retention_days_range[0] ||
                         retentionDays > templates.retention_days_range[1]
                       }
-                      className="min-h-9 rounded-lg bg-accent px-4 text-xs font-medium text-white disabled:opacity-40"
+                      className="min-h-9 rounded-lg bg-accent-strong px-4 text-xs font-medium text-white disabled:opacity-40"
                     >
                       {planBusy ? "Working…" : "Register design"}
                     </button>
@@ -1561,7 +1702,7 @@ export default function ApitResearchPage() {
                       >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <p className="text-sm font-medium">{registration.title}</p>
-                          <span className="font-mono text-[10px] text-foreground/30">
+                          <span className="font-mono text-[10px] text-foreground/60">
                             {registration.content_digest.slice(0, 16)}…
                           </span>
                         </div>
@@ -1574,7 +1715,7 @@ export default function ApitResearchPage() {
                           {registration.plan.schedule.map((session) => (
                             <span
                               key={session.session_index}
-                              className="rounded border border-surface-border px-1.5 py-0.5 font-mono text-[10px] text-foreground/45"
+                              className="rounded border border-surface-border px-1.5 py-0.5 font-mono text-[10px] text-foreground/60"
                               title={session.arm_label}
                             >
                               {session.session_index}
@@ -1626,12 +1767,12 @@ export default function ApitResearchPage() {
                           ) : null}
                           {planDetails[registration.registration_id] ? (
                             <div className="mt-3 space-y-3">
-                              <p className="text-[11px] leading-5 text-foreground/40">
+                              <p className="text-[11px] leading-5 text-foreground/60">
                                 {planDetails[registration.registration_id].boundary}
                               </p>
                               {planDetails[registration.registration_id].next_slot ? (
                                 <div className="flex flex-col gap-2 sm:flex-row">
-                                  <label className="flex-1 text-[10px] text-foreground/45">
+                                  <label className="flex-1 text-[10px] text-foreground/60">
                                     Eligible completed session
                                     <select
                                       aria-label={`Eligible session for ${registration.registration_id}`}
@@ -1676,7 +1817,7 @@ export default function ApitResearchPage() {
                               ) : null}
                               {planDetails[registration.registration_id].eligible_sessions.length ===
                               0 ? (
-                                <p className="text-[11px] text-foreground/35">
+                                <p className="text-[11px] text-foreground/60">
                                   No unattached completed session has answered training trials in{" "}
                                   {registration.primary_dimension.replaceAll("_", " ")}.
                                 </p>
@@ -1694,7 +1835,7 @@ export default function ApitResearchPage() {
                                         .join(" to ")})`
                                     : `${planDetails[registration.registration_id].analysis.complete_pairs} of at least ${planDetails[registration.registration_id].analysis.minimum_pairs_for_description} complete pairs attached`}
                                 </p>
-                                <p className="mt-1 text-[10px] leading-4 text-foreground/35">
+                                <p className="mt-1 text-[10px] leading-4 text-foreground/60">
                                   {planDetails[registration.registration_id].analysis.boundary}
                                 </p>
                                 <ul className="mt-2 space-y-1">
@@ -1703,7 +1844,7 @@ export default function ApitResearchPage() {
                                     .map((warning) => (
                                       <li
                                         key={warning}
-                                        className="text-[10px] leading-4 text-foreground/35"
+                                        className="text-[10px] leading-4 text-foreground/60"
                                       >
                                         {warning}
                                       </li>
@@ -1716,7 +1857,7 @@ export default function ApitResearchPage() {
                                       (pair) => (
                                         <li
                                           key={pair.pair_index}
-                                          className="font-mono text-[10px] text-foreground/40"
+                                          className="font-mono text-[10px] text-foreground/60"
                                         >
                                           pair {pair.pair_index}: A{" "}
                                           {pair.score_a?.toFixed(2) ?? "—"} − B{" "}
@@ -1730,7 +1871,7 @@ export default function ApitResearchPage() {
                                 {planDetails[registration.registration_id].attachments.length >
                                 0 ? (
                                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                                    <span className="text-[10px] text-foreground/35">
+                                    <span className="text-[10px] text-foreground/60">
                                       Detach removes the latest slot only.
                                     </span>
                                     <button
@@ -1753,13 +1894,17 @@ export default function ApitResearchPage() {
                     ))}
                   </ul>
                   {registrations.length === 0 ? (
-                    <p className="mt-5 text-xs text-foreground/35">
+                    <p className="mt-5 text-xs text-foreground/60">
                       No designs registered for this local pseudonym.
                     </p>
                   ) : null}
                 </>
+              ) : planError ? (
+                <p role="alert" className="mt-4 text-xs text-danger/80">
+                  {planError}
+                </p>
               ) : (
-                <p className="mt-4 text-xs text-foreground/40">Loading templates…</p>
+                <p className="mt-4 text-xs text-foreground/60">Loading templates…</p>
               )}
             </section>
 
@@ -1783,7 +1928,7 @@ export default function ApitResearchPage() {
               </div>
             </section>
 
-            <p className="mt-8 text-xs leading-relaxed text-foreground/40">{protocol.limitations}</p>
+            <p className="mt-8 text-xs leading-relaxed text-foreground/60">{protocol.limitations}</p>
           </>
         ) : null}
       </div>

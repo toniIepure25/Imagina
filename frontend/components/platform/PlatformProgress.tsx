@@ -35,7 +35,7 @@ export default function PlatformProgress() {
     <AppShell>
       <div className="border-b border-surface-border bg-surface/15">
         <div className="mx-auto w-full max-w-5xl px-4 py-10">
-          <Link href="/platform" className="mono-label text-foreground/40 hover:text-foreground/70">
+          <Link href="/platform" className="mono-label text-foreground/60 hover:text-foreground/70">
             ← IMAGINA
           </Link>
           <h1 className="mt-3 font-display text-4xl">Personal progress</h1>
@@ -87,14 +87,14 @@ export default function PlatformProgress() {
                         <div className="text-sm font-medium capitalize">
                           {dimension.dimension.replaceAll("_", " ")}
                         </div>
-                        <div className="text-[11px] text-foreground/40">
+                        <div className="text-[11px] text-foreground/60">
                           {dimension.observations} observations · {dimension.status.replaceAll("_", " ")}
                         </div>
                       </div>
                       <div className="font-mono text-sm text-foreground/75">
                         {dimension.observations ? percent(dimension.posterior_mean) : "—"}
                         {dimension.observations ? (
-                          <span className="ml-2 text-[11px] text-foreground/40">
+                          <span className="ml-2 text-[11px] text-foreground/60">
                             [{percent(low)}, {percent(high)}]
                           </span>
                         ) : null}
@@ -120,9 +120,17 @@ export default function PlatformProgress() {
                         />
                       ) : null}
                     </div>
-                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground/40">
-                      <span>chance {percent(dimension.chance_level)}</span>
-                      {dimension.brier !== null ? <span>brier {dimension.brier.toFixed(3)}</span> : null}
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground/60">
+                      <span title={dimension.chance_level_note ?? undefined}>
+                        {dimension.chance_level === null
+                          ? "chance not defined"
+                          : `chance ${percent(dimension.chance_level)}`}
+                      </span>
+                      {dimension.brier !== null ? (
+                        <span title="Confidence against binary trial correctness">
+                          brier (binary) {dimension.brier.toFixed(3)}
+                        </span>
+                      ) : null}
                       {dimension.trend_recent_minus_early !== null ? (
                         <span>recent − early {dimension.trend_recent_minus_early >= 0 ? "+" : ""}{percent(dimension.trend_recent_minus_early)}</span>
                       ) : null}
@@ -151,7 +159,7 @@ export default function PlatformProgress() {
               </section>
             ) : null}
 
-            <p className="text-xs leading-6 text-foreground/45">{report.interpretation}</p>
+            <p className="text-xs leading-6 text-foreground/60">{report.interpretation}</p>
             <BoundaryNote>{report.composite_note}</BoundaryNote>
           </>
         ) : null}

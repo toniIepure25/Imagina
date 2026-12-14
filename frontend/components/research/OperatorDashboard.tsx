@@ -88,7 +88,7 @@ function deriveSafeguards(caps: SystemCapabilities | null): Safeguard[] {
 const STATUS_STYLES: Record<SafeguardStatus, { icon: string; color: string }> = {
   verified: { icon: "\u2713", color: "text-signal" },
   partial: { icon: "\u25CB", color: "text-lock" },
-  unavailable: { icon: "\u2014", color: "text-foreground/35" },
+  unavailable: { icon: "\u2014", color: "text-foreground/60" },
   blocked: { icon: "\u2717", color: "text-danger" },
   policy_only: { icon: "\u25A0", color: "text-accent-glow" },
 };
@@ -126,7 +126,7 @@ export default function OperatorDashboard() {
           ["Migration version", capabilities ? `v${capabilities.migration_version}` : "…"],
         ].map(([label, value]) => (
           <div key={label} className="rounded-lg border border-surface-border bg-white/[0.025] p-4">
-            <p className="mono-label text-foreground/40">{label}</p>
+            <p className="mono-label text-foreground/60">{label}</p>
             <p className="mt-1 font-mono text-xl text-foreground/80">{value}</p>
           </div>
         ))}
@@ -141,7 +141,7 @@ export default function OperatorDashboard() {
       <Panel className="p-5">
         <h2 className="text-base font-semibold">Registered instruments</h2>
         {instruments.length === 0 ? (
-          <p className="mt-2 text-sm text-foreground/45">No instruments loaded.</p>
+          <p className="mt-2 text-sm text-foreground/60">No instruments loaded.</p>
         ) : (
           <div className="mt-3 space-y-2">
             {instruments.map((instrument) => (
@@ -149,7 +149,7 @@ export default function OperatorDashboard() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-sm font-medium text-foreground/80">{instrument.name}</p>
-                    <p className="mt-0.5 font-mono text-[11px] text-foreground/35">{instrument.version}</p>
+                    <p className="mt-0.5 font-mono text-[11px] text-foreground/60">{instrument.version}</p>
                   </div>
                   <span
                     className={`rounded-full border px-2 py-0.5 text-[11px] ${
@@ -161,7 +161,7 @@ export default function OperatorDashboard() {
                     {instrument.items_included ? "Items included" : "External"}
                   </span>
                 </div>
-                <p className="mt-1.5 text-[11px] leading-5 text-foreground/40">{instrument.citation}</p>
+                <p className="mt-1.5 text-[11px] leading-5 text-foreground/60">{instrument.citation}</p>
               </div>
             ))}
           </div>
@@ -170,7 +170,7 @@ export default function OperatorDashboard() {
 
       <Panel className="p-5">
         <h2 className="text-base font-semibold">Research safeguards</h2>
-        <p className="mt-1 text-[11px] leading-5 text-foreground/40">
+        <p className="mt-1 text-[11px] leading-5 text-foreground/60">
           Status derived from local capability checks. Items marked “policy” are architectural constraints, not
           runtime-verified properties.
         </p>
@@ -184,8 +184,8 @@ export default function OperatorDashboard() {
                 </span>
                 <div>
                   <span className="text-foreground/70">{safeguard.label}</span>
-                  <span className="ml-2 font-mono text-[11px] text-foreground/35">({safeguard.status})</span>
-                  <p className="text-[11px] leading-5 text-foreground/40">{safeguard.detail}</p>
+                  <span className="ml-2 font-mono text-[11px] text-foreground/60">({safeguard.status})</span>
+                  <p className="text-[11px] leading-5 text-foreground/60">{safeguard.detail}</p>
                 </div>
               </li>
             );

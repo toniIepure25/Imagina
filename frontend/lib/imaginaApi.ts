@@ -719,89 +719,89 @@ export async function getGuidedSessionReplaySummary(sessionId: string) {
 // ─── V23 Protocol Studio ────────────────────
 
 export async function getBuiltinProtocols() {
-  const r = await fetch(`${API}/api/imagina/protocols/builtin`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocols/builtin`);
   return r.json();
 }
 
 export async function getBuiltinProtocol(templateId: string) {
-  const r = await fetch(`${API}/api/imagina/protocols/builtin/${templateId}`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocols/builtin/${templateId}`);
   if (!r.ok) return null;
   return r.json();
 }
 
 export async function instantiateBuiltinProtocol(userId: string, templateId: string) {
-  const r = await fetch(`${API}/api/imagina/protocols/builtin/${userId}/instantiate/${templateId}`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocols/builtin/${userId}/instantiate/${templateId}`, { method: "POST" });
   if (!r.ok) return null;
   return r.json();
 }
 
 export async function createImageryProtocol(userId: string, payload: Record<string, unknown>) {
-  const r = await fetch(`${API}/api/imagina/protocols/${userId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocols/${userId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   return r.json();
 }
 
 export async function listImageryProtocols(userId: string) {
-  const r = await fetch(`${API}/api/imagina/protocols/user/${userId}`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocols/user/${userId}`);
   return r.json();
 }
 
 export async function startImageryProtocolRunV23(userId: string, protocolId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${userId}/start/${protocolId}`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${userId}/start/${protocolId}`, { method: "POST" });
   if (!r.ok) throw new Error("Cannot start run");
   return r.json();
 }
 
 export async function getImageryProtocolRun(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}`);
   if (!r.ok) return null;
   return r.json();
 }
 
 export async function listImageryProtocolRuns(userId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/user/${userId}`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/user/${userId}`);
   return r.json();
 }
 
 export async function getActiveImageryProtocolRun(userId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/user/${userId}/active`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/user/${userId}/active`);
   if (!r.ok) return null;
   return r.json();
 }
 
 export async function startNextImageryProtocolBlock(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/start-next-block`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/start-next-block`, { method: "POST" });
   if (!r.ok) throw new Error("Cannot start block");
   return r.json();
 }
 
 export async function completeImageryProtocolBlock(runId: string, sessionId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/complete-block/${sessionId}`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/complete-block/${sessionId}`, { method: "POST" });
   if (!r.ok) throw new Error("Cannot complete block");
   return r.json();
 }
 
 export async function pauseImageryProtocolRun(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/pause`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/pause`, { method: "POST" });
   return r.json();
 }
 
 export async function resumeImageryProtocolRun(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/resume`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/resume`, { method: "POST" });
   return r.json();
 }
 
 export async function completeImageryProtocolRunV23(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/complete`, { method: "POST" });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/complete`, { method: "POST" });
   return r.json();
 }
 
 export async function abortImageryProtocolRun(runId: string, reason?: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/abort`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: reason || "" }) });
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/abort`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reason: reason || "" }) });
   return r.json();
 }
 
 export async function getImageryProtocolBenchmark(runId: string) {
-  const r = await fetch(`${API}/api/imagina/protocol-runs/${runId}/benchmark`);
+  const r = await fetch(`${API}/api/imagina/protocol-studio/protocol-runs/${runId}/benchmark`);
   return r.json();
 }
 

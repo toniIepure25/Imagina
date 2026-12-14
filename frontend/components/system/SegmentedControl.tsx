@@ -31,7 +31,7 @@ export default function SegmentedControl<T extends string>({
             className={`min-h-9 border px-3 text-[11px] transition-colors ${
               active
                 ? "border-lumen-mint/35 bg-lumen-mint/[0.08] text-lumen-mint"
-                : "border-transparent text-foreground/40 hover:border-white/10 hover:text-foreground/75"
+                : "border-transparent text-foreground/60 hover:border-white/10 hover:text-foreground/75"
             }`}
           >
             {option.label}

@@ -7,11 +7,11 @@ export default function EvidenceTrail({ items }: { items: EvidenceItem[] }) {
     <section className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-sm font-medium">Evidence trail</h2>
-        <span className="text-[11px] text-foreground/35">
+        <span className="text-[11px] text-foreground/60">
           {items.reduce((total, item) => total + item.n_sources, 0)} source recordings
         </span>
       </div>
-      <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+      <p className="mt-1 text-xs leading-relaxed text-foreground/60">
         This records which model inputs support each feature. It is provenance, not a causal explanation
         of memory.
       </p>
@@ -21,7 +21,7 @@ export default function EvidenceTrail({ items }: { items: EvidenceItem[] }) {
             <summary className="cursor-pointer list-none">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-medium text-foreground/80">{item.label}</span>
-                <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/35">
+                <span className="text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                   {item.provenance.replace(/_/g, " ")} · {item.n_sources} source
                   {item.n_sources === 1 ? "" : "s"}
                 </span>
@@ -29,7 +29,7 @@ export default function EvidenceTrail({ items }: { items: EvidenceItem[] }) {
             </summary>
             <div className="mt-3 space-y-2">
               {item.sources.length === 0 ? (
-                <p className="text-[11px] text-foreground/40">
+                <p className="text-[11px] text-foreground/60">
                   No direct probe; this feature remains at the prior.
                 </p>
               ) : (
@@ -44,7 +44,7 @@ export default function EvidenceTrail({ items }: { items: EvidenceItem[] }) {
                         {source.abstained ? "abstained" : `confidence ${Math.round((source.confidence ?? 0) * 100)}%`}
                       </span>
                     </div>
-                    <div className="mt-1 flex flex-wrap justify-between gap-2 text-foreground/35">
+                    <div className="mt-1 flex flex-wrap justify-between gap-2 text-foreground/60">
                       <span>{source.probe_id}</span>
                       <span>
                         gain{" "}
@@ -60,7 +60,7 @@ export default function EvidenceTrail({ items }: { items: EvidenceItem[] }) {
           </details>
         ))}
         {items.length === 0 ? (
-          <p className="text-xs text-foreground/40">No epistemic evidence is available yet.</p>
+          <p className="text-xs text-foreground/60">No epistemic evidence is available yet.</p>
         ) : null}
       </div>
     </section>

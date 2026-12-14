@@ -43,7 +43,7 @@ export default function CandidateStrip({
       <div className="mb-2 flex items-center justify-between gap-3">
         <div className="flex items-baseline gap-2">
           <h2 className="font-mono text-[11px] uppercase tracking-[0.22em] text-signal/70">Candidate set</h2>
-          <span className="text-[11px] text-foreground/30" role="status" aria-live="polite">
+          <span className="text-[11px] text-foreground/60" role="status" aria-live="polite">
             {busy
               ? "generating controlled variations…"
               : candidates.length
@@ -64,7 +64,7 @@ export default function CandidateStrip({
       {candidates.length === 0 ? (
         <div className="flex items-center gap-3 rounded-lg border border-dashed border-white/10 bg-white/[0.015] px-3 py-2.5">
           <div className="h-8 w-8 rounded-full border border-signal/25 bg-signal/10" aria-hidden="true" />
-          <p className="text-[11px] leading-relaxed text-foreground/40">
+          <p className="text-[11px] leading-relaxed text-foreground/60">
             {busy
               ? "Building deterministic variations that preserve locked elements and explicit edits."
               : "Variations preserve your locks and explicit edits. Preview one, then keep it to create a new version; nothing is overwritten."}
@@ -119,14 +119,14 @@ export default function CandidateStrip({
                     <span className="truncate text-[11px] text-foreground/55">
                       {subject ? entityKindLabel(subject.kind) : "scene"} · {candidate.scene.entities.length} el.
                     </span>
-                    <span className="shrink-0 font-mono text-[11px] text-foreground/30">
+                    <span className="shrink-0 font-mono text-[11px] text-foreground/60">
                       {candidate.scene.metadata.content_hash?.slice(0, 6)}
                     </span>
                   </div>
-                  <p className="truncate text-[11px] text-foreground/45" title={candidate.notes.join(" · ")}>
+                  <p className="truncate text-[11px] text-foreground/60" title={candidate.notes.join(" · ")}>
                     {candidate.notes[0] ?? diffLine(candidate)}
                   </p>
-                  <p className="truncate font-mono text-[11px] text-foreground/25">{diffLine(candidate)}</p>
+                  <p className="truncate font-mono text-[11px] text-foreground/60">{diffLine(candidate)}</p>
                   {stale ? (
                     <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-lock/70">stale · head changed</p>
                   ) : null}

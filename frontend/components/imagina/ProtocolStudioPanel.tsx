@@ -25,7 +25,7 @@ export function ProtocolStudioPanel({
 }) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-violet-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Protocol Studio</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Protocol Studio</div>
 
       {/* Templates */}
       <div>
@@ -35,7 +35,7 @@ export function ProtocolStudioPanel({
             <button key={t.id} onClick={() => onSelectTemplate(t.id)}
                     className="text-left p-2 rounded bg-surface/50 border border-surface-border hover:bg-surface/70 text-[11px]">
               <div className="text-foreground">{t.name}</div>
-              <div className="text-foreground/40">{t.planned_n_sessions} sessions · {t.design_type}</div>
+              <div className="text-foreground/60">{t.planned_n_sessions} sessions · {t.design_type}</div>
             </button>
           ))}
         </div>
@@ -84,7 +84,7 @@ export function ProtocolStudioPanel({
 
       {/* Designs list */}
       {designs && designs.length > 0 && (
-        <div className="text-foreground/40 text-[11px]">
+        <div className="text-foreground/60 text-[11px]">
           {designs.length} saved design(s)
         </div>
       )}

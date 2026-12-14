@@ -29,7 +29,7 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
   if (!evidence) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-yellow-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">N-of-1 Evidence (V17)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">N-of-1 Evidence (V17)</div>
         <div className="text-foreground/50">Complete an experiment to see evidence scoring.</div>
         <button onClick={onRefresh} className="px-3 py-1.5 rounded bg-surface border border-surface-border text-foreground/50 hover:bg-surface/50">
           Refresh
@@ -44,7 +44,7 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-yellow-500/50">
       <div className="flex justify-between items-center">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">N-of-1 Evidence (V17)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">N-of-1 Evidence (V17)</div>
         <span className={`px-2 py-0.5 rounded text-[11px] ${CATEGORY_COLORS[evidence.category] || ""}`}>
           {evidence.evidence_score}/100
         </span>
@@ -57,11 +57,11 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
       <div className="space-y-1">
         {Object.entries(comp).filter(([k]) => k !== "confound_penalty").map(([key, val]) => (
           <div key={key} className="flex gap-2 text-[11px] items-center">
-            <span className="text-foreground/40 w-24">{key.replace(/_/g, " ")}</span>
+            <span className="text-foreground/60 w-24">{key.replace(/_/g, " ")}</span>
             <div className="flex-1 bg-surface-border rounded h-1.5">
               <div className="bg-lock h-1.5 rounded" style={{ width: `${((val || 0) / (maxScores[key as keyof typeof maxScores] || 1)) * 100}%` }} />
             </div>
-            <span className="text-foreground/30 w-10 text-right">{val}/{maxScores[key as keyof typeof maxScores]}</span>
+            <span className="text-foreground/60 w-10 text-right">{val}/{maxScores[key as keyof typeof maxScores]}</span>
           </div>
         ))}
         {comp.confound_penalty > 0 && (
@@ -69,7 +69,7 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
         )}
       </div>
 
-      <div className="text-foreground/40 text-[11px] leading-relaxed p-2 rounded bg-surface/20">
+      <div className="text-foreground/60 text-[11px] leading-relaxed p-2 rounded bg-surface/20">
         {evidence.safe_claim}
       </div>
 
@@ -77,7 +77,7 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
         <div className="space-y-0.5">
           <div className="text-foreground/50 text-[11px]">Limitations</div>
           {evidence.main_limitations.slice(0, 3).map((l, i) => (
-            <div key={i} className="text-foreground/30 text-[11px]">{l}</div>
+            <div key={i} className="text-foreground/60 text-[11px]">{l}</div>
           ))}
         </div>
       )}
@@ -86,7 +86,7 @@ export function NOf1EvidencePanel({ evidence, onRefresh }: NEPProps) {
         Refresh
       </button>
 
-      <div className="text-foreground/20 text-[11px]">{evidence.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{evidence.scientific_boundary}</div>
     </div>
   );
 }

@@ -11,7 +11,7 @@ export function GuidedPlanRunnerPanel({ progress, onStartNext, onCompleteDay, on
   if (!progress || progress.run?.status === "completed") {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Guided Plan Runner (V20)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Guided Plan Runner (V20)</div>
         <div className="text-foreground/50">{progress?.run?.status === "completed" ? "Plan completed!" : "Start a guided task from your plan."}</div>
         <div className="flex gap-2">
           {progress?.run?.status !== "completed" && <button onClick={onStartNext} className="px-3 py-1.5 rounded bg-lock/10 border border-amber-500/30 text-lock hover:bg-amber-500/30">Start Next Task</button>}
@@ -25,7 +25,7 @@ export function GuidedPlanRunnerPanel({ progress, onStartNext, onCompleteDay, on
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-amber-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Guided Plan Runner (V20)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Guided Plan Runner (V20)</div>
         <span className={`px-2 py-0.5 rounded text-[11px] ${r.status === "active" ? "bg-signal/10 text-signal" : "bg-foreground/10 text-foreground/50"}`}>{r.status}</span>
       </div>
       <div className="text-foreground/50">Day {r.current_day} · Adherence: {(r.adherence_rate * 100).toFixed(0)}%</div>

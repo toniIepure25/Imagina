@@ -1,10 +1,13 @@
 import { describe, it, expect } from "vitest";
 
+import ConsentGate from "../ConsentGate";
+import ImagerySelfReportTask from "../ImagerySelfReportTask";
+import OperatorDashboard from "../OperatorDashboard";
+
 describe("ImagerySelfReportTask component", () => {
-  it("should export as default", async () => {
-    const mod = await import("../ImagerySelfReportTask");
-    expect(mod.default).toBeDefined();
-    expect(typeof mod.default).toBe("function");
+  it("should export as default", () => {
+    expect(ImagerySelfReportTask).toBeDefined();
+    expect(typeof ImagerySelfReportTask).toBe("function");
   });
 
   it("should export SelfReportTrialResult interface shape", async () => {
@@ -36,17 +39,15 @@ describe("ImagerySelfReportTask component", () => {
 });
 
 describe("ConsentGate component", () => {
-  it("should export as default", async () => {
-    const mod = await import("../ConsentGate");
-    expect(mod.default).toBeDefined();
-    expect(typeof mod.default).toBe("function");
+  it("should export as default", () => {
+    expect(ConsentGate).toBeDefined();
+    expect(typeof ConsentGate).toBe("function");
   });
 });
 
 describe("OperatorDashboard component", () => {
-  it("should export as default", async () => {
-    const mod = await import("../OperatorDashboard");
-    expect(mod.default).toBeDefined();
-    expect(typeof mod.default).toBe("function");
+  it("should export as default", () => {
+    expect(OperatorDashboard).toBeDefined();
+    expect(typeof OperatorDashboard).toBe("function");
   });
 });

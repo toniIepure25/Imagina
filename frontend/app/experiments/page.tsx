@@ -102,7 +102,7 @@ export default function ExperimentsPage() {
                 <h2 id="active-run" className="mt-1 font-mono text-sm text-foreground/80">
                   {run.run_id}
                 </h2>
-                <p className="mt-1 text-xs text-foreground/45">
+                <p className="mt-1 text-xs text-foreground/60">
                   {run.catch_trials.length} catch-trial marker{run.catch_trials.length === 1 ? "" : "s"} · participant
                   label <span className="font-mono">local-demo</span>
                 </p>
@@ -112,7 +112,7 @@ export default function ExperimentsPage() {
                   <p className="font-mono text-lg text-accent-glow">
                     {progress.completed_count}/{progress.planned_count}
                   </p>
-                  <p className="text-[11px] text-foreground/40">{pct(progress.percent_complete)} complete</p>
+                  <p className="text-[11px] text-foreground/60">{pct(progress.percent_complete)} complete</p>
                 </div>
               ) : null}
             </div>
@@ -129,7 +129,7 @@ export default function ExperimentsPage() {
                 type="button"
                 onClick={createNextSession}
                 disabled={creating === "next"}
-                className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
+                className="inline-flex min-h-10 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
               >
                 {creating === "next" ? "Creating…" : nextSession ? "Refresh next session" : "Create next session"}
               </button>
@@ -162,11 +162,11 @@ export default function ExperimentsPage() {
                         <p className="text-xs font-medium text-foreground/75">
                           {String(index + 1).padStart(2, "0")} · {String(step.task_id || "corridor_simple").replaceAll("_", " ")}
                         </p>
-                        <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-foreground/45">
+                        <span className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] text-foreground/60">
                           {completed ? "completed" : sessionId ? "created" : "planned"}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] text-foreground/40">
+                      <p className="mt-1 text-[11px] text-foreground/60">
                         {String(step.scenario || "improving_user")}
                       </p>
                       {sessionId ? (
@@ -194,12 +194,12 @@ export default function ExperimentsPage() {
           <section aria-labelledby="protocols-title">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="mono-label text-foreground/45">Available protocols</p>
+                <p className="mono-label text-foreground/60">Available protocols</p>
                 <h2 id="protocols-title" className="mt-1 text-xl font-semibold text-foreground">
                   Choose a condition
                 </h2>
               </div>
-              <p className="max-w-sm text-[11px] leading-5 text-foreground/35">
+              <p className="max-w-sm text-[11px] leading-5 text-foreground/60">
                 Creating a run does not enroll a participant or start a session. Every run stays on this machine.
               </p>
             </div>
@@ -218,7 +218,7 @@ export default function ExperimentsPage() {
                       ["Catch rate", `${Math.round(protocol.catch_trial_rate * 100)}%`],
                     ].map(([term, value]) => (
                       <div key={term}>
-                        <dt className="text-[11px] text-foreground/40">{term}</dt>
+                        <dt className="text-[11px] text-foreground/60">{term}</dt>
                         <dd className="mt-0.5 truncate text-xs text-foreground/65">{value}</dd>
                       </div>
                     ))}

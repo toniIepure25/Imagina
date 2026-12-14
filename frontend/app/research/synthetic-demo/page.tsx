@@ -101,7 +101,7 @@ export default function SyntheticDemoPage() {
           title="Three-condition engineering run"
           description="A deterministic synthetic study that exercises the runtime, export, and replay pipeline. It is not human-subject, behavioural, or neuroscientific evidence."
           meta={
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
               synthetic · not human data
               <EvidenceMark evidenceId="synthetic.estimate" />
             </span>
@@ -124,7 +124,7 @@ export default function SyntheticDemoPage() {
             </p>
             <div className="mt-4 grid gap-3 sm:grid-cols-3">
               <label className="block">
-                <span className="mono-label text-foreground/45">Study ID</span>
+                <span className="mono-label text-foreground/60">Study ID</span>
                 <input
                   value={studyId}
                   onChange={(event) => setStudyId(event.target.value)}
@@ -132,7 +132,7 @@ export default function SyntheticDemoPage() {
                 />
               </label>
               <label className="block">
-                <span className="mono-label text-foreground/45">Synthetic participants</span>
+                <span className="mono-label text-foreground/60">Synthetic participants</span>
                 <input
                   type="number"
                   min={2}
@@ -143,7 +143,7 @@ export default function SyntheticDemoPage() {
                 />
               </label>
               <label className="block">
-                <span className="mono-label text-foreground/45">Seed</span>
+                <span className="mono-label text-foreground/60">Seed</span>
                 <input
                   type="number"
                   value={seed}
@@ -171,7 +171,7 @@ export default function SyntheticDemoPage() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold">Run progress</h2>
-                <p className="mt-1 font-mono text-[11px] text-foreground/35">
+                <p className="mt-1 font-mono text-[11px] text-foreground/60">
                   {runStatus.study_id} · {runStatus.run_id.slice(0, 8)}
                 </p>
               </div>
@@ -197,7 +197,7 @@ export default function SyntheticDemoPage() {
                 ["Polling", polling ? "active" : "stopped"],
               ].map(([term, value]) => (
                 <div key={term} className="rounded-lg border border-surface-border bg-white/[0.025] p-3">
-                  <dt className="mono-label text-foreground/35">{term}</dt>
+                  <dt className="mono-label text-foreground/60">{term}</dt>
                   <dd className="mt-1 font-mono text-foreground/75">{value}</dd>
                 </div>
               ))}

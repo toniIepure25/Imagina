@@ -107,15 +107,15 @@ export default function ParticipantRunner() {
               <h2 className="mt-2 text-2xl font-semibold tracking-tight">What happens</h2>
               <ol className="mt-4 space-y-3 text-sm leading-6 text-foreground/60">
                 <li>
-                  <span className="font-mono text-[11px] text-foreground/35">01</span> You read a local
+                  <span className="font-mono text-[11px] text-foreground/60">01</span> You read a local
                   demonstration consent and choose whether to continue.
                 </li>
                 <li>
-                  <span className="font-mono text-[11px] text-foreground/35">02</span> Three trials: a short
+                  <span className="font-mono text-[11px] text-foreground/60">02</span> Three trials: a short
                   fixation, an imagery prompt, then three subjective ratings.
                 </li>
                 <li>
-                  <span className="font-mono text-[11px] text-foreground/35">03</span> A local summary with timing,
+                  <span className="font-mono text-[11px] text-foreground/60">03</span> A local summary with timing,
                   missingness, and a JSON download. No upload.
                 </li>
               </ol>
@@ -137,26 +137,26 @@ export default function ParticipantRunner() {
             </Panel>
 
             <Panel className="p-5">
-              <h2 className="mono-label text-foreground/40">At a glance</h2>
+              <h2 className="mono-label text-foreground/60">At a glance</h2>
               <dl className="mt-3 space-y-3 text-sm">
                 <div>
-                  <dt className="text-foreground/40">Trials</dt>
+                  <dt className="text-foreground/60">Trials</dt>
                   <dd className="font-mono text-foreground/80">3</dd>
                 </div>
                 <div>
-                  <dt className="text-foreground/40">Duration</dt>
+                  <dt className="text-foreground/60">Duration</dt>
                   <dd className="font-mono text-foreground/80">~2–4 min</dd>
                 </div>
                 <div>
-                  <dt className="text-foreground/40">Data</dt>
+                  <dt className="text-foreground/60">Data</dt>
                   <dd className="text-foreground/70">In-memory; optional local JSON</dd>
                 </div>
                 <div>
-                  <dt className="text-foreground/40">Claim ceiling</dt>
+                  <dt className="text-foreground/60">Claim ceiling</dt>
                   <dd className="font-mono text-[11px] text-lock/75">L1_BEHAVIORAL_ASSISTED</dd>
                 </div>
               </dl>
-              <p className="mt-4 border-t border-surface-border pt-3 text-[11px] leading-5 text-foreground/35">
+              <p className="mt-4 border-t border-surface-border pt-3 text-[11px] leading-5 text-foreground/60">
                 This is a demonstration protocol, not a live study. It is not ethics approval or a clinical
                 assessment.
               </p>
@@ -175,7 +175,7 @@ export default function ParticipantRunner() {
 
         {phase === "trial" ? (
           <div className="mx-auto max-w-2xl space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/40">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-foreground/60">
               <p className="font-mono">
                 Trial {trialIndex + 1} / {STIMULI.length}
               </p>
@@ -212,7 +212,7 @@ export default function ParticipantRunner() {
                 <table className="w-full min-w-[640px] border-collapse text-left text-xs">
                   <caption className="sr-only">Self-report trial summary</caption>
                   <thead>
-                    <tr className="border-b border-surface-border text-foreground/40">
+                    <tr className="border-b border-surface-border text-foreground/60">
                       <th scope="col" className="px-3 py-2 font-medium">Trial</th>
                       <th scope="col" className="px-3 py-2 font-medium">Stimulus</th>
                       <th scope="col" className="px-3 py-2 font-medium">Vividness</th>
@@ -236,7 +236,7 @@ export default function ParticipantRunner() {
                     ))}
                     {results.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="px-3 py-6 text-center text-foreground/40">
+                        <td colSpan={7} className="px-3 py-6 text-center text-foreground/60">
                           No trials recorded.
                         </td>
                       </tr>
@@ -245,7 +245,7 @@ export default function ParticipantRunner() {
                 </table>
               </div>
 
-              <div className="mt-4 grid gap-2 text-[11px] leading-5 text-foreground/40 sm:grid-cols-2">
+              <div className="mt-4 grid gap-2 text-[11px] leading-5 text-foreground/60 sm:grid-cols-2">
                 <p>Missingness: {STIMULI.length - results.length} trial(s) not recorded.</p>
                 <p>Timing is browser-relative and can be affected by tab throttling.</p>
               </div>

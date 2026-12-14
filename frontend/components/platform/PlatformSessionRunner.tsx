@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSingleFlight } from "@/lib/useSingleFlight";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
@@ -18,6 +19,7 @@ import {
   type SessionAudit,
   type SessionSnapshot,
   type TrialSummary,
+  PlatformApiError,
   platformApi,
 } from "@/lib/platformApi";
 
@@ -56,7 +58,7 @@ function RoundButton({
 }) {
   const styles =
     tone === "primary"
-      ? "bg-accent text-white hover:bg-accent-glow hover:text-background"
+      ? "bg-accent-strong text-white hover:bg-accent-glow hover:text-background"
       : tone === "danger"
         ? "border border-danger/40 text-danger hover:bg-danger/10"
         : "border border-surface-border text-foreground/75 hover:border-accent/50 hover:bg-surface";
@@ -87,7 +89,7 @@ function Slider({
     <label className="block">
       <span className="flex items-baseline justify-between text-xs text-foreground/60">
         <span>{label}</span>
-        <span className="font-mono text-foreground/45">{value}</span>
+        <span className="font-mono text-foreground/60">{value}</span>
       </span>
       <input
         type="range"
@@ -98,7 +100,7 @@ function Slider({
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-1.5 h-1 w-full cursor-pointer appearance-none rounded bg-surface-border accent-accent"
       />
-      {hint ? <span className="mt-1 block text-[11px] text-foreground/35">{hint}</span> : null}
+      {hint ? <span className="mt-1 block text-[11px] text-foreground/60">{hint}</span> : null}
     </label>
   );
 }
@@ -113,11 +115,15 @@ function TrialPanel({
   busy: boolean;
 }) {
   const started = useRef(0);
+  const promptHeading = useRef<HTMLHeadingElement>(null);
   const [confidence, setConfidence] = useState(6);
   const [relation, setRelation] = useState("");
   const [cell, setCell] = useState({ column: "", row: "" });
   const [sceneText, setSceneText] = useState("");
+  const [sceneHidden, setSceneHidden] = useState(false);
+  const [sequenceHidden, setSequenceHidden] = useState(false);
   const [source, setSource] = useState("");
+  const [sourceHidden, setSourceHidden] = useState(false);
   const [sequence, setSequence] = useState("");
   const [choice, setChoice] = useState("");
   const item = trial.item;
@@ -125,14 +131,19 @@ function TrialPanel({
   const prompt = asString(item.prompt);
 
   useEffect(() => {
-    started.current = Date.now();
-  }, [trial.trial_id]);
+    const assigned = Date.parse(trial.assigned_at);
+    started.current = Number.isFinite(assigned) && assigned <= Date.now() ? assigned : Date.now();
+    promptHeading.current?.focus();
+  }, [trial.trial_id, trial.assigned_at]);
+
+  const validCell = (value: string) =>
+    /^\d+$/.test(value.trim()) && Number(value) >= 0 && Number(value) <= 4;
 
   const ready =
     task === "rotation"
       ? Boolean(relation)
       : task === "navigation"
-        ? cell.column !== "" && cell.row !== ""
+        ? validCell(cell.column) && validCell(cell.row)
         : task === "scene"
           ? sceneText.trim().length > 0
           : task === "source"
@@ -160,7 +171,11 @@ function TrialPanel({
           }),
       };
     }
-    onAnswer(answer, confidence, Math.min(Date.now() - started.current, 600000));
+    onAnswer(
+      answer,
+      confidence,
+      Math.max(0, Math.min(Date.now() - started.current, 600000)),
+    );
   }
 
   return (
@@ -168,9 +183,11 @@ function TrialPanel({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div className="mono-label text-accent-glow/70">{trial.exercise_id.replaceAll("-", " ")}</div>
-          <h3 className="mt-1 font-display text-2xl">{prompt || "Exercise"}</h3>
+          <h3 ref={promptHeading} tabIndex={-1} className="mt-1 font-display text-2xl outline-none">
+            {prompt || "Exercise"}
+          </h3>
         </div>
-        <div className="text-right text-[11px] text-foreground/45">
+        <div className="text-right text-[11px] text-foreground/60">
           <div>{trial.dimension.replaceAll("_", " ")}</div>
           <div>difficulty {Math.round(trial.difficulty * 100)}%</div>
         </div>
@@ -180,7 +197,7 @@ function TrialPanel({
         {task === "rotation" ? (
           <div className="grid gap-4 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
             <Grid values={asStringList(item.left)} />
-            <span className="hidden text-center font-display text-2xl text-foreground/30 sm:block">→</span>
+            <span className="hidden text-center font-display text-2xl text-foreground/60 sm:block">→</span>
             <Grid values={asStringList(item.right)} />
             <div className="sm:col-span-3 flex gap-2">
               {["rotated", "mirrored"].map((option) => (
@@ -188,6 +205,7 @@ function TrialPanel({
                   key={option}
                   type="button"
                   onClick={() => setRelation(option)}
+                  aria-pressed={relation === option}
                   className={`rounded-lg border px-4 py-2 text-sm capitalize ${
                     relation === option
                       ? "border-accent/70 bg-accent/15 text-foreground"
@@ -215,8 +233,10 @@ function TrialPanel({
                 Column (0–4)
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={4}
+                  step={1}
                   value={cell.column}
                   onChange={(event) => setCell((current) => ({ ...current, column: event.target.value }))}
                   className="ml-2 w-16 rounded border border-surface-border bg-background/40 px-2 py-1 font-mono text-sm"
@@ -226,8 +246,10 @@ function TrialPanel({
                 Row (0–4)
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={4}
+                  step={1}
                   value={cell.row}
                   onChange={(event) => setCell((current) => ({ ...current, row: event.target.value }))}
                   className="ml-2 w-16 rounded border border-surface-border bg-background/40 px-2 py-1 font-mono text-sm"
@@ -239,52 +261,95 @@ function TrialPanel({
 
         {task === "scene" ? (
           <div>
-            <blockquote className="rounded-lg border border-surface-border bg-background/40 p-4 text-sm leading-7 text-foreground/80">
-              {asString(item.scene)}
-            </blockquote>
-            <label className="mt-3 block text-xs text-foreground/55" htmlFor="reconstruction">
-              Reconstruct the scene, one item per line: <span className="font-mono">object: attribute</span>
-            </label>
-            <textarea
-              id="reconstruction"
-              rows={4}
-              value={sceneText}
-              onChange={(event) => setSceneText(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm"
-              placeholder="lantern: brass"
-            />
+            {item.scaffold_visible !== true && !sceneHidden ? (
+              <div className="rounded-lg border border-surface-border bg-background/40 p-4">
+                <blockquote className="text-sm leading-7 text-foreground/80">
+                  {asString(item.scene)}
+                </blockquote>
+                <button
+                  type="button"
+                  onClick={() => setSceneHidden(true)}
+                  className="mt-3 rounded-lg border border-accent/40 px-4 py-2 text-sm text-foreground/80 hover:bg-accent/10"
+                >
+                  Hide scene and reconstruct
+                </button>
+              </div>
+            ) : (
+              <>
+                {item.scaffold_visible === true ? (
+                  <blockquote className="rounded-lg border border-surface-border bg-background/40 p-4 text-sm leading-7 text-foreground/80">
+                    {asString(item.scene)}
+                  </blockquote>
+                ) : (
+                  <p className="text-xs text-foreground/60">
+                    Scene hidden. Reconstruct from memory; the description is not shown while you
+                    answer.
+                  </p>
+                )}
+                <label className="mt-3 block text-xs text-foreground/55" htmlFor="reconstruction">
+                  Reconstruct the scene, one item per line: <span className="font-mono">object: attribute</span>
+                </label>
+                <textarea
+                  id="reconstruction"
+                  rows={4}
+                  value={sceneText}
+                  onChange={(event) => setSceneText(event.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm"
+                  placeholder="lantern: brass"
+                />
+              </>
+            )}
           </div>
         ) : null}
 
         {task === "source" ? (
           <div>
-            <div className="flex flex-wrap gap-2">
-              {asStringList(item.study).map((word) => (
-                <span key={word} className="rounded-full border border-surface-border px-3 py-1 text-sm">
-                  {word}
-                </span>
-              ))}
-            </div>
-            <div className="mt-5 rounded-lg border border-accent/30 bg-accent/5 p-4">
-              <span className="mono-label text-foreground/40">Probe</span>
-              <div className="mt-1 font-display text-3xl">{asString(item.probe)}</div>
-            </div>
-            <div className="mt-4 flex gap-2">
-              {["seen", "new"].map((option) => (
+            {!sourceHidden ? (
+              <div>
+                <div className="flex flex-wrap gap-2">
+                  {asStringList(item.study).map((word) => (
+                    <span key={word} className="rounded-full border border-surface-border px-3 py-1 text-sm">
+                      {word}
+                    </span>
+                  ))}
+                </div>
                 <button
-                  key={option}
                   type="button"
-                  onClick={() => setSource(option)}
-                  className={`rounded-lg border px-4 py-2 text-sm capitalize ${
-                    source === option
-                      ? "border-accent/70 bg-accent/15 text-foreground"
-                      : "border-surface-border text-foreground/60 hover:bg-surface"
-                  }`}
+                  onClick={() => setSourceHidden(true)}
+                  className="mt-4 rounded-lg border border-accent/40 px-4 py-2 text-sm text-foreground/80 hover:bg-accent/10"
                 >
-                  {option}
+                  Hide study list and show probe
                 </button>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs leading-5 text-foreground/60">
+                  Study list hidden. Judge the probe from memory; the list is not shown while you
+                  answer.
+                </p>
+                <div className="mt-4 rounded-lg border border-accent/30 bg-accent/5 p-4">
+                  <span className="mono-label text-foreground/60">Probe</span>
+                  <div className="mt-1 font-display text-3xl">{asString(item.probe)}</div>
+                </div>
+                <div className="mt-4 flex gap-2">
+                  {["seen", "new"].map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => setSource(option)}
+                      aria-pressed={source === option}
+                      className={`rounded-lg border px-4 py-2 text-sm capitalize ${
+                        source === option
+                          ? "border-accent/70 bg-accent/15 text-foreground"
+                          : "border-surface-border text-foreground/60 hover:bg-surface"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -297,7 +362,7 @@ function TrialPanel({
                     key={peg.name}
                     className="rounded-lg border border-surface-border bg-background/40 p-3"
                   >
-                    <div className="mono-label text-foreground/40">{peg.name}</div>
+                    <div className="mono-label text-foreground/60">{peg.name}</div>
                     <div className="mt-1 font-mono text-sm text-foreground/75">
                       {peg.blocks.length ? peg.blocks.join(" · ") : "—"}
                     </div>
@@ -334,6 +399,7 @@ function TrialPanel({
                   key={option}
                   type="button"
                   onClick={() => setChoice(option)}
+                  aria-pressed={choice === option}
                   className={`rounded-lg border px-3 py-2 text-left font-mono text-xs ${
                     choice === option
                       ? "border-accent/70 bg-accent/15 text-foreground"
@@ -349,20 +415,38 @@ function TrialPanel({
 
         {task === "sequence" ? (
           <div>
-            <div className="flex flex-wrap gap-3 rounded-lg border border-surface-border bg-background/40 p-4 text-3xl">
-              {asStringList(item.sequence).map((symbol, index) => (
-                <span key={`${symbol}-${index}`}>{symbol}</span>
-              ))}
-            </div>
-            <label className="mt-3 block text-xs text-foreground/55" htmlFor="sequence-answer">
-              Reconstruct the order, separated by spaces or commas.
-            </label>
-            <input
-              id="sequence-answer"
-              value={sequence}
-              onChange={(event) => setSequence(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm"
-            />
+            {!sequenceHidden ? (
+              <div className="rounded-lg border border-surface-border bg-background/40 p-4">
+                <div className="flex flex-wrap gap-3 text-3xl">
+                  {asStringList(item.sequence).map((symbol, index) => (
+                    <span key={`${symbol}-${index}`}>{symbol}</span>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSequenceHidden(true)}
+                  className="mt-3 rounded-lg border border-accent/40 px-4 py-2 text-sm text-foreground/80 hover:bg-accent/10"
+                >
+                  Hide sequence and reconstruct
+                </button>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-foreground/60">
+                  Sequence hidden. Reconstruct it from memory; the symbols are not shown while you
+                  answer.
+                </p>
+                <label className="mt-3 block text-xs text-foreground/55" htmlFor="sequence-answer">
+                  Reconstruct the order, separated by spaces or commas.
+                </label>
+                <input
+                  id="sequence-answer"
+                  value={sequence}
+                  onChange={(event) => setSequence(event.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm"
+                />
+              </>
+            )}
           </div>
         ) : null}
       </div>
@@ -385,8 +469,18 @@ function TrialPanel({
 }
 
 function Grid({ values }: { values: string[] }) {
+  const filled = values.flatMap((row, y) =>
+    row
+      .split("")
+      .map((cell, x) => (cell === "■" ? `row ${y + 1}, column ${x + 1}` : null))
+      .filter((item): item is string => item !== null),
+  );
   return (
-    <div className="grid w-fit grid-cols-3 gap-1 rounded-lg border border-surface-border bg-background/40 p-2">
+    <div
+      role="img"
+      aria-label={`3 by 3 grid. Filled cells: ${filled.length ? filled.join("; ") : "none"}.`}
+      className="grid w-fit grid-cols-3 gap-1 rounded-lg border border-surface-border bg-background/40 p-2"
+    >
       {values.flatMap((row, y) =>
         row.split("").map((cell, x) => (
           <span
@@ -395,7 +489,7 @@ function Grid({ values }: { values: string[] }) {
             className={`grid h-9 w-9 place-items-center rounded-sm border text-lg ${
               cell === "■"
                 ? "border-accent/50 bg-accent/25 text-accent-glow"
-                : "border-surface-border/50 bg-surface/20 text-foreground/25"
+                : "border-surface-border/50 bg-surface/20 text-foreground/60"
             }`}
           >
             {cell}
@@ -408,6 +502,7 @@ function Grid({ values }: { values: string[] }) {
 
 export default function PlatformSessionRunner({ sessionId }: { sessionId: string }) {
   const router = useRouter();
+  const runSingleFlight = useSingleFlight();
   const [snapshot, setSnapshot] = useState<SessionSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -419,24 +514,35 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
   const [result, setResult] = useState<AnswerResult | null>(null);
   const [reflection, setReflection] = useState({ vividness: 6, control: 6, comfort: 7, agency: 7, note: "" });
   const [decision, setDecision] = useState("");
+  const [comfortNow, setComfortNow] = useState(7);
   const [stageNote, setStageNote] = useState("");
   const [retention, setRetention] = useState<RetentionTask | null>(null);
   const [retentionText, setRetentionText] = useState("");
   const [retentionScore, setRetentionScore] = useState<number | null>(null);
+  const [retentionHidden, setRetentionHidden] = useState(false);
+  const [retentionConfidence, setRetentionConfidence] = useState(6);
   const [retentionTwo, setRetentionTwo] = useState<RetentionTask | null>(null);
   const [retentionTwoText, setRetentionTwoText] = useState("");
   const [retentionTwoScore, setRetentionTwoScore] = useState<number | null>(null);
+  const [retentionTwoHidden, setRetentionTwoHidden] = useState(false);
+  const [retentionTwoConfidence, setRetentionTwoConfidence] = useState(6);
   const [parallel, setParallel] = useState<ParallelFormResult | null>(null);
   const [revealObjective, setRevealObjective] = useState(false);
   const elapsedRef = useRef(0);
+  const retentionStarted = useRef(0);
+  const retentionTwoStarted = useRef(0);
+  const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     try {
       const next = await platformApi.getSession(sessionId);
+      if (seq !== loadSeq.current) return null;
       setSnapshot(next);
       setError(null);
       return next;
     } catch (cause) {
+      if (seq !== loadSeq.current) return null;
       setError(cause instanceof Error ? cause.message : "Could not load the session");
       return null;
     }
@@ -444,20 +550,33 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
 
   useEffect(() => {
     let active = true;
+    const seq = ++loadSeq.current;
     platformApi
       .getSession(sessionId)
       .then((next) => {
-        if (!active) return;
+        if (!active || seq !== loadSeq.current) return;
         setSnapshot(next);
         setError(null);
       })
       .catch((cause: Error) => {
-        if (active) setError(cause.message);
+        if (active && seq === loadSeq.current) setError(cause.message);
       });
     return () => {
       active = false;
     };
   }, [sessionId]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [load]);
 
   const phase = snapshot?.session.phase ?? "baseline";
   const phaseIndex = PHASE_ORDER.indexOf(phase);
@@ -475,67 +594,127 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
   );
 
   async function advance(payload: Record<string, unknown> = {}, notes = "") {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await platformApi.advance(sessionId, { payload, notes });
-      setSnapshot(next);
-      setResult(null);
-      setDecision("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not advance");
-    } finally {
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        const next = await platformApi.advance(sessionId, {
+          payload,
+          notes,
+          from_phase: phase,
+        });
+        setSnapshot(next);
+        setResult(null);
+        setDecision("");
+      } catch (cause) {
+        if (cause instanceof PlatformApiError && cause.status === 409) {
+          await load();
+          setError(
+            cause.message ||
+              "This session changed in another tab. The latest state is shown.",
+          );
+        } else {
+          setError(cause instanceof Error ? cause.message : "Could not advance");
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
   async function answer(trial: OpenTrial, payload: Record<string, unknown>, confidence: number, latency: number) {
-    setBusy(true);
-    setError(null);
-    try {
-      const next = await platformApi.answer(sessionId, {
-        trial_id: trial.trial_id,
-        answer: payload,
-        confidence,
-        latency_ms: latency,
-      });
-      setResult(next);
-      setSnapshot((current) => {
-        if (!current) return current;
-        const answeredTrial: TrialSummary = {
-          ...next.trial,
-          phase: current.session.phase,
-          trial_index: trial.trial_index,
-          status: "answered",
-        };
-        return {
-          ...current,
-          open_trial: next.next_trial,
-          trials: [...current.trials.filter((item) => item.trial_id !== trial.trial_id), answeredTrial],
-        };
-      });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not score the trial");
-    } finally {
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        const next = await platformApi.answer(sessionId, {
+          trial_id: trial.trial_id,
+          answer: payload,
+          confidence,
+          latency_ms: latency,
+        });
+        setResult(next);
+        setSnapshot((current) => {
+          if (!current) return current;
+          const answeredTrial: TrialSummary = {
+            ...next.trial,
+            phase: current.session.phase,
+            trial_index: trial.trial_index,
+            status: "answered",
+          };
+          return {
+            ...current,
+            open_trial: next.next_trial,
+            trials: [...current.trials.filter((item) => item.trial_id !== trial.trial_id), answeredTrial],
+          };
+        });
+      } catch (cause) {
+        if (cause instanceof PlatformApiError && cause.status === 409) {
+          await load();
+          setError(
+            /already answered/i.test(cause.message)
+              ? "This trial was already answered. The latest state is shown."
+              : cause.message,
+          );
+        } else {
+          setError(cause instanceof Error ? cause.message : "Could not score the trial");
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
   async function completeStage() {
     const stage = currentStage;
     if (!stage) return;
-    setBusy(true);
-    try {
-      await platformApi.completeStage(sessionId, stage.stage_id, decision || null, elapsedRef.current);
-      setDecision("");
-      setStageNote("");
-      setRevealObjective(false);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not record the stage");
-    } finally {
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      try {
+        await platformApi.completeStage(
+          sessionId,
+          stage.stage_id,
+          decision || null,
+          elapsedRef.current,
+          stageNote.trim(),
+        );
+        setDecision("");
+        setStageNote("");
+        setRevealObjective(false);
+        await load();
+      } catch (cause) {
+        if (cause instanceof PlatformApiError && cause.status === 409) {
+          await load();
+          setError(
+            cause.message.includes("already completed")
+              ? "This stage was already completed. The latest state is shown."
+              : cause.message,
+          );
+        } else {
+          setError(cause instanceof Error ? cause.message : "Could not record the stage");
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
+  }
+
+  async function startNextTrial() {
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        await platformApi.nextTrial(sessionId);
+        await load();
+      } catch (cause) {
+        if (cause instanceof PlatformApiError && cause.status === 409) {
+          await load();
+        }
+        setError(cause instanceof Error ? cause.message : "Could not start the next trial");
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
   async function completeStep() {
@@ -543,26 +722,45 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
     const completed = new Set(snapshot?.preparation?.completed_steps ?? []);
     const next = protocol?.steps.find((step) => !completed.has(step.index));
     if (!next) return;
-    setBusy(true);
-    try {
-      await platformApi.completeStep(sessionId, next.index, null);
-      await load();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not record the step");
-    } finally {
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      try {
+        await platformApi.completeStep(sessionId, next.index, comfortNow);
+        await load();
+      } catch (cause) {
+        if (cause instanceof PlatformApiError && cause.status === 409) {
+          await load();
+          setError(
+            cause.message.includes("already completed")
+              ? "This step was already completed. The latest state is shown."
+              : cause.message,
+          );
+        } else {
+          setError(cause instanceof Error ? cause.message : "Could not record the step");
+        }
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
   async function submitReflection() {
     setBusy(true);
     try {
       await platformApi.reflection(sessionId, reflection);
-      await advance({}, "reflection recorded");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not record the reflection");
-      setBusy(false);
+      if (!(cause instanceof PlatformApiError) || cause.status !== 409) {
+        setError(cause instanceof Error ? cause.message : "Could not record the reflection");
+        setBusy(false);
+        return;
+      }
+      if (!/already recorded/i.test(cause.message)) {
+        setError(cause.message);
+        setBusy(false);
+        return;
+      }
     }
+    await advance({}, "reflection recorded");
   }
 
   async function loadRetention(followupId: string, form = 1) {
@@ -573,10 +771,15 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
       if (form === 2) {
         setRetentionTwo(task);
         setRetentionTwoText("");
-        if (task.status === "answered" && task.score !== null) setRetentionTwoScore(task.score);
+        setRetentionTwoHidden(task.status === "answered");
+        setRetentionTwoScore(task.status === "answered" ? task.score : null);
+        if (task.status !== "answered") retentionTwoStarted.current = Date.now();
       } else {
         setRetention(task);
-        if (task.status === "answered" && task.score !== null) setRetentionScore(task.score);
+        setRetentionText("");
+        setRetentionHidden(task.status === "answered");
+        setRetentionScore(task.status === "answered" ? task.score : null);
+        if (task.status !== "answered") retentionStarted.current = Date.now();
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load the retention task");
@@ -603,13 +806,14 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
     setBusy(true);
     setError(null);
     try {
+      const started = form === 2 ? retentionTwoStarted.current : retentionStarted.current;
       const result = await platformApi.answerRetention(
         sessionId,
         followupId,
         task.trial_id,
         { objects: reconstruction(text) },
-        6,
-        0,
+        form === 2 ? retentionTwoConfidence : retentionConfidence,
+        started ? Math.max(0, Math.min(Date.now() - started, 600000)) : 0,
       );
       if (form === 2) {
         setRetentionTwoScore(result.score);
@@ -624,7 +828,12 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
       }
       if (result.parallel_form) setParallel(result.parallel_form);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not submit the retention task");
+      if (cause instanceof PlatformApiError && cause.status === 409) {
+        await loadRetention(followupId, form);
+        setError("This retention answer was already recorded. The scored task is shown.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not submit the retention task");
+      }
     } finally {
       setBusy(false);
     }
@@ -636,7 +845,12 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
       const next = await platformApi.completeFollowup(sessionId, followupId, reflection);
       setSnapshot(next);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not complete the follow-up");
+      if (cause instanceof PlatformApiError && cause.status === 409) {
+        await load();
+        setError("This follow-up was already completed. The latest state is shown.");
+      } else {
+        setError(cause instanceof Error ? cause.message : "Could not complete the follow-up");
+      }
     } finally {
       setBusy(false);
     }
@@ -767,7 +981,8 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
   const completedSteps = new Set(preparation?.completed_steps ?? []);
   const currentStep = protocol?.steps.find((step) => !completedSteps.has(step.index)) ?? null;
   const scheduledFollowup = session.followups.find((item) => item.status === "scheduled") ?? null;
-  const targetTrials = Number(snapshot.current_phase?.config?.trials ?? 1);
+  const followupEarly = scheduledFollowup ? new Date(scheduledFollowup.due_at) > new Date() : false;
+  const targetTrials = Number(snapshot.current_phase?.config?.trials ?? 0);
   const phaseTrialCount = answered.filter((trial) => trial.phase === phase).length;
 
   return (
@@ -776,23 +991,52 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
         <div className="mx-auto w-full max-w-5xl px-4 py-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <Link href="/platform" className="mono-label text-foreground/40 hover:text-foreground/70">
+              <Link href="/platform" className="mono-label text-foreground/60 hover:text-foreground/70">
                 ← IMAGINA
               </Link>
               <h1 className="mt-2 max-w-2xl font-display text-3xl leading-tight">{session.goal}</h1>
-              <div className="mt-2 text-xs text-foreground/45">
+              <div className="mt-2 text-xs text-foreground/60">
                 {workflow.title} · {snapshot.claims.operating_ceiling} · {session.status}
               </div>
             </div>
             <div className="flex gap-2">
+              {session.status === "active" || session.status === "paused" ? (
+                <RoundButton
+                  tone="danger"
+                  onClick={async () => {
+                    if (!window.confirm("End this session now? The current script stops and remaining phases are not completed.")) {
+                      return;
+                    }
+                    setBusy(true);
+                    try {
+                      await platformApi.cancel(sessionId);
+                      router.push("/platform");
+                    } catch (cause) {
+                      setError(cause instanceof Error ? cause.message : "Could not end the session");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                  disabled={busy}
+                >
+                  End session
+                </RoundButton>
+              ) : null}
               {session.status === "active" ? (
                 <RoundButton
                   tone="quiet"
                   onClick={async () => {
                     setBusy(true);
-                    const next = await platformApi.pause(sessionId).catch(() => null);
-                    if (next) setSnapshot(next);
-                    setBusy(false);
+                    try {
+                      const next = await platformApi.pause(sessionId);
+                      setSnapshot(next);
+                      setError(null);
+                    } catch (cause) {
+                      await load();
+                      setError(cause instanceof Error ? cause.message : "Could not pause the session");
+                    } finally {
+                      setBusy(false);
+                    }
                   }}
                   disabled={busy}
                 >
@@ -803,9 +1047,16 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 <RoundButton
                   onClick={async () => {
                     setBusy(true);
-                    const next = await platformApi.resume(sessionId).catch(() => null);
-                    if (next) setSnapshot(next);
-                    setBusy(false);
+                    try {
+                      const next = await platformApi.resume(sessionId);
+                      setSnapshot(next);
+                      setError(null);
+                    } catch (cause) {
+                      await load();
+                      setError(cause instanceof Error ? cause.message : "Could not resume the session");
+                    } finally {
+                      setBusy(false);
+                    }
                   }}
                   disabled={busy}
                 >
@@ -828,7 +1079,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                       ? "border-accent/60 bg-accent/10 text-foreground"
                       : done && inWorkflow
                         ? "border-signal/25 text-signal/80"
-                        : "border-surface-border/60 text-foreground/30"
+                        : "border-surface-border/60 text-foreground/60"
                   }`}
                 >
                   {item}
@@ -859,13 +1110,21 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
             <p className="mt-2 text-sm leading-6 text-foreground/55">{snapshot.current_phase?.instructions}</p>
           </section>
 
-          {(phase === "baseline" || phase === "training") && openTrial ? (
+          {(phase === "baseline" || phase === "training") && openTrial && snapshot.session.status === "active" ? (
             <TrialPanel
               key={openTrial.trial_id}
               trial={openTrial}
               busy={busy}
               onAnswer={(payload, confidence, latency) => answer(openTrial, payload, confidence, latency)}
             />
+          ) : null}
+
+          {(phase === "baseline" || phase === "training") &&
+          openTrial &&
+          snapshot.session.status !== "active" ? (
+            <p role="status" className="rounded-xl border border-surface-border p-4 text-sm text-foreground/65">
+              This session is {snapshot.session.status}. Resume it to answer the open trial.
+            </p>
           ) : null}
 
           {result && (phase === "baseline" || phase === "training") ? (
@@ -879,7 +1138,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 <span className="font-medium">
                   Score {Math.round(result.score * 100)}% · {result.correct ? "correct" : "recorded"}
                 </span>
-                <span className="text-xs text-foreground/45">
+                <span className="text-xs text-foreground/60">
                   confidence {result.confidence}/10 · next difficulty {Math.round(result.next_difficulty * 100)}%
                 </span>
               </div>
@@ -900,7 +1159,11 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
               title="No open trial"
               body={`Answered ${phaseTrialCount} of ${targetTrials} trials in this phase.`}
               action={
-                phaseTrialCount > 0 ? (
+                phaseTrialCount < targetTrials ? (
+                  <RoundButton onClick={() => void startNextTrial()} disabled={busy}>
+                    Start next trial
+                  </RoundButton>
+                ) : phaseTrialCount > 0 ? (
                   <RoundButton onClick={() => advance({}, "phase complete")} disabled={busy}>
                     Continue
                   </RoundButton>
@@ -922,7 +1185,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
               </div>
               {currentStep ? (
                 <div className="mt-4 rounded-lg border border-surface-border bg-background/40 p-4">
-                  <div className="mono-label text-foreground/40">
+                  <div className="mono-label text-foreground/60">
                     Step {currentStep.index + 1} · {currentStep.title}
                   </div>
                   <p className="mt-2 text-sm leading-7 text-foreground/80">{currentStep.narration}</p>
@@ -931,26 +1194,29 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                     text={`${currentStep.title}. ${currentStep.narration}`}
                   />
                   <BreathingPacer />
-                  <div className="mt-3 text-[11px] text-foreground/40">
+                  <div className="mt-3 max-w-xs">
+                    <Slider label="Comfort now" value={comfortNow} onChange={setComfortNow} />
+                  </div>
+                  <div className="mt-3 text-[11px] text-foreground/60">
                     Suggested {Math.round(currentStep.duration_seconds / 10) * 10}s · {protocol.controls.join(" / ")}
                   </div>
                 </div>
               ) : (
                 <p className="mt-4 text-sm text-signal/80">All steps complete. Continue when ready.</p>
               )}
-              <p className="mt-3 text-[11px] leading-5 text-foreground/40">{protocol.stop_instruction}</p>
+              <p className="mt-3 text-[11px] leading-5 text-foreground/60">{protocol.stop_instruction}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {currentStep ? (
                   <RoundButton onClick={completeStep} disabled={busy}>
                     Mark step complete
                   </RoundButton>
                 ) : (
-                  <RoundButton onClick={() => advance({ comfort_after: reflection.comfort })} disabled={busy}>
+                  <RoundButton onClick={() => advance({ comfort_after: comfortNow })} disabled={busy}>
                     Continue to experience
                   </RoundButton>
                 )}
-                <RoundButton tone="danger" onClick={() => advance({ stopped: true })} disabled={busy}>
-                  Stop preparation
+                <RoundButton tone="quiet" onClick={() => advance({ stopped: true })} disabled={busy}>
+                  Skip preparation
                 </RoundButton>
               </div>
             </div>
@@ -981,20 +1247,20 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                     <div className="mono-label text-accent-glow/70">simulation · scripted</div>
                     <h3 className="mt-1 font-display text-2xl">{scenario.title}</h3>
                   </div>
-                  <span className="text-[11px] text-foreground/40">
+                  <span className="text-[11px] text-foreground/60">
                     {completedStages.size}/{scenario.stages.length} stages
                   </span>
                 </div>
-                <p className="mt-2 text-xs leading-5 text-foreground/45">{scenario.simulation_disclosure}</p>
+                <p className="mt-2 text-xs leading-5 text-foreground/60">{scenario.simulation_disclosure}</p>
                 {scenario.characters.length ? (
                   <div className="mt-3 rounded-lg border border-surface-border bg-background/30 p-3">
-                    <div className="mono-label text-foreground/40">Cast · scripted reactions</div>
+                    <div className="mono-label text-foreground/60">Cast · scripted reactions</div>
                     <ul className="mt-2 space-y-1">
                       {scenario.characters.map((character) => (
                         <li key={character.character_id} className="text-xs leading-5 text-foreground/60">
                           <span className="text-foreground/85">{character.name}</span> · {character.role}
                           {character.objective ? (
-                            <span className="block text-foreground/40">{character.objective}</span>
+                            <span className="block text-foreground/60">{character.objective}</span>
                           ) : null}
                         </li>
                       ))}
@@ -1008,11 +1274,11 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                       {characterTurns.map((turn) => (
                         <li key={`${turn.stage_id}-${turn.at}`} className="text-xs leading-5 text-foreground/70">
                           <span className="text-foreground/90">{turn.character_name}</span>{" "}
-                          <span className="text-foreground/35">after “{turn.decision}”</span>
+                          <span className="text-foreground/60">after “{turn.decision}”</span>
                           <span className="block">{turn.line}</span>
                           {turn.alternatives?.length ? (
-                            <details className="mt-1 text-foreground/45">
-                              <summary className="cursor-pointer text-[11px] text-foreground/40">
+                            <details className="mt-1 text-foreground/60">
+                              <summary className="cursor-pointer text-[11px] text-foreground/60">
                                 Other path not taken
                               </summary>
                               <ul className="mt-1 space-y-1 border-l border-surface-border pl-2">
@@ -1034,12 +1300,12 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 ) : null}
                 {currentStage ? (
                   <div className="mt-4 rounded-lg border border-surface-border bg-background/40 p-4">
-                    <div className="mono-label text-foreground/40">
+                    <div className="mono-label text-foreground/60">
                       Stage {completedStages.size + 1} · {currentStage.title}
                     </div>
                     <p className="mt-2 text-sm leading-7 text-foreground/80">{currentStage.prompt}</p>
                     {experience.scaffolding?.objective_visible || revealObjective ? (
-                      <p className="mt-1 text-xs text-foreground/45">{currentStage.objective}</p>
+                      <p className="mt-1 text-xs text-foreground/60">{currentStage.objective}</p>
                     ) : (
                       <div className="mt-1">
                         <button
@@ -1049,13 +1315,14 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                         >
                           Reveal stage objective
                         </button>
-                        <p className="mt-1 text-[11px] leading-5 text-foreground/35">
+                        <p className="mt-1 text-[11px] leading-5 text-foreground/60">
                           {experience.scaffolding?.support_note}
                         </p>
                       </div>
                     )}
                 <StageTimer
                   key={currentStage.stage_id}
+                  storageKey={`${sessionId}:${currentStage.stage_id}`}
                   targetSeconds={currentStage.duration_seconds}
                   onChange={(seconds) => {
                     elapsedRef.current = seconds;
@@ -1070,6 +1337,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                               key={option}
                               type="button"
                               onClick={() => setDecision(option)}
+                              aria-pressed={decision === option}
                               className={`rounded-lg border px-3 py-1.5 text-xs capitalize ${
                                 decision === option
                                   ? "border-accent/70 bg-accent/15"
@@ -1082,13 +1350,14 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                         </div>
                       </fieldset>
                     ))}
-                    <label className="mt-3 block text-xs text-foreground/45" htmlFor="stage-note">
+                    <label className="mt-3 block text-xs text-foreground/60" htmlFor="stage-note">
                       Optional note
                     </label>
                     <input
                       id="stage-note"
                       value={stageNote}
                       onChange={(event) => setStageNote(event.target.value)}
+                      maxLength={2000}
                       className="mt-1 w-full rounded border border-surface-border bg-background/40 px-2 py-1.5 text-sm"
                     />
                     <div className="mt-3">
@@ -1114,7 +1383,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
           {phase === "reflection" ? (
             <div className="glass space-y-4 p-5">
               <h3 className="font-display text-2xl">Reflect separately</h3>
-              <p className="text-xs leading-5 text-foreground/45">
+              <p className="text-xs leading-5 text-foreground/60">
                 These are four separate self-reports, not an ability score. Vividness is subjective; control and
                 agency are about your experience in this session.
               </p>
@@ -1147,6 +1416,12 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                     Scheduled for {new Date(scheduledFollowup.due_at).toLocaleString()}. This is an unpractised
                     retention check, not a practice score.
                   </p>
+                  {followupEarly ? (
+                    <p className="text-xs leading-5 text-amber-200/80">
+                      Completing now is recorded as an early follow-up. It is still saved, but it is not a
+                      valid delayed-retention observation.
+                    </p>
+                  ) : null}
                   <div className="rounded-xl border border-surface-border bg-surface/20 p-4">
                     <h4 className="font-display text-lg">Held-out reconstruction</h4>
                     <p className="mt-1 text-xs leading-5 text-foreground/50">
@@ -1161,24 +1436,56 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                       </RoundButton>
                     ) : (
                       <>
-                        <blockquote className="mt-3 border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
-                          {retention.task.scene}
-                        </blockquote>
-                        <label
-                          htmlFor="retention-reconstruction"
-                          className="mt-3 block text-xs text-foreground/55"
-                        >
-                          Reconstruct the scene, one item per line:{" "}
-                          <span className="font-mono">object: attribute</span>
-                        </label>
-                        <textarea
-                          id="retention-reconstruction"
-                          rows={4}
-                          value={retentionText}
-                          onChange={(event) => setRetentionText(event.target.value)}
-                          disabled={retention.status === "answered"}
-                          className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm disabled:opacity-50"
-                        />
+                        {!retentionHidden ? (
+                          <div className="mt-3">
+                            <blockquote className="border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
+                              {retention.task.scene}
+                            </blockquote>
+                            <button
+                              type="button"
+                              onClick={() => setRetentionHidden(true)}
+                              className="mt-3 rounded-lg border border-accent/40 px-4 py-2 text-sm text-foreground/80 hover:bg-accent/10"
+                            >
+                              Hide scene and reconstruct
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            {retention.status === "answered" ? (
+                              <blockquote className="mt-3 border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
+                                {retention.task.scene}
+                              </blockquote>
+                            ) : (
+                              <p className="mt-3 text-xs leading-5 text-foreground/60">
+                                Scene hidden. Reconstruct it from memory; the description is not shown
+                                while you answer.
+                              </p>
+                            )}
+                            <label
+                              htmlFor="retention-reconstruction"
+                              className="mt-3 block text-xs text-foreground/55"
+                            >
+                              Reconstruct the scene, one item per line:{" "}
+                              <span className="font-mono">object: attribute</span>
+                            </label>
+                            <textarea
+                              id="retention-reconstruction"
+                              rows={4}
+                              value={retentionText}
+                              onChange={(event) => setRetentionText(event.target.value)}
+                              disabled={retention.status === "answered"}
+                              className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm disabled:opacity-50"
+                            />
+                            <div className="mt-3">
+                              <Slider
+                                label="How confident are you in this reconstruction?"
+                                value={retentionConfidence}
+                                onChange={setRetentionConfidence}
+                                hint="0 = guessed, 10 = certain. Recorded as self-report, separate from the objective score."
+                              />
+                            </div>
+                          </>
+                        )}
                         {retentionScore === null ? (
                           <RoundButton
                             onClick={() => void submitRetention(scheduledFollowup.followup_id)}
@@ -1216,24 +1523,56 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                           form-to-form consistency at one occasion; they are not a reliability
                           coefficient and not evidence of improvement.
                         </p>
-                        <blockquote className="mt-3 border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
-                          {retentionTwo.task.scene}
-                        </blockquote>
-                        <label
-                          htmlFor="retention-two-reconstruction"
-                          className="mt-3 block text-xs text-foreground/55"
-                        >
-                          Reconstruct the second scene, one item per line:{" "}
-                          <span className="font-mono">object: attribute</span>
-                        </label>
-                        <textarea
-                          id="retention-two-reconstruction"
-                          rows={4}
-                          value={retentionTwoText}
-                          onChange={(event) => setRetentionTwoText(event.target.value)}
-                          disabled={retentionTwo.status === "answered"}
-                          className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm disabled:opacity-50"
-                        />
+                        {!retentionTwoHidden ? (
+                          <div className="mt-3">
+                            <blockquote className="border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
+                              {retentionTwo.task.scene}
+                            </blockquote>
+                            <button
+                              type="button"
+                              onClick={() => setRetentionTwoHidden(true)}
+                              className="mt-3 rounded-lg border border-accent/40 px-4 py-2 text-sm text-foreground/80 hover:bg-accent/10"
+                            >
+                              Hide second scene and reconstruct
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            {retentionTwo.status === "answered" ? (
+                              <blockquote className="mt-3 border-l-2 border-accent/40 pl-3 text-sm leading-6 text-foreground/70">
+                                {retentionTwo.task.scene}
+                              </blockquote>
+                            ) : (
+                              <p className="mt-3 text-xs leading-5 text-foreground/60">
+                                Second scene hidden. Reconstruct it from memory without consulting the
+                                first form.
+                              </p>
+                            )}
+                            <label
+                              htmlFor="retention-two-reconstruction"
+                              className="mt-3 block text-xs text-foreground/55"
+                            >
+                              Reconstruct the second scene, one item per line:{" "}
+                              <span className="font-mono">object: attribute</span>
+                            </label>
+                            <textarea
+                              id="retention-two-reconstruction"
+                              rows={4}
+                              value={retentionTwoText}
+                              onChange={(event) => setRetentionTwoText(event.target.value)}
+                              disabled={retentionTwo.status === "answered"}
+                              className="mt-1.5 w-full rounded-lg border border-surface-border bg-background/40 px-3 py-2 text-sm disabled:opacity-50"
+                            />
+                            <div className="mt-3">
+                              <Slider
+                                label="How confident are you in this second reconstruction?"
+                                value={retentionTwoConfidence}
+                                onChange={setRetentionTwoConfidence}
+                                hint="Recorded as self-report, separate from the objective score."
+                              />
+                            </div>
+                          </>
+                        )}
                         {retentionTwoScore === null ? (
                           <RoundButton
                             onClick={() => void submitRetention(scheduledFollowup.followup_id, 2)}
@@ -1250,14 +1589,14 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                     ) : null}
                     {parallel ? (
                       <div className="mt-3 rounded-lg border border-surface-border bg-background/40 p-3 text-xs leading-5 text-foreground/55">
-                        <span className="font-mono text-[10px] text-foreground/40">
+                        <span className="font-mono text-[10px] text-foreground/60">
                           {parallel.label}
                         </span>
                         <p className="mt-1">
                           Mean {Math.round(parallel.mean * 100)}% · absolute difference{" "}
                           {Math.round(parallel.absolute_difference * 100)} points.
                         </p>
-                        <p className="mt-1 text-foreground/35">{parallel.note}</p>
+                        <p className="mt-1 text-foreground/60">{parallel.note}</p>
                       </div>
                     ) : null}
                   </div>
@@ -1286,7 +1625,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link
                   href="/platform/progress"
-                  className="inline-flex min-h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white"
+                  className="inline-flex min-h-10 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white"
                 >
                   Personal progress
                 </Link>
@@ -1338,7 +1677,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 </Link>
               </div>
               {phaseExport ? (
-                <p role="status" className="mt-4 text-xs leading-5 text-foreground/40">
+                <p role="status" className="mt-4 text-xs leading-5 text-foreground/60">
                   Phase summary downloaded · {phaseExport.rowCount} row
                   {phaseExport.rowCount === 1 ? "" : "s"} · descriptive only, not an efficacy or
                   transfer estimate.
@@ -1354,7 +1693,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                   <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-all rounded bg-background/60 p-2 font-mono text-[11px] text-foreground/55">
 {`python scripts/verify_signed_export.py <bundle-file> --expected-fingerprint ${signedExport.keyId}`}
                   </pre>
-                  <p className="mt-2 text-foreground/35">
+                  <p className="mt-2 text-foreground/60">
                     This proves the bundle matches this local key. It does not prove who signed it, when, or that
                     any external body approved the session. Obtain the fingerprint through a separate channel before
                     pinning it.
@@ -1366,22 +1705,22 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
 
           {audit ? (
             <div className="glass p-6">
-              <div className="mono-label text-foreground/40">Audit trail</div>
+              <div className="mono-label text-foreground/60">Audit trail</div>
               <h3 className="mt-2 font-display text-2xl">Every recorded event, in order.</h3>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-foreground/55">
                 {audit.event_count} events · sequence {audit.contiguous ? "intact" : "has a gap"} ·{" "}
                 <span className="font-mono text-xs">{audit.digest_sha256.slice(0, 16)}…</span>
               </p>
-              <p className="mt-1 text-xs leading-5 text-foreground/35">{audit.digest_note}</p>
+              <p className="mt-1 text-xs leading-5 text-foreground/60">{audit.digest_note}</p>
               <ol className="mt-4 max-h-96 space-y-1 overflow-y-auto pr-2">
                 {audit.events.map((event) => (
                   <li key={event.seq} className="rounded-lg border border-surface-border/70 px-3 py-2 text-sm">
                     <details>
                       <summary className="cursor-pointer text-foreground/65">
-                        <span className="font-mono text-xs text-foreground/35">#{event.seq}</span>{" "}
-                        {event.type} <span className="text-foreground/35">· {event.phase}</span>
+                        <span className="font-mono text-xs text-foreground/60">#{event.seq}</span>{" "}
+                        {event.type} <span className="text-foreground/60">· {event.phase}</span>
                       </summary>
-                      <p className="mt-1 font-mono text-[11px] text-foreground/35">{event.created_at}</p>
+                      <p className="mt-1 font-mono text-[11px] text-foreground/60">{event.created_at}</p>
                       <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all rounded bg-background/60 p-2 font-mono text-[11px] text-foreground/55">
                         {JSON.stringify(event.payload, null, 2)}
                       </pre>
@@ -1397,24 +1736,24 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
 
         <aside className="space-y-4">
           <div className="rounded-xl border border-surface-border bg-surface/20 p-4">
-            <div className="mono-label text-foreground/40">Evidence trail</div>
+            <div className="mono-label text-foreground/60">Evidence trail</div>
             <dl className="mt-3 space-y-2 text-xs">
               <div className="flex justify-between">
-                <dt className="text-foreground/45">Trials answered</dt>
+                <dt className="text-foreground/60">Trials answered</dt>
                 <dd className="font-mono text-foreground/75">{answered.length}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-foreground/45">This phase</dt>
+                <dt className="text-foreground/60">This phase</dt>
                 <dd className="font-mono text-foreground/75">
-                  {phaseTrialCount}/{targetTrials}
+                  {targetTrials > 0 ? `${phaseTrialCount}/${targetTrials}` : "-"}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-foreground/45">Policy</dt>
+                <dt className="text-foreground/60">Policy</dt>
                 <dd className="font-mono text-foreground/75">{snapshot.policy.version}</dd>
               </div>
               <div className="flex justify-between gap-3">
-                <dt className="text-foreground/45">Goal focus</dt>
+                <dt className="text-foreground/60">Goal focus</dt>
                 <dd className="text-right font-mono text-[11px] text-foreground/75">
                   {(snapshot.policy.selected_goal_dimensions?.length
                     ? snapshot.policy.selected_goal_dimensions
@@ -1425,7 +1764,7 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-foreground/45">Difficulty ceiling</dt>
+                <dt className="text-foreground/60">Difficulty ceiling</dt>
                 <dd className="font-mono text-foreground/75">
                   {snapshot.policy.difficulty_cap != null
                     ? snapshot.policy.difficulty_cap.toFixed(2)
@@ -1433,18 +1772,18 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-foreground/45">Composite</dt>
+                <dt className="text-foreground/60">Composite</dt>
                 <dd className="font-mono text-foreground/75">none</dd>
               </div>
             </dl>
             {openTrial?.policy ? (
-              <p className="mt-3 border-t border-surface-border pt-3 text-[11px] leading-5 text-foreground/45">
+              <p className="mt-3 border-t border-surface-border pt-3 text-[11px] leading-5 text-foreground/60">
                 {openTrial.policy.rationale}
               </p>
             ) : null}
           </div>
           <div className="rounded-xl border border-surface-border bg-surface/20 p-4">
-            <div className="mono-label text-foreground/40">World</div>
+            <div className="mono-label text-foreground/60">World</div>
             <p className="mt-2 text-xs leading-5 text-foreground/55">
               {experience.world
                 ? `${experience.world.name}. Seed ${experience.world.seed}. Procedural specification, not a rendered scan.`
@@ -1452,11 +1791,11 @@ export default function PlatformSessionRunner({ sessionId }: { sessionId: string
             </p>
           </div>
           <div className="rounded-xl border border-surface-border bg-surface/20 p-4">
-            <div className="mono-label text-foreground/40">Session</div>
-            <p className="mt-2 break-all font-mono text-[10px] leading-5 text-foreground/40">
+            <div className="mono-label text-foreground/60">Session</div>
+            <p className="mt-2 break-all font-mono text-[10px] leading-5 text-foreground/60">
               {session.session_id}
             </p>
-            <p className="mt-2 text-[11px] leading-5 text-foreground/40">
+            <p className="mt-2 text-[11px] leading-5 text-foreground/60">
               Local database only. Pause, resume, and reopen at any time.
             </p>
           </div>

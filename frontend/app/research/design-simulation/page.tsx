@@ -95,7 +95,7 @@ export default function DesignSimulationPage() {
           title="Design simulation workbench"
           description="Queue a Monte Carlo operating-characteristics run for one scenario. Every number below is synthetic; a favorable simulation is not evidence of human efficacy."
           meta={
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
               synthetic · no human data
             </span>
           }
@@ -103,7 +103,7 @@ export default function DesignSimulationPage() {
 
         <div className="grid gap-4 lg:grid-cols-[0.9fr_1.1fr]">
           <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-            <p className="mono-label text-foreground/45">Scenario grid</p>
+            <p className="mono-label text-foreground/60">Scenario grid</p>
             <h2 className="mt-1 text-lg font-semibold text-foreground">Nine falsification cases</h2>
             <div className="mt-3 grid gap-1.5">
               {SCENARIOS.map((scenario) => (
@@ -121,7 +121,7 @@ export default function DesignSimulationPage() {
                   <span className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${scenarioId === scenario.id ? "bg-accent-glow" : "bg-white/20"}`} />
                   <span className="min-w-0">
                     <span className="block text-xs font-medium text-foreground/75">{scenario.label}</span>
-                    <span className="mt-0.5 block text-[11px] leading-4 text-foreground/40">{scenario.description}</span>
+                    <span className="mt-0.5 block text-[11px] leading-4 text-foreground/60">{scenario.description}</span>
                   </span>
                 </button>
               ))}
@@ -130,9 +130,9 @@ export default function DesignSimulationPage() {
 
           <div className="space-y-4">
             <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-              <p className="mono-label text-foreground/45">Operating characteristics</p>
+              <p className="mono-label text-foreground/60">Operating characteristics</p>
               <h2 className="mt-1 text-lg font-semibold text-foreground">{selected?.label ?? "Select a scenario"}</h2>
-              <p className="mt-1 text-xs leading-5 text-foreground/45">
+              <p className="mt-1 text-xs leading-5 text-foreground/60">
                 Unit mode, 18 participants, seed 42. The request is queued for a local worker; this page does not
                 manufacture a result if no worker is running.
               </p>
@@ -140,7 +140,7 @@ export default function DesignSimulationPage() {
                 type="button"
                 onClick={runSimulation}
                 disabled={running}
-                className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
+                className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-accent-strong px-4 text-sm font-medium text-white hover:bg-accent-glow hover:text-background disabled:opacity-50"
               >
                 {running ? "Queuing and checking…" : "Queue simulation"}
               </button>
@@ -156,7 +156,7 @@ export default function DesignSimulationPage() {
                   Run <span className="font-mono text-foreground/75">#{run.id}</span> · status{" "}
                   <span className={`font-mono ${run.status === "completed" ? "text-signal" : "text-lock"}`}>{run.status}</span>
                   {run.status === "queued" ? (
-                    <span className="mt-1 block text-[11px] text-foreground/35">
+                    <span className="mt-1 block text-[11px] text-foreground/60">
                       No worker claimed this run. Start the local simulation worker to produce results.
                     </span>
                   ) : null}
@@ -169,11 +169,11 @@ export default function DesignSimulationPage() {
 
             {results.length > 0 ? (
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Results</h2>
+                <h2 className="mono-label text-foreground/60">Results</h2>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full min-w-[600px] text-left text-xs">
                     <thead>
-                      <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">
+                      <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">
                         <th className="py-2 pr-3 font-normal">Scenario</th>
                         <th className="py-2 pr-3 text-right font-normal">Power</th>
                         <th className="py-2 pr-3 text-right font-normal">Type I</th>
@@ -200,13 +200,13 @@ export default function DesignSimulationPage() {
                     </tbody>
                   </table>
                 </div>
-                <p className="mt-2 text-[11px] text-foreground/35">
+                <p className="mt-2 text-[11px] text-foreground/60">
                   Monte Carlo standard error reflects a finite simulation count. Values are not exact.
                 </p>
               </section>
             ) : (
               <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">What this table will report</h2>
+                <h2 className="mono-label text-foreground/60">What this table will report</h2>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
                   {[
                     ["Power", "Probability of detecting the modeled effect."],
@@ -216,7 +216,7 @@ export default function DesignSimulationPage() {
                   ].map(([term, definition]) => (
                     <div key={term}>
                       <dt className="text-[11px] font-medium text-foreground/60">{term}</dt>
-                      <dd className="mt-0.5 text-[11px] leading-4 text-foreground/40">{definition}</dd>
+                      <dd className="mt-0.5 text-[11px] leading-4 text-foreground/60">{definition}</dd>
                     </div>
                   ))}
                 </dl>

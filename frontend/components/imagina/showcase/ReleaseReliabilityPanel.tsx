@@ -9,7 +9,7 @@ export function ReleaseReliabilityPanel({ health, ci, artifacts, onRefresh }: {
 }) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-emerald-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Release Reliability (V27)</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Release Reliability (V27)</div>
 
       {health && (
         <div className="space-y-1">
@@ -42,7 +42,7 @@ export function ReleaseReliabilityPanel({ health, ci, artifacts, onRefresh }: {
 
       <div className="text-foreground/50 text-[11px] space-y-1">
         <div>Docker Quickstart:</div>
-        <div className="font-mono text-[11px] text-foreground/30">
+        <div className="font-mono text-[11px] text-foreground/60">
           docker compose -f docker-compose.release.yml up --build
         </div>
       </div>

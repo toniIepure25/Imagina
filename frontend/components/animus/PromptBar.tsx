@@ -103,7 +103,7 @@ export default function PromptBar({
                 type="button"
                 onClick={() => setReceipt(null)}
                 aria-label="Dismiss intent receipt"
-                className="grid h-7 w-7 place-items-center rounded border border-white/10 text-xs text-foreground/35 hover:text-foreground"
+                className="grid h-7 w-7 place-items-center rounded border border-white/10 text-xs text-foreground/60 hover:text-foreground"
               >
                 ✕
               </button>
@@ -132,8 +132,8 @@ export default function PromptBar({
       ) : null}
 
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <p className="mono-label text-foreground/35">Intent lens</p>
-        <p className="hidden text-[11px] text-foreground/30 sm:block">Text → typed commands, never an image model</p>
+        <p className="mono-label text-foreground/60">Intent lens</p>
+        <p className="hidden text-[11px] text-foreground/60 sm:block">Text → typed commands, never an image model</p>
       </div>
       <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
         {EXAMPLES.map((example) => (
@@ -161,7 +161,7 @@ export default function PromptBar({
             disabled={busy}
             maxLength={400}
             placeholder="Tell the studio what to change — color, mood, style, new element…"
-            className="w-full rounded-lg border border-surface-border bg-white/[0.035] px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/30 focus:border-accent-glow/45 focus:bg-white/[0.05] disabled:opacity-50"
+            className="w-full rounded-lg border border-surface-border bg-white/[0.035] px-3.5 py-2.5 text-sm text-foreground outline-none placeholder:text-foreground/60 focus:border-accent-glow/45 focus:bg-white/[0.05] disabled:opacity-50"
           />
         </div>
         <Button type="submit" size="md" disabled={busy || !text.trim()} className="shrink-0">
@@ -169,7 +169,7 @@ export default function PromptBar({
         </Button>
       </form>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] text-foreground/35">
+        <p className="text-[11px] text-foreground/60">
           Natural language → typed scene commands · deterministic parser · no external model
         </p>
         {notice && (

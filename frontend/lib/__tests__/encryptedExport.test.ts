@@ -41,6 +41,28 @@ describe("encrypted portable export", () => {
     ).rejects.toThrow(/associated data/);
   });
 
+  it("rejects unbounded or malformed envelope parameters before deriving a key", async () => {
+    const envelope = await encryptExport({ ok: true }, passphrase);
+    await expect(
+      decryptExport({ ...envelope, iterations: 5_000_000_000 }, passphrase),
+    ).rejects.toThrow(/iteration count/);
+    await expect(
+      decryptExport({ ...envelope, iterations: 1 }, passphrase),
+    ).rejects.toThrow(/iteration count/);
+    await expect(
+      decryptExport({ ...envelope, salt: "AAAA" }, passphrase),
+    ).rejects.toThrow(/salt/);
+    await expect(
+      decryptExport({ ...envelope, iv: "AAAA" }, passphrase),
+    ).rejects.toThrow(/iv/);
+    await expect(
+      decryptExport(
+        { ...envelope, algorithm: "AES-128-GCM" } as unknown as typeof envelope,
+        passphrase,
+      ),
+    ).rejects.toThrow(/cipher/);
+  });
+
   it("requires a minimum passphrase length", async () => {
     await expect(encryptExport({ ok: true }, "short")).rejects.toThrow(
       new RegExp(String(ENCRYPTED_EXPORT_MIN_PASSPHRASE)),

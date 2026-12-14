@@ -16,7 +16,7 @@ export function ProtocolRunPanel({ run, nextStep, onAttach, onComplete, sessionI
   if (!run) return null;
   return (
     <div className="glass panel-glow p-4 space-y-2 text-[11px] border-l-2 border-purple-500/50">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Protocol Run</div>
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Protocol Run</div>
       <div className="font-mono">{run.protocol_name}</div>
       <div className="text-foreground/50">
         Status: <span className={run.status === "active" ? "text-signal" : "text-lock"}>{run.status}</span> |

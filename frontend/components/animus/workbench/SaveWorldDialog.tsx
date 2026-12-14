@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 
 export default function SaveWorldDialog({
   open,
@@ -19,6 +20,8 @@ export default function SaveWorldDialog({
   const [description, setDescription] = useState("");
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLFormElement>(null);
+  useFocusTrap(open, panelRef);
 
   useEffect(() => {
     if (!open) return;
@@ -53,12 +56,14 @@ export default function SaveWorldDialog({
 
   return (
     <div
+      role="presentation"
       className="fixed inset-0 z-[125] flex items-start justify-center bg-black/65 px-4 pt-[14vh] backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
       <form
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="save-world-title"
@@ -70,10 +75,10 @@ export default function SaveWorldDialog({
         <h2 id="save-world-title" className="mt-1 font-display text-xl text-foreground/90">
           Keep this world
         </h2>
-        <p className="mt-1 text-[11px] leading-relaxed text-foreground/40">
+        <p className="mt-1 text-[11px] leading-relaxed text-foreground/60">
           A world is a complete scene graph on this machine. It is not a rendered image and nothing is uploaded.
         </p>
-        <label className="mt-4 block text-[11px] text-foreground/45">
+        <label className="mt-4 block text-[11px] text-foreground/60">
           Name
           <input
             ref={inputRef}
@@ -83,8 +88,8 @@ export default function SaveWorldDialog({
             className="mt-1 w-full rounded border border-white/12 bg-white/[0.03] px-2.5 py-2 text-[12px] text-foreground/80 focus:border-signal/40 focus:outline-none"
           />
         </label>
-        <label className="mt-3 block text-[11px] text-foreground/45">
-          Description <span className="text-foreground/25">optional</span>
+        <label className="mt-3 block text-[11px] text-foreground/60">
+          Description <span className="text-foreground/60">optional</span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -99,7 +104,7 @@ export default function SaveWorldDialog({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="rounded border border-white/12 px-3 py-1.5 text-[11px] text-foreground/45 hover:text-foreground disabled:opacity-40"
+            className="rounded border border-white/12 px-3 py-1.5 text-[11px] text-foreground/60 hover:text-foreground disabled:opacity-40"
           >
             Cancel
           </button>

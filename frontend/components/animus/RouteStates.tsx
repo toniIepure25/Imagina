@@ -22,7 +22,7 @@ export function AnimusRouteSkeleton({
           <div className="h-3 w-1/2 rounded bg-white/6" />
           <div className="mt-8 h-56 rounded-xl border border-white/8 bg-white/[0.025]" />
         </div>
-        <p role="status" className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/30">
+        <p role="status" className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">
           {label}
         </p>
       </div>
@@ -47,11 +47,11 @@ export function AnimusRouteError({
         <div className="rounded-xl border border-white/12 bg-white/[0.025] p-6" role="alert">
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-lock/70">Local instrument error</p>
           <h1 className="mt-2 font-display text-2xl text-foreground/90">{title}</h1>
-          <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+          <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
             {error.message || "The segment could not render. Your saved scenes and local profile are unchanged."}
           </p>
           {error.digest ? (
-            <p className="mt-2 font-mono text-[11px] text-foreground/25">digest · {error.digest}</p>
+            <p className="mt-2 font-mono text-[11px] text-foreground/60">digest · {error.digest}</p>
           ) : null}
           <div className="mt-5 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={() => retry()}>

@@ -119,14 +119,14 @@ export default function ShowcasePage() {
                 ["Scene frames", String(showcase.scene_replay_summary?.n_frames ?? "—")],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border border-white/10 bg-white/[0.025] p-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/40">{label}</p>
+                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">{label}</p>
                   <p className="mt-1 truncate text-sm text-foreground/75">{value}</p>
                 </div>
               ))}
             </div>
 
             <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-              <h2 className="mono-label text-foreground/45">Architecture</h2>
+              <h2 className="mono-label text-foreground/60">Architecture</h2>
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {showcase.architecture_modules?.map((module) => (
                   <span key={module} className="rounded-full border border-accent/20 bg-accent/[0.06] px-2 py-0.5 font-mono text-[11px] text-accent-glow/80">
@@ -138,11 +138,11 @@ export default function ShowcasePage() {
 
             <div className="grid gap-4 md:grid-cols-2">
               <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">Demo flow</h2>
+                <h2 className="mono-label text-foreground/60">Demo flow</h2>
                 <ol className="mt-2 space-y-1.5">
                   {showcase.demo_flow?.map((step, index) => (
                     <li key={step} className="flex gap-2 text-xs leading-5 text-foreground/60">
-                      <span className="font-mono text-[11px] text-foreground/30">{String(index + 1).padStart(2, "0")}</span>
+                      <span className="font-mono text-[11px] text-foreground/60">{String(index + 1).padStart(2, "0")}</span>
                       {step}
                     </li>
                   ))}
@@ -150,7 +150,7 @@ export default function ShowcasePage() {
               </section>
 
               <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-                <h2 className="mono-label text-foreground/45">How to run locally</h2>
+                <h2 className="mono-label text-foreground/60">How to run locally</h2>
                 <div className="mt-2 space-y-1.5">
                   {showcase.how_to_run?.map((command) => (
                     <code key={command} className="block rounded border border-white/8 bg-black/25 px-2 py-1 font-mono text-[11px] leading-5 text-foreground/55">
@@ -181,7 +181,7 @@ export default function ShowcasePage() {
             </div>
 
             <section className="rounded-lg border border-white/10 bg-white/[0.025] p-4">
-              <h2 className="mono-label text-foreground/45">Reviewer checklist</h2>
+              <h2 className="mono-label text-foreground/60">Reviewer checklist</h2>
               <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 {showcase.reviewer_checklist?.map((item) => (
                   <li key={item} className="text-xs leading-5 text-foreground/60">

@@ -33,11 +33,11 @@ export default function VersionGraph({
       <div className="flex items-center justify-between gap-3 border-b border-white/8 px-3 py-2">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-signal/60">Version ledger</p>
-          <p className="mt-0.5 text-[11px] text-foreground/35">
+          <p className="mt-0.5 text-[11px] text-foreground/60">
             Preview any version without changing the head. Branch only when you choose.
           </p>
         </div>
-        <span className="shrink-0 font-mono text-[11px] text-foreground/30">
+        <span className="shrink-0 font-mono text-[11px] text-foreground/60">
           {versions.length} version{versions.length === 1 ? "" : "s"}
         </span>
       </div>
@@ -114,7 +114,7 @@ export default function VersionGraph({
                 ? "border-lock/40 bg-lock/10 text-lock"
                 : version.version_id === activeVersionId
                   ? "border-signal/35 bg-signal/10 text-signal"
-                  : "border-white/10 text-foreground/45 hover:text-foreground/75"
+                  : "border-white/10 text-foreground/60 hover:text-foreground/75"
             }`}
           >
             v{version.number} · {version.version_id === activeVersionId ? "head" : "preview"}

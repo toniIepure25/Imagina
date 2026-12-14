@@ -66,7 +66,7 @@ export default function ReconstructionBoard({
   if (mode === "select") {
     return (
       <div className="mt-5">
-        <p className="text-xs text-foreground/45">
+        <p className="text-xs text-foreground/60">
           Select every object you remember. Decoys are present; do not select an object just because it looks
           plausible.
         </p>
@@ -93,18 +93,18 @@ export default function ReconstructionBoard({
                 />
                 <span className="min-w-0">
                   <span className="block truncate text-sm text-foreground/85">{token.label}</span>
-                  <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-foreground/35">
+                  <span className="mt-0.5 block text-[11px] uppercase tracking-wide text-foreground/60">
                     {token.role} · {token.kind}
                   </span>
                 </span>
-                <span className="ml-auto text-[11px] uppercase tracking-wide text-foreground/40">
+                <span className="ml-auto text-[11px] uppercase tracking-wide text-foreground/60">
                   {selected ? "Selected" : "Add"}
                 </span>
               </button>
             );
           })}
         </div>
-        <p aria-live="polite" className="mt-2 text-[11px] text-foreground/35">
+        <p aria-live="polite" className="mt-2 text-[11px] text-foreground/60">
           {selectedTokenIds.length} selected
         </p>
       </div>
@@ -114,14 +114,14 @@ export default function ReconstructionBoard({
   return (
     <div className="mt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-foreground/45">
+        <p className="text-xs text-foreground/60">
           Pick an object, then choose its position. The grid hides the target layout.
         </p>
         {placements.length ? (
           <button
             type="button"
             onClick={onClearPlacements}
-            className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] uppercase tracking-wide text-foreground/45 transition hover:border-white/25 hover:text-foreground/70"
+            className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] uppercase tracking-wide text-foreground/60 transition hover:border-white/25 hover:text-foreground/70"
           >
             Clear placements
           </button>
@@ -151,7 +151,7 @@ export default function ReconstructionBoard({
                 style={{ backgroundColor: swatch(token.color) }}
               />
               {token.label}
-              <span className="text-[11px] uppercase tracking-wide text-foreground/35">
+              <span className="text-[11px] uppercase tracking-wide text-foreground/60">
                 {placed ? "placed" : "place"}
               </span>
             </button>
@@ -203,7 +203,7 @@ export default function ReconstructionBoard({
           })}
         </div>
       </div>
-      <p aria-live="polite" className="mt-2 text-[11px] text-foreground/35">
+      <p aria-live="polite" className="mt-2 text-[11px] text-foreground/60">
         {placements.length} of {tokens.length} objects placed
         {activeToken ? ` · next: ${activeToken.label}` : ""}
       </p>

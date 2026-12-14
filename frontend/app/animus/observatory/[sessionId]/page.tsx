@@ -12,7 +12,7 @@ const AnimusScene = dynamic(() => import("@/components/animus/AnimusScene"), {
     <div
       role="status"
       aria-label="Loading 3D scene"
-      className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#050711] font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35"
+      className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#050711] font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60"
     >
       Loading scene…
     </div>
@@ -89,11 +89,11 @@ function ResultMetric({
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/35">{label}</p>
+        <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">{label}</p>
         {evidenceId ? <EvidenceMark evidenceId={evidenceId} /> : null}
       </div>
       <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-foreground/40">{note}</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-foreground/60">{note}</p>
     </div>
   );
 }
@@ -314,7 +314,7 @@ export default function AnimusObservatoryPage() {
                 has a small change. Your choices estimate discrimination sensitivity, a threshold, side
                 bias, and confidence calibration — separately.
               </p>
-              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-foreground/45">
+              <ul className="mt-4 space-y-2 text-xs leading-relaxed text-foreground/60">
                 <li>· The preview is shown once, from a fixed view.</li>
                 <li>· No correctness feedback is shown until the session is complete.</li>
                 <li>· Abstaining is recorded as coverage, not as a failure.</li>
@@ -336,7 +336,7 @@ export default function AnimusObservatoryPage() {
                 <p><strong className="text-foreground/75">Evidence</strong> — which probes support each belief.</p>
                 <p><strong className="text-foreground/75">Stability</strong> — whether estimates agree across occasions.</p>
               </div>
-              <p className="mt-5 text-[11px] text-foreground/35">
+              <p className="mt-5 text-[11px] text-foreground/60">
                 Experimental behavioural measurement. Not a diagnosis, not neural decoding, and not a
                 treatment claim.
               </p>
@@ -356,7 +356,7 @@ export default function AnimusObservatoryPage() {
             />
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-white/[0.02] px-4 py-3">
               <p className="text-sm text-foreground/65">Study the scene. The first pair appears when the preview ends.</p>
-              <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/35">
+              <span className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                 fixed view · no orbit
               </span>
             </div>
@@ -367,9 +367,9 @@ export default function AnimusObservatoryPage() {
           <section className="mt-8 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.2em] text-foreground/35">Trial</p>
+                <p className="text-[11px] uppercase tracking-[0.2em] text-foreground/60">Trial</p>
                 <p className="mt-1 text-lg font-medium tabular-nums">
-                  {trial.trial_index + 1} <span className="text-sm font-normal text-foreground/35">of {contrast?.max_trials ?? 16}</span>
+                  {trial.trial_index + 1} <span className="text-sm font-normal text-foreground/60">of {contrast?.max_trials ?? 16}</span>
                 </p>
               </div>
               <div className="h-1.5 w-48 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
@@ -415,7 +415,7 @@ export default function AnimusObservatoryPage() {
                   {busy ? "Recording…" : "Record answer"}
                 </Button>
               </div>
-              <p className="mt-3 text-[11px] text-foreground/35">
+              <p className="mt-3 text-[11px] text-foreground/60">
                 No correctness feedback is shown during the session. The adaptive staircase uses your
                 answer server-side.
               </p>
@@ -430,7 +430,7 @@ export default function AnimusObservatoryPage() {
                 <div>
                   <p className="text-[11px] uppercase tracking-[0.2em] text-accent-glow/70">Session complete</p>
                   <h2 className="mt-1 text-2xl font-semibold">Your discrimination profile</h2>
-                  <p className="mt-1 text-xs text-foreground/45">
+                  <p className="mt-1 text-xs text-foreground/60">
                     {result.n_answered} answered of {result.n_trials} · {Math.round((result.coverage ?? 0) * 100)}% coverage
                   </p>
                 </div>
@@ -466,7 +466,7 @@ export default function AnimusObservatoryPage() {
                   ["Calibration n", String(result.calibration.n)],
                 ].map(([label, value]) => (
                   <div key={label}>
-                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/30">{label}</p>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">{label}</p>
                     <p className="mt-0.5 font-mono text-sm tabular-nums text-foreground/65">{value}</p>
                   </div>
                 ))}
@@ -482,7 +482,7 @@ export default function AnimusObservatoryPage() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-medium">Thresholds</h2>
-                <span className="text-[11px] text-foreground/35">75% criterion · within-scene units</span>
+                <span className="text-[11px] text-foreground/60">75% criterion · within-scene units</span>
               </div>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {thresholds.map(([key, item]) => (
@@ -491,7 +491,7 @@ export default function AnimusObservatoryPage() {
                     <p className="mt-1 text-2xl font-semibold tabular-nums">
                       {thresholdValue(item)}
                     </p>
-                    <p className="mt-1 text-[11px] text-foreground/40">
+                    <p className="mt-1 text-[11px] text-foreground/60">
                       {item.status === "estimated"
                         ? `${item.n} trials${item.ci ? ` · 95% CI ${item.ci[0].toFixed(2)}–${item.ci[1].toFixed(2)}` : ""}${item.censored ? " · censored" : ""}`
                         : "not enough evidence"}
@@ -499,12 +499,12 @@ export default function AnimusObservatoryPage() {
                   </div>
                 ))}
                 {thresholds.length === 0 ? (
-                  <p className="text-xs text-foreground/40">
+                  <p className="text-xs text-foreground/60">
                     This scene did not provide enough adaptive feature trials for a threshold.
                   </p>
                 ) : null}
               </div>
-              <ul className="mt-4 space-y-1 text-[11px] leading-relaxed text-foreground/40">
+              <ul className="mt-4 space-y-1 text-[11px] leading-relaxed text-foreground/60">
                 {result.notes.map((note) => (
                   <li key={note}>· {note}</li>
                 ))}
@@ -514,7 +514,7 @@ export default function AnimusObservatoryPage() {
             {observatory && sceneForAtlas ? (
               <ConfidenceAtlas observatory={observatory} scene={sceneForAtlas} />
             ) : (
-              <p className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-foreground/40">
+              <p className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 text-xs text-foreground/60">
                 Building the confidence atlas from local evidence…
               </p>
             )}
@@ -526,9 +526,9 @@ export default function AnimusObservatoryPage() {
             <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-sm font-medium">How did you do it?</h2>
-                <span className="text-[11px] text-foreground/35">optional · descriptive only</span>
+                <span className="text-[11px] text-foreground/60">optional · descriptive only</span>
               </div>
-              <p className="mt-1 text-xs leading-relaxed text-foreground/45">
+              <p className="mt-1 text-xs leading-relaxed text-foreground/60">
                 Strategy is not a score. It helps interpret the result, especially when visual imagery is
                 weak or absent.
               </p>
@@ -556,13 +556,13 @@ export default function AnimusObservatoryPage() {
                 <Button variant="secondary" onClick={() => void saveReflection()} disabled={reflectionBusy}>
                   {reflectionBusy ? "Saving…" : reflectionSaved ? "Saved" : "Save reflection"}
                 </Button>
-                <span className="text-[11px] text-foreground/35">
+                <span className="text-[11px] text-foreground/60">
                   Stored locally with this contrast session.
                 </span>
               </div>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-foreground/35">
+            <p className="text-[11px] leading-relaxed text-foreground/60">
               This is a behavioural discrimination estimate, not imagery strength, a diagnosis, or a
               neural reconstruction. A lower threshold means finer discrimination within this scene.
               {profile ? ` Local profile trials: ${profile.trial_count}.` : ""}

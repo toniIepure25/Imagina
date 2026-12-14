@@ -26,7 +26,7 @@ export default function StudioError({
             scene list without losing durable history.
           </p>
           {error.digest && (
-            <p className="text-[11px] text-foreground/30">
+            <p className="text-[11px] text-foreground/60">
               Reference: <code>{error.digest}</code>
             </p>
           )}

@@ -13,7 +13,7 @@ export default function GlassBoxToggle({ compact = false }: { compact?: boolean 
       aria-label={enabled ? "Hide evidence marks" : "Show evidence marks"}
       title={enabled ? "Hide evidence marks" : "Show evidence marks"}
     >
-      <span aria-hidden="true" className={enabled ? "text-signal" : "text-foreground/30"}>
+      <span aria-hidden="true" className={enabled ? "text-signal" : "text-foreground/60"}>
         ◉
       </span>
       {compact ? null : <span>Evidence {enabled ? "on" : "off"}</span>}

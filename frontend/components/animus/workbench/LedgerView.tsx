@@ -34,9 +34,9 @@ export default function LedgerView({
         />
         <div className="instrument-panel rounded-lg p-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="mono-label text-foreground/40">Recent versions</h2>
+            <h2 className="mono-label text-foreground/60">Recent versions</h2>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] text-foreground/35">head v{snapshot.version.number}</span>
+              <span className="font-mono text-[11px] text-foreground/60">head v{snapshot.version.number}</span>
               <button
                 type="button"
                 onClick={onTrace}
@@ -63,7 +63,7 @@ export default function LedgerView({
                     <span className="block text-sm">
                       v{version.number} · {version.label}
                     </span>
-                    <span className="mt-0.5 block font-mono text-[11px] text-foreground/40">
+                    <span className="mt-0.5 block font-mono text-[11px] text-foreground/60">
                       {version.entity_count} elements · {formatRelative(version.created_at)} · {version.source}
                     </span>
                   </button>
@@ -76,7 +76,7 @@ export default function LedgerView({
                       type="button"
                       onClick={() => onBranch(version.version_id)}
                       disabled={busy}
-                      className="inline-flex min-h-7 shrink-0 items-center rounded border border-white/10 px-2 text-[11px] text-foreground/45 hover:text-foreground disabled:opacity-30"
+                      className="inline-flex min-h-7 shrink-0 items-center rounded border border-white/10 px-2 text-[11px] text-foreground/60 hover:text-foreground disabled:opacity-30"
                     >
                       branch
                     </button>
@@ -88,7 +88,7 @@ export default function LedgerView({
       </div>
       <aside className="space-y-3">
         <section className="instrument-panel rounded-lg p-3">
-          <h2 className="mono-label text-foreground/40">Branches</h2>
+          <h2 className="mono-label text-foreground/60">Branches</h2>
           <ul className="mt-2 space-y-1.5">
             {snapshot.branches.map((branch) => (
               <li
@@ -98,19 +98,19 @@ export default function LedgerView({
                 <span className={`min-w-0 truncate text-xs ${branch.is_active ? "text-signal" : "text-foreground/65"}`}>
                   {branch.name}
                 </span>
-                <span className="shrink-0 font-mono text-[11px] uppercase text-foreground/35">
+                <span className="shrink-0 font-mono text-[11px] uppercase text-foreground/60">
                   {branch.is_active ? "active" : branch.fork_version_id ? "fork" : "branch"}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs leading-5 text-foreground/45">
+          <p className="mt-3 text-xs leading-5 text-foreground/60">
             A version is immutable. Previewing never writes. Branching preserves the current head and creates a new
             place to explore.
           </p>
         </section>
         <section className="instrument-panel rounded-lg p-3">
-          <h2 className="mono-label text-foreground/40">Intentions</h2>
+          <h2 className="mono-label text-foreground/60">Intentions</h2>
           <ol className="mt-2 space-y-2">
             {snapshot.history
               .slice()
@@ -119,17 +119,17 @@ export default function LedgerView({
               .slice(0, 4)
               .map((version) => (
                 <li key={version.version_id} className="text-xs leading-5 text-foreground/55">
-                  <span className="mr-1 font-mono text-[11px] text-foreground/35">v{version.number}</span>
+                  <span className="mr-1 font-mono text-[11px] text-foreground/60">v{version.number}</span>
                   {version.intention}
                 </li>
               ))}
             {snapshot.history.every((version) => !version.intention) ? (
-              <li className="text-xs text-foreground/40">No recorded intention yet.</li>
+              <li className="text-xs text-foreground/60">No recorded intention yet.</li>
             ) : null}
           </ol>
         </section>
         {activeBranch ? (
-          <p className="px-1 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/30">
+          <p className="px-1 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
             active branch · {activeBranch.name}
           </p>
         ) : null}

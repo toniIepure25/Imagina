@@ -68,7 +68,7 @@ const ROUTES: RouteCard[] = [
 const STATUS_STYLES: Record<RouteCard["status"], string> = {
   available: "border-signal/25 bg-signal/[0.07] text-signal/85",
   partial: "border-lock/25 bg-lock/[0.07] text-lock/85",
-  planned: "border-white/10 bg-white/[0.03] text-foreground/45",
+  planned: "border-white/10 bg-white/[0.03] text-foreground/60",
 };
 
 const STATUS_LABELS: Record<RouteCard["status"], string> = {
@@ -104,7 +104,7 @@ export default function ResearchLandingPage() {
           title="Study tools and evidence workbench"
           description="A local console for study management, measurement design, EEG validation, and analysis planning. Separate from the participant-facing Studio, and deliberately explicit about what is implemented."
           meta={
-            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+            <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
               application mode · {studyMode}
             </span>
           }
@@ -126,7 +126,7 @@ export default function ResearchLandingPage() {
             ["Human data", "not authorized"],
           ].map(([label, value]) => (
             <div key={label} className="rounded-lg border border-white/10 bg-white/[0.025] p-3">
-              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">{label}</p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">{label}</p>
               <p className="mt-1.5 truncate text-sm text-foreground/75">{value}</p>
             </div>
           ))}
@@ -141,7 +141,7 @@ export default function ResearchLandingPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono text-[11px] text-foreground/25">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="font-mono text-[11px] text-foreground/60">{String(index + 1).padStart(2, "0")}</span>
                   <h2 className="mt-1 text-base font-semibold text-foreground/85 group-hover:text-foreground">
                     {route.title}
                   </h2>

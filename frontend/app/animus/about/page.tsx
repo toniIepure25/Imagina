@@ -42,7 +42,7 @@ export default function AnimusAboutPage() {
             <div className="text-[11px] uppercase tracking-[0.22em] text-accent-glow/60">Scientific boundaries</div>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight">What ANIMUS is — and is not</h1>
           </div>
-          <Link href="/animus" className="text-[11px] text-foreground/45 hover:text-foreground">
+          <Link href="/animus" className="text-[11px] text-foreground/60 hover:text-foreground">
             ← Back to Animus
           </Link>
         </div>
@@ -79,7 +79,7 @@ export default function AnimusAboutPage() {
               <div key={title} className="rounded-lg border border-white/8 bg-white/[0.02] p-3">
                 <div className="font-mono text-[11px] text-accent-glow/45">0{index + 1}</div>
                 <h3 className="mt-1.5 text-xs font-medium text-foreground/80">{title}</h3>
-                <p className="mt-1 text-[11px] leading-relaxed text-foreground/35">{body}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-foreground/60">{body}</p>
               </div>
             ))}
           </div>
@@ -92,13 +92,13 @@ export default function AnimusAboutPage() {
               claim ceiling L1 · behavioural-assisted
             </span>
           </div>
-          <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-foreground/40">
+          <p className="mt-2 max-w-2xl text-[11px] leading-relaxed text-foreground/60">
             These values are enforced by the backend and returned with every studio session. The UI cannot raise
             them, and no endpoint exposes a path to enable neural or image-model content.
           </p>
           <div className="mt-4 overflow-hidden rounded-xl border border-white/10">
             <table className="w-full text-left text-[11px]">
-              <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.14em] text-foreground/35">
+              <thead className="bg-white/[0.03] text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                 <tr>
                   <th className="px-3 py-2 font-medium">Capability</th>
                   <th className="px-3 py-2 font-medium">Status</th>
@@ -122,7 +122,7 @@ export default function AnimusAboutPage() {
                         {status}
                       </span>
                     </td>
-                    <td className="hidden px-3 py-2 text-foreground/35 sm:table-cell">{detail}</td>
+                    <td className="hidden px-3 py-2 text-foreground/60 sm:table-cell">{detail}</td>
                   </tr>
                 ))}
               </tbody>
@@ -133,7 +133,7 @@ export default function AnimusAboutPage() {
         <section className="mt-10 grid gap-4 md:grid-cols-2">
           <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
             <h2 className="text-sm font-semibold text-foreground/80">Why symbolic, not photoreal</h2>
-            <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
               A photoreal image would hide the reasoning behind a candidate. A symbolic scene graph exposes every
               entity, attribute, provenance, and lock, so a correction is precise and a regenerated candidate can
               be diffed against what you just saw. It also keeps the product honest: no model is pretending to
@@ -142,7 +142,7 @@ export default function AnimusAboutPage() {
           </div>
           <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
             <h2 className="text-sm font-semibold text-foreground/80">Why the claim ceiling is L1</h2>
-            <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
               The loop is a behavioural interaction: you describe, inspect, correct, and keep a scene. No neural
               measurement is used, no imagery content is inferred, and no clinical outcome is claimed. Existing
               perception-decoding research elsewhere in the repository is not imagery validation and does not
@@ -151,7 +151,7 @@ export default function AnimusAboutPage() {
           </div>
           <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
             <h2 className="text-sm font-semibold text-foreground/80">Local and auditable</h2>
-            <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
               Sessions, versions, branches, candidates, and worlds are stored in local SQLite. Every version has a
               content hash. The studio makes no network calls beyond the local FastAPI backend, and there is no
               upload path, account, or telemetry.
@@ -159,7 +159,7 @@ export default function AnimusAboutPage() {
           </div>
           <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
             <h2 className="text-sm font-semibold text-foreground/80">Known limitations</h2>
-            <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+            <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
               The parser covers a bounded vocabulary; unknown nouns become abstract forms. The renderer is an
               approximation, not a physically accurate world. Benefits for imagery vividness or attention have
               not been established by a controlled study here. Do not use the studio as a medical or diagnostic
@@ -171,11 +171,11 @@ export default function AnimusAboutPage() {
         <div className="mt-10 flex flex-wrap items-center gap-3 border-t border-white/8 pt-5">
           <Link
             href="/animus"
-            className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-glow hover:text-background"
+            className="rounded-lg bg-accent-strong px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-accent-glow hover:text-background"
           >
             Start a scene
           </Link>
-          <Link href="/science" className="text-[11px] text-foreground/40 hover:text-foreground">
+          <Link href="/science" className="text-[11px] text-foreground/60 hover:text-foreground">
             Existing research notes →
           </Link>
         </div>

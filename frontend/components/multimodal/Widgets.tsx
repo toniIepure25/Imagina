@@ -8,7 +8,7 @@ export function Panel({ title, hint, children }: { title: string; hint?: string;
     <section className="rounded-xl border border-surface-border bg-surface/30 p-4 space-y-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-[11px] uppercase tracking-[0.2em] text-accent-glow/70">{title}</h2>
-        {hint && <span className="text-[11px] text-foreground/40">{hint}</span>}
+        {hint && <span className="text-[11px] text-foreground/60">{hint}</span>}
       </div>
       {children}
     </section>
@@ -72,7 +72,7 @@ export function DimensionBar({ name, value, uncertainty, evidence }: {
           <div className="absolute inset-y-0 w-1 -ml-0.5 rounded bg-accent-glow" style={{ left: `${pct}%` }} />
         )}
       </div>
-      <div className="text-[11px] text-foreground/45 font-mono">
+      <div className="text-[11px] text-foreground/60 font-mono">
         {value === null ? "not estimated" : `${value.toFixed(2)}${uncertainty !== null ? ` ± ${uncertainty.toFixed(2)}` : ""}`}
       </div>
     </div>
@@ -87,7 +87,7 @@ export function Sparkline({ title, unit, points, height = 44 }: {
   const width = 220;
   if (valid.length < 2) {
     return (
-      <div className="text-[11px] text-foreground/40">
+      <div className="text-[11px] text-foreground/60">
         <div className="text-foreground/70">{title}</div>insufficient data
       </div>
     );
@@ -106,8 +106,8 @@ export function Sparkline({ title, unit, points, height = 44 }: {
     <div className="space-y-1">
       <div className="flex items-baseline justify-between text-[11px]">
         <span className="text-foreground/70">{title}</span>
-        <span className="font-mono text-foreground/90">{fmt(shown.v)} <span className="text-foreground/40">{unit}</span>
-          {hover !== null && <span className="text-foreground/40"> @ {shown.t.toFixed(0)}s</span>}</span>
+        <span className="font-mono text-foreground/90">{fmt(shown.v)} <span className="text-foreground/60">{unit}</span>
+          {hover !== null && <span className="text-foreground/60"> @ {shown.t.toFixed(0)}s</span>}</span>
       </div>
       <svg width="100%" viewBox={`0 0 ${width} ${height}`} className="overflow-visible"
            onMouseLeave={() => setHover(null)}
@@ -122,7 +122,7 @@ export function Sparkline({ title, unit, points, height = 44 }: {
         <path d={path} fill="none" stroke="var(--accent-glow)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
         {hover !== null && (
           <>
-            <line x1={x(shown.t)} x2={x(shown.t)} y1={2} y2={height - 2} stroke="currentColor" className="text-foreground/30" />
+            <line x1={x(shown.t)} x2={x(shown.t)} y1={2} y2={height - 2} stroke="currentColor" className="text-foreground/60" />
             <circle cx={x(shown.t)} cy={y(shown.v)} r={4} fill="var(--accent-glow)" stroke="var(--background)" strokeWidth={2} />
           </>
         )}

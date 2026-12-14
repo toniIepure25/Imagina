@@ -16,14 +16,14 @@ interface Phenotype {
 interface IPPProps { phenotype: Phenotype | null; onRefresh: () => void; onShowGaps: () => void; }
 
 const CONF_COLORS: Record<string, string> = {
-  high: "text-signal", medium: "text-lock", low: "text-foreground/40", none: "text-foreground/20",
+  high: "text-signal", medium: "text-lock", low: "text-foreground/60", none: "text-foreground/60",
 };
 
 export function ImageryPhenotypePanel({ phenotype, onRefresh, onShowGaps }: IPPProps) {
   if (!phenotype || phenotype.n_completed_sessions < 1) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-lime-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Imagery Phenotype (V19)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Imagery Phenotype (V19)</div>
         <div className="text-foreground/50">Complete at least one imagery task session to build your phenotype.</div>
         <button onClick={onRefresh} className="px-3 py-1.5 rounded bg-surface border border-surface-border text-foreground/50 hover:bg-surface/50">
           Refresh
@@ -37,20 +37,20 @@ export function ImageryPhenotypePanel({ phenotype, onRefresh, onShowGaps }: IPPP
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-lime-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Imagery Phenotype (V19)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Imagery Phenotype (V19)</div>
         <span className="text-lime-400">{phenotype.phenotype_label?.replace(/_/g, " ")}</span>
       </div>
 
-      <div className="text-foreground/40 text-[11px]">{phenotype.phenotype_interpretation?.slice(0, 100)}</div>
+      <div className="text-foreground/60 text-[11px]">{phenotype.phenotype_interpretation?.slice(0, 100)}</div>
 
       <div className="space-y-1">
         {Object.entries(profile).map(([dim, d]) => (
           <div key={dim} className="flex gap-2 text-[11px] items-center">
-            <span className="text-foreground/40 w-24 truncate">{dim.replace(/_/g, " ")}</span>
+            <span className="text-foreground/60 w-24 truncate">{dim.replace(/_/g, " ")}</span>
             <div className="flex-1 bg-surface-border rounded h-1.5">
               <div className="bg-lime-400 h-1.5 rounded" style={{ width: `${(d.score || 0) * 100}%` }} />
             </div>
-            <span className="text-foreground/30 w-8 text-right">{(d.score || 0).toFixed(2)}</span>
+            <span className="text-foreground/60 w-8 text-right">{(d.score || 0).toFixed(2)}</span>
             <span className={`text-[11px] ${CONF_COLORS[d.confidence] || ""}`}>{d.confidence}</span>
           </div>
         ))}
@@ -74,7 +74,7 @@ export function ImageryPhenotypePanel({ phenotype, onRefresh, onShowGaps }: IPPP
         </button>
       </div>
 
-      <div className="text-foreground/20 text-[11px]">{phenotype.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{phenotype.scientific_boundary}</div>
     </div>
   );
 }

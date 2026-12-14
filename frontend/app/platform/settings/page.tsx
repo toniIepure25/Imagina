@@ -169,7 +169,7 @@ export default function DataSettingsPage() {
       setUserConfirmation("");
       await refresh();
       setUserStatus(
-        `Erased ${result.user_id}: ${result.counts.sessions} sessions, ${result.counts.saved_worlds} worlds, ${result.counts.custom_scenarios} authored scenarios.`,
+        `Erased ${result.user_id}: ${result.counts.sessions} sessions, ${result.counts.saved_worlds} worlds, ${result.counts.custom_scenarios} authored scenarios. ${result.scope}`,
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not erase the pseudonym");
@@ -183,10 +183,10 @@ export default function DataSettingsPage() {
     setError(null);
     setStatus(null);
     try {
-      await platformApi.deleteAllData(confirmation);
+      const result = await platformApi.deleteAllData(confirmation);
       setConfirmation("");
       await refresh();
-      setStatus("All local platform records were deleted.");
+      setStatus(`All local platform records were deleted. ${result.scope}`);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not delete local data");
     } finally {
@@ -231,7 +231,7 @@ export default function DataSettingsPage() {
             ["Telemetry", summary ? (summary.telemetry ? "enabled" : "off") : "reading"],
           ].map(([label, value]) => (
             <div key={label} className="rounded-xl border border-surface-border bg-surface/20 p-4">
-              <p className="text-xs uppercase tracking-[0.16em] text-foreground/40">{label}</p>
+              <p className="text-xs uppercase tracking-[0.16em] text-foreground/60">{label}</p>
               <p className="mt-1 font-display text-xl">{value}</p>
             </div>
           ))}
@@ -252,7 +252,7 @@ export default function DataSettingsPage() {
               ["Authored scenarios", counts.custom_scenarios],
             ].map(([label, value]) => (
               <div key={String(label)} className="rounded-lg border border-surface-border/70 px-3 py-2">
-                <dt className="text-[11px] text-foreground/40">{label}</dt>
+                <dt className="text-[11px] text-foreground/60">{label}</dt>
                 <dd className="font-mono text-lg text-foreground/80">{value ?? "—"}</dd>
               </div>
             ))}
@@ -261,17 +261,17 @@ export default function DataSettingsPage() {
             type="button"
             onClick={exportAll}
             disabled={busy}
-            className="mt-5 min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+            className="mt-5 min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
           >
             {busy ? "Working…" : "Export all local data"}
           </button>
-          <p className="mt-2 text-xs text-foreground/40">
+          <p className="mt-2 text-xs text-foreground/60">
             JSON only. Session and APIT answer keys are withheld. The bundle includes a SHA-256
             manifest; verify it offline with{" "}
             <code className="font-mono text-foreground/60">python scripts/verify_export.py &lt;file&gt;</code>.
           </p>
           {digest ? (
-            <p className="mt-2 break-all font-mono text-[10px] text-foreground/35">
+            <p className="mt-2 break-all font-mono text-[10px] text-foreground/60">
               SHA-256 {digest}
             </p>
           ) : null}
@@ -318,7 +318,7 @@ export default function DataSettingsPage() {
           >
             {encryptedBusy ? "Encrypting…" : "Download encrypted export"}
           </button>
-          <p className="mt-2 text-xs text-foreground/40">
+          <p className="mt-2 text-xs text-foreground/60">
             Decrypt offline with{" "}
             <code className="font-mono text-foreground/60">
               python scripts/decrypt_export.py &lt;file&gt;
@@ -408,7 +408,7 @@ export default function DataSettingsPage() {
                   ))}
                 </ul>
               ) : null}
-              <p className="mt-2 text-[11px] text-foreground/40">
+              <p className="mt-2 text-[11px] text-foreground/60">
                 {integrity.note} Checked {new Date(integrity.checked_at).toLocaleString()}.
               </p>
             </div>
@@ -431,7 +431,7 @@ export default function DataSettingsPage() {
               />
               <span>
                 Reduce interface motion
-                <span className="mt-0.5 block text-xs leading-5 text-foreground/40">
+                <span className="mt-0.5 block text-xs leading-5 text-foreground/60">
                   Removes smooth scrolling and shortens animations and transitions on every platform
                   page.
                 </span>
@@ -446,14 +446,14 @@ export default function DataSettingsPage() {
               />
               <span>
                 Larger interface text
-                <span className="mt-0.5 block text-xs leading-5 text-foreground/40">
+                <span className="mt-0.5 block text-xs leading-5 text-foreground/60">
                   Raises the base text size from 16 to 18 pixels; layout still reflows at each
                   breakpoint.
                 </span>
               </span>
             </label>
           </div>
-          <p className="mt-4 text-xs text-foreground/35">
+          <p className="mt-4 text-xs text-foreground/60">
             Not a substitute for a screen-reader or independent accessibility audit. The current
             verification is an automated browser baseline.
           </p>
@@ -462,10 +462,12 @@ export default function DataSettingsPage() {
         <section className="mt-8 rounded-2xl border border-danger/25 bg-danger/[0.04] p-6">
           <h2 className="font-display text-2xl text-danger">Erase one pseudonym</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/55">
-            Deletes every platform session and its events, observations, trials, and follow-ups, plus
-            saved worlds and authored scenarios for exactly one local pseudonym. Other pseudonyms and
-            APIT records, which use a separate participant identifier, are left untouched. This cannot
-            be undone.
+            Deletes every platform session and its events, observations, trials, and follow-ups,
+            saved worlds and revision history, authored scenarios, registered N-of-1 designs and their
+            session attachments, plus protocol reviews and preparation authorization decisions recorded
+            under exactly one local pseudonym. Authored preparation protocols have no pseudonym
+            owner and remain until full local erase. Other pseudonyms and APIT records, which use a
+            separate participant identifier, are left untouched. This cannot be undone.
           </p>
           <label className="mt-4 block text-sm">
             <span className="text-foreground/60">Local pseudonym</span>
@@ -507,8 +509,10 @@ export default function DataSettingsPage() {
         <section className="mt-8 rounded-2xl border border-danger/25 bg-danger/[0.04] p-6">
           <h2 className="font-display text-2xl text-danger">Erase local data</h2>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-foreground/55">
-            This deletes every platform session, event, observation, trial, follow-up, and APIT record
-            on this machine. It cannot be undone. Export first if you need a copy.
+            This deletes every platform session, event, observation, trial, follow-up, saved world and
+            revision, scenario, registered N-of-1 design, authored preparation protocol, protocol review,
+            preparation authorization, and APIT record on this machine. It cannot be undone. Export
+            first if you need a copy.
           </p>
           <label className="mt-4 block text-sm">
             <span className="text-foreground/60">
@@ -532,7 +536,7 @@ export default function DataSettingsPage() {
           </button>
         </section>
 
-        <p className="mt-8 text-xs leading-6 text-foreground/35">
+        <p className="mt-8 text-xs leading-6 text-foreground/60">
           Claim ceiling {summary?.claim_ceiling ?? "L1_BEHAVIORAL_ASSISTED"}. Local deletion does not
           remove legacy ANIMUS Studio or research data outside the platform tables; those have their own
           surfaces.

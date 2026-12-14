@@ -46,7 +46,7 @@ export function GuidedImagerySessionPanel({ session, proxies, feedback, onStart,
   if (!session) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-cyan-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Guided Session (V20)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Guided Session (V20)</div>
         <input value={taskId} onChange={e => setTaskId(e.target.value)} placeholder="task_id" className="px-2 py-1 rounded bg-surface border border-surface-border text-foreground/60 text-[11px] w-full" />
         <button onClick={() => onStart(taskId || "red_circle_vividness")}
           className="px-3 py-1.5 rounded bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/30">
@@ -61,7 +61,7 @@ export function GuidedImagerySessionPanel({ session, proxies, feedback, onStart,
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-cyan-500/50">
       <div className="flex justify-between items-center">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Guided Session (V20)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Guided Session (V20)</div>
         <span className={`px-2 py-0.5 rounded text-[11px] ${active ? "bg-signal/10 text-signal" : "bg-foreground/10 text-foreground/50"}`}>
           {session.status}
         </span>
@@ -80,15 +80,15 @@ export function GuidedImagerySessionPanel({ session, proxies, feedback, onStart,
       {feedback && (
         <div className="p-2 rounded bg-cyan-500/10 space-y-1 text-[11px]">
           <div className="text-cyan-300">{feedback.guidance_text}</div>
-          <div className="text-foreground/30">Type: {feedback.feedback_type}</div>
+          <div className="text-foreground/60">Type: {feedback.feedback_type}</div>
         </div>
       )}
 
       {proxies && (
         <div className="grid grid-cols-3 gap-1 text-center text-[11px]">
-          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/30">IQI</span><br /><span className="text-cyan-400">{proxies.iqi_proxy?.toFixed(2)}</span></div>
-          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/30">PID</span><br /><span className="text-rose-400">{proxies.pid_proxy?.toFixed(2)}</span></div>
-          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/30">Stab</span><br /><span className="text-lock">{proxies.stability_proxy?.toFixed(2)}</span></div>
+          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/60">IQI</span><br /><span className="text-cyan-400">{proxies.iqi_proxy?.toFixed(2)}</span></div>
+          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/60">PID</span><br /><span className="text-rose-400">{proxies.pid_proxy?.toFixed(2)}</span></div>
+          <div className="p-1 rounded bg-surface/30"><span className="text-foreground/60">Stab</span><br /><span className="text-lock">{proxies.stability_proxy?.toFixed(2)}</span></div>
         </div>
       )}
 
@@ -97,7 +97,7 @@ export function GuidedImagerySessionPanel({ session, proxies, feedback, onStart,
           <div className="grid grid-cols-2 gap-1">
             {(["vividness", "stability", "effort", "fatigue", "confidence", "discomfort"] as const).map(k => (
               <div key={k}>
-                <label className="text-foreground/40">{k} ({form[k]})</label>
+                <label className="text-foreground/60">{k} ({form[k]})</label>
                 <input type="range" min="1" max="10" value={form[k]} onChange={e => setForm({...form, [k]: Number(e.target.value)})}
                   className="w-full h-1 bg-surface-border rounded" />
               </div>
@@ -117,7 +117,7 @@ export function GuidedImagerySessionPanel({ session, proxies, feedback, onStart,
         <button onClick={onRefresh} className="px-2 py-1 rounded bg-surface border border-surface-border text-foreground/50 text-[11px]">Refresh</button>
       </div>
 
-      <div className="text-foreground/20 text-[11px]">{proxies?.modality_disclaimer || session.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{proxies?.modality_disclaimer || session.scientific_boundary}</div>
     </div>
   );
 }

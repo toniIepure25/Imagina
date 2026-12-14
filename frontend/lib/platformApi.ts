@@ -1,6 +1,7 @@
 "use client";
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
+const REQUEST_TIMEOUT_MS = 120_000;
 
 export class PlatformApiError extends Error {
   code: string;
@@ -12,20 +13,66 @@ export class PlatformApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API}/api/platform${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
-    cache: "no-store",
-  });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const detail = body?.detail;
-    const message = typeof detail === "string" ? detail : detail?.message ?? "Request failed";
-    const code = typeof detail === "object" && detail ? detail.code ?? "request_failed" : "request_failed";
-    throw new PlatformApiError(message, code, response.status);
+function errorMessage(detail: unknown): string {
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail)) {
+    const first = detail.find(
+      (item): item is { loc?: unknown[]; msg: string } =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as { msg?: unknown }).msg === "string",
+    );
+    if (first) {
+      const location = Array.isArray(first.loc)
+        ? first.loc.filter((part) => typeof part === "string" && part !== "body").join(".")
+        : "";
+      return location ? `${location}: ${first.msg}` : first.msg;
+    }
   }
-  return body as T;
+  if (detail && typeof detail === "object") {
+    const message = (detail as { message?: unknown }).message;
+    if (typeof message === "string" && message.trim()) return message;
+  }
+  return "Request failed";
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(`${API}/api/platform${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
+      cache: "no-store",
+      signal: init?.signal ?? controller.signal,
+    });
+    let body: unknown = {};
+    try {
+      body = await response.json();
+    } catch (cause) {
+      if (controller.signal.aborted) throw cause;
+    }
+    if (!response.ok) {
+      const detail = (body as { detail?: unknown } | null)?.detail;
+      const message = errorMessage(detail);
+      const code =
+        detail && typeof detail === "object" && !Array.isArray(detail)
+          ? (detail as { code?: string }).code ?? "request_failed"
+          : "request_failed";
+      throw new PlatformApiError(message, code, response.status);
+    }
+    return body as T;
+  } catch (cause) {
+    if (controller.signal.aborted) {
+      throw new PlatformApiError(
+        `Request timed out after ${REQUEST_TIMEOUT_MS} ms`,
+        "timeout",
+      );
+    }
+    throw cause;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export type SessionPhase =
@@ -80,6 +127,7 @@ export interface RetentionAnswerResult {
   feedback: string;
   held_out: boolean;
   form: number;
+  early: boolean;
   parallel_form: ParallelFormResult | null;
 }
 
@@ -155,6 +203,7 @@ export interface OpenTrial {
     evidence_count: number;
     uncertainty: number;
     coverage: Record<string, number>;
+    binary_coverage: Record<string, number>;
   };
 }
 
@@ -180,6 +229,7 @@ export interface SessionReplay {
 }
 
 export interface AuthoredWorldProp {
+  object_id?: string;
   kind: string;
   label: string;
   x: number;
@@ -482,13 +532,17 @@ export interface AnswerResult {
 export interface ProgressDimension {
   dimension: string;
   observations: number;
+  binary_observations: number;
   mean_score: number | null;
   posterior_mean: number;
   interval_95: [number, number];
+  interval_method: string;
   uncertainty: number;
   trend_recent_minus_early: number | null;
   brier: number | null;
-  chance_level: number;
+  brier_observations: number;
+  chance_level: number | null;
+  chance_level_note?: string | null;
   status: string;
 }
 
@@ -544,6 +598,7 @@ export interface ProgressReport {
     workflow_id: string;
     due_at: string;
     completed_at: string | null;
+    early: boolean;
     reflection: { vividness: number; control: number; comfort: number; agency: number; note: string; objective_score?: number; objective_exercise?: string; objective_dimension?: string; parallel_form?: ParallelFormResult };
   }[];
   interpretation: string;
@@ -637,7 +692,13 @@ export interface PreparationProtocolSummary {
   review_status: "none_recorded" | "recorded_pending_authorization";
   last_reviewed_at: string | null;
   requires_expert_authorization?: boolean;
-  authorization_state?: "authorized" | "denied" | "revoked" | "not_decided" | "invalid_signature";
+  authorization_state?:
+    | "authorized"
+    | "denied"
+    | "revoked"
+    | "not_decided"
+    | "invalid_signature"
+    | "evidence_missing";
   authored?: boolean;
   source?: "built_in" | "authored";
 }
@@ -880,6 +941,7 @@ export interface LocalExport {
   exported_at: string;
   claim_ceiling: string;
   storage: string;
+  scope: string;
   counts: Record<string, number>;
   sessions: SessionExport[];
   custom_scenarios?: ScenarioSummary[];
@@ -952,6 +1014,8 @@ export interface ApitAnalysisArm {
     n: number;
     mean_change: number | null;
     ci95: number[] | null;
+    interval_method?: string;
+    interval_note?: string;
     reason: string | null;
   };
 }
@@ -968,17 +1032,22 @@ export interface ApitAnalysis {
     metric: string;
     difference: number;
     ci95: number[] | null;
+    interval_method: string;
+    interval_note?: string;
     n_adaptive: number;
     n_control: number;
     interpretation: string;
     maturity?: string;
     maturity_note?: string;
   } | null;
+  baseline_adjusted_note?: string | null;
   baseline_adjusted_contrast?: {
     method: string;
     difference: number;
     baseline_coefficient: number;
     ci95: number[] | null;
+    interval_method: string;
+    interval_note?: string;
     n_adaptive: number;
     n_control: number;
     interpretation: string;
@@ -989,8 +1058,13 @@ export interface ApitAnalysis {
     with_baseline: number;
     with_transfer: number;
     with_retention: number;
+    assessment_origins?: Record<string, number>;
+    stage_prerequisite_violations?: number;
+    stage_prerequisite_note?: string;
     expectancy_recorded: number;
     expectancy_missing: number;
+    withdrawn?: number;
+    withdrawal_note?: string;
     missing_stage_counts: Record<string, number>;
     protocol_versions?: string[];
     mixed_protocol_versions?: boolean;
@@ -1005,6 +1079,9 @@ export interface ApitAnalysis {
     plan_digest?: string;
     protocol_digest?: string;
     created_at?: string;
+    first_data_at?: string | null;
+    registered_before_data?: boolean;
+    timing_warning?: string | null;
     planned_sample_per_arm?: number | null;
     interim_looks?: number[];
     note?: string;
@@ -1060,7 +1137,7 @@ export interface ApitProtocol {
     stage: string;
     title: string;
     purpose: string;
-    seed_range: number[];
+    seed_strategy: string;
     held_out: boolean;
   }[];
   conditions: {
@@ -1228,14 +1305,14 @@ export const platformApi = {
     ),
   exportAllData: () => request<LocalExport>("/data/export"),
   deleteAllData: (confirmation: string) =>
-    request<{ deleted: boolean; counts: Record<string, number> }>("/data", {
-      method: "DELETE",
-      body: JSON.stringify({ confirmation }),
-    }),
+    request<{ deleted: boolean; counts: Record<string, number>; scope: string }>(
+      `/data?confirmation=${encodeURIComponent(confirmation)}`,
+      { method: "DELETE" },
+    ),
   deleteUserData: (userId: string, confirmation: string) =>
     request<{ deleted: boolean; user_id: string; counts: Record<string, number>; scope: string }>(
-      `/data/users/${encodeURIComponent(userId)}`,
-      { method: "DELETE", body: JSON.stringify({ confirmation }) },
+      `/data/users/${encodeURIComponent(userId)}?confirmation=${encodeURIComponent(confirmation)}`,
+      { method: "DELETE" },
     ),
   deleteSession: async (sessionId: string) => {
     const response = await fetch(`${API}/api/platform/sessions/${sessionId}`, {
@@ -1294,7 +1371,12 @@ export const platformApi = {
     }),
   updateWorldAtmosphere: (
     worldId: string,
-    payload: { user_id: string; time_of_day: string; weather: string },
+    payload: {
+      user_id: string;
+      time_of_day: string;
+      weather: string;
+      expected_updated_at?: string;
+    },
   ) =>
     request<SavedWorld>(`/worlds/saved/${worldId}/atmosphere`, {
       method: "POST",
@@ -1302,16 +1384,25 @@ export const platformApi = {
     }),
   updateWorldProps: (
     worldId: string,
-    payload: { user_id: string; authored_props: AuthoredWorldProp[] },
+    payload: {
+      user_id: string;
+      authored_props: AuthoredWorldProp[];
+      expected_updated_at?: string;
+    },
   ) =>
     request<SavedWorld>(`/worlds/saved/${worldId}/props`, {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  renameWorld: (worldId: string, userId: string, name: string) =>
+  renameWorld: (
+    worldId: string,
+    userId: string,
+    name: string,
+    expectedUpdatedAt?: string,
+  ) =>
     request<SavedWorld>(`/worlds/saved/${worldId}?user_id=${encodeURIComponent(userId)}`, {
       method: "PATCH",
-      body: JSON.stringify({ name }),
+      body: JSON.stringify({ name, expected_updated_at: expectedUpdatedAt }),
     }),
   deleteWorld: (worldId: string, userId: string) =>
     request<void>(`/worlds/saved/${worldId}?user_id=${encodeURIComponent(userId)}`, {
@@ -1321,12 +1412,21 @@ export const platformApi = {
     request<WorldRevisionHistory>(
       `/worlds/saved/${worldId}/revisions?user_id=${encodeURIComponent(userId)}`,
     ),
-  restoreWorldRevision: (worldId: string, userId: string, revision: number) =>
+  restoreWorldRevision: (
+    worldId: string,
+    userId: string,
+    revision: number,
+    expectedUpdatedAt?: string,
+  ) =>
     request<{ world: SavedWorld; restored_from_revision: number }>(
       `/worlds/saved/${worldId}/restore`,
       {
         method: "POST",
-        body: JSON.stringify({ user_id: userId, revision }),
+        body: JSON.stringify({
+          user_id: userId,
+          revision,
+          expected_updated_at: expectedUpdatedAt,
+        }),
       },
     ),
   compareWorldRevisions: (
@@ -1381,10 +1481,17 @@ export const platformApi = {
     request<{ user_id: string; sessions: SessionListItem[]; followups_due: unknown[] }>(
       `/sessions?user_id=${encodeURIComponent(userId)}&limit=${limit}`,
     ),
-  advance: (sessionId: string, payload: { notes?: string; payload?: Record<string, unknown> } = {}) =>
+  advance: (
+    sessionId: string,
+    payload: { notes?: string; payload?: Record<string, unknown>; from_phase?: string } = {},
+  ) =>
     request<SessionSnapshot>(`/sessions/${sessionId}/advance`, {
       method: "POST",
-      body: JSON.stringify({ notes: payload.notes ?? "", payload: payload.payload ?? {} }),
+      body: JSON.stringify({
+        notes: payload.notes ?? "",
+        payload: payload.payload ?? {},
+        ...(payload.from_phase ? { from_phase: payload.from_phase } : {}),
+      }),
     }),
   answer: (
     sessionId: string,
@@ -1409,13 +1516,14 @@ export const platformApi = {
     stageId: string,
     decision: string | null,
     elapsedSeconds: number | null = null,
+    note = "",
   ) =>
     request<{ complete: boolean; next_stage: string | null }>(`/sessions/${sessionId}/experience/stages`, {
       method: "POST",
       body: JSON.stringify({
         stage_id: stageId,
         decision,
-        note: "",
+        note,
         elapsed_seconds: elapsedSeconds,
       }),
     }),
@@ -1426,6 +1534,7 @@ export const platformApi = {
     ),
   pause: (sessionId: string) => request<SessionSnapshot>(`/sessions/${sessionId}/pause`, { method: "POST" }),
   resume: (sessionId: string) => request<SessionSnapshot>(`/sessions/${sessionId}/resume`, { method: "POST" }),
+  cancel: (sessionId: string) => request<SessionSnapshot>(`/sessions/${sessionId}/cancel`, { method: "POST" }),
   retentionTask: (sessionId: string, followupId: string, form = 1) =>
     request<RetentionTask>(
       `/sessions/${sessionId}/followups/${followupId}/task?form=${form}`,
@@ -1557,8 +1666,8 @@ export const platformApi = {
     }),
   apitWithdraw: (participantId: string, confirmation: string) =>
     request<{ participant_id: string; withdrawn_at: string; deleted: Record<string, number>; note: string }>(
-      `/apit/participants/${encodeURIComponent(participantId)}`,
-      { method: "DELETE", body: JSON.stringify({ confirmation }) },
+      `/apit/participants/${encodeURIComponent(participantId)}?confirmation=${encodeURIComponent(confirmation)}`,
+      { method: "DELETE" },
     ),
   apitEnroll: (
     participantId: string,
@@ -1616,13 +1725,30 @@ export const platformApi = {
       seed: number;
       replicates: number;
       n_per_arm: number;
+      interval_method: string;
       true_effect: number;
       estimable: number;
       estimable_rate: number;
+      ci_estimable: number;
+      degenerate_intervals: number;
       mean_estimate: number | null;
       bias: number | null;
-      coverage95: number | null;
+      ci_covers_zero_rate: number | null;
+      ci_excludes_zero_rate: number | null;
+      ci_covers_zero_ci95: [number, number] | null;
+      ci_excludes_zero_ci95: [number, number] | null;
       mean_ci_width: number | null;
+      adjusted_estimable: number;
+      adjusted_estimable_rate: number;
+      adjusted_ci_estimable: number;
+      adjusted_degenerate_intervals: number;
+      adjusted_mean_estimate: number | null;
+      adjusted_bias: number | null;
+      adjusted_ci_covers_zero_rate: number | null;
+      adjusted_ci_excludes_zero_rate: number | null;
+      adjusted_ci_covers_zero_ci95: [number, number] | null;
+      adjusted_ci_excludes_zero_ci95: [number, number] | null;
+      adjusted_mean_ci_width: number | null;
       warning: string;
     }>(
       `/apit/model-recovery?effect=${effect}&n_per_arm=${nPerArm}&replicates=${replicates}`,

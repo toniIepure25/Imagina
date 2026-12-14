@@ -20,12 +20,12 @@ export default function WorldStrip({
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <HudLabel>Worlds</HudLabel>
-          <span className="font-mono text-[10px] tabular-nums text-foreground/25">{presets.length}</span>
+          <span className="font-mono text-[10px] tabular-nums text-foreground/60">{presets.length}</span>
         </div>
         <button
           type="button"
           onClick={onResample}
-          className="min-h-9 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground/35 transition-colors hover:text-lumen-mint"
+          className="min-h-9 font-mono text-[10px] uppercase tracking-[0.16em] text-foreground/60 transition-colors hover:text-lumen-mint"
         >
           Surprise
         </button>
@@ -63,7 +63,7 @@ export default function WorldStrip({
               />
               <span className="absolute inset-x-0 bottom-0 p-2.5">
                 <span className="block truncate text-[11px] font-medium text-white/90">{preset.title}</span>
-                <span className="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-[0.12em] text-white/40">
+                <span className="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-[0.12em] text-white/60">
                   {preset.subtitle}
                 </span>
               </span>

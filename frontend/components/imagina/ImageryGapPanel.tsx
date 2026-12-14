@@ -22,7 +22,7 @@ export function ImageryGapPanel({ gaps, onGeneratePlan, onRefresh }: IGPProps) {
   if (!gaps || !gaps.primary_gap) {
     return (
       <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-green-500/50">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Imagery Gaps (V19)</div>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Imagery Gaps (V19)</div>
         <div className="text-foreground/50">No gap analysis available. Build a phenotype first.</div>
         <button onClick={onRefresh} className="px-3 py-1.5 rounded bg-surface border border-surface-border text-foreground/50 hover:bg-surface/50">
           Refresh
@@ -36,8 +36,8 @@ export function ImageryGapPanel({ gaps, onGeneratePlan, onRefresh }: IGPProps) {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-green-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Imagery Gaps (V19)</div>
-        <span className="text-foreground/30 text-[11px]">{ranked.length} gaps</span>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Imagery Gaps (V19)</div>
+        <span className="text-foreground/60 text-[11px]">{ranked.length} gaps</span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-[11px]">
@@ -52,7 +52,7 @@ export function ImageryGapPanel({ gaps, onGeneratePlan, onRefresh }: IGPProps) {
           <div key={g.gap_id} className="flex gap-2 text-[11px] p-1.5 rounded bg-surface/30 items-center">
             <span className={`px-1.5 py-0.5 rounded ${SEV_COLORS[g.severity] || ""}`}>{g.severity}</span>
             <span className="text-foreground/60 flex-1">{g.dimension?.replace(/_/g, " ")}</span>
-            <span className="text-foreground/30">P{g.priority}</span>
+            <span className="text-foreground/60">P{g.priority}</span>
           </div>
         ))}
       </div>
@@ -66,7 +66,7 @@ export function ImageryGapPanel({ gaps, onGeneratePlan, onRefresh }: IGPProps) {
         </button>
       </div>
 
-      <div className="text-foreground/20 text-[11px]">{gaps.scientific_boundary}</div>
+      <div className="text-foreground/60 text-[11px]">{gaps.scientific_boundary}</div>
     </div>
   );
 }

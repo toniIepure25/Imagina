@@ -115,7 +115,7 @@ export default function ImagerySelfReportTask({
             +
           </div>
           <p className="mt-4 text-sm text-foreground/55">Focus on the cross. The imagery prompt begins shortly.</p>
-          <p className="mt-1 font-mono text-[11px] text-foreground/30">
+          <p className="mt-1 font-mono text-[11px] text-foreground/60">
             Trial {trialIndex + 1} · fixation {Math.round(fixationMs / 1000)} s
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function ImagerySelfReportTask({
         <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-xl border border-surface-border bg-white/[0.025] p-6 text-center">
           <p className="text-sm text-foreground/55">Close your eyes, or look away, and imagine:</p>
           <p className="text-2xl font-semibold text-signal">{stimulusLabel ?? stimulusId.replaceAll("_", " ")}</p>
-          <p className="max-w-sm text-[11px] leading-5 text-foreground/35">
+          <p className="max-w-sm text-[11px] leading-5 text-foreground/60">
             There is no correct image and no image is recorded. This is a self-report demonstration.
           </p>
           <button
@@ -139,7 +139,7 @@ export default function ImagerySelfReportTask({
             <button
               type="button"
               onClick={onAbort}
-              className="min-h-11 rounded-lg px-3 text-[11px] text-foreground/40 hover:text-foreground/70"
+              className="min-h-11 rounded-lg px-3 text-[11px] text-foreground/60 hover:text-foreground/70"
             >
               Stop demonstration
             </button>
@@ -151,7 +151,7 @@ export default function ImagerySelfReportTask({
         <div className="mx-auto max-w-md space-y-6 rounded-xl border border-surface-border bg-white/[0.025] p-6">
           <div>
             <h2 className="text-lg font-semibold">Rate the experience</h2>
-            <p className="mt-1 text-[11px] leading-5 text-foreground/40">
+            <p className="mt-1 text-[11px] leading-5 text-foreground/60">
               Subjective self-report only. Not an objective measure of imagery.
             </p>
           </div>
@@ -195,7 +195,7 @@ export default function ImagerySelfReportTask({
                 onChange={(event) => item.set(Number(event.target.value))}
                 className="mt-2 h-11 w-full accent-[var(--signal)]"
               />
-              <div className="flex justify-between text-[11px] text-foreground/35">
+              <div className="flex justify-between text-[11px] text-foreground/60">
                 <span>{item.low}</span>
                 <span>{item.high}</span>
               </div>
@@ -213,7 +213,7 @@ export default function ImagerySelfReportTask({
             <button
               type="button"
               onClick={onAbort}
-              className="min-h-11 w-full rounded-lg px-3 text-[11px] text-foreground/40 hover:text-foreground/70"
+              className="min-h-11 w-full rounded-lg px-3 text-[11px] text-foreground/60 hover:text-foreground/70"
             >
               Stop demonstration
             </button>

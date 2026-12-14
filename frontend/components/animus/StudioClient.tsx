@@ -43,7 +43,7 @@ const AnimusScene = dynamic(() => import("@/components/animus/AnimusScene"), {
     >
       <div className="text-center">
         <div className="mx-auto h-10 w-10 animate-pulse rounded-full border border-dashed border-signal/40" />
-        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/40">
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
           Loading spatial stage
         </p>
       </div>
@@ -769,12 +769,12 @@ function StudioWorkspace({ studio, sessionId }: { studio: StudioController; sess
         <section className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-surface-border bg-background/70 px-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
-              <ButtonLink href="/animus" variant="ghost" size="sm" className="shrink-0 px-0 text-[11px] text-foreground/40">
+              <ButtonLink href="/animus" variant="ghost" size="sm" className="shrink-0 px-0 text-[11px] text-foreground/60">
                 ← Animus
               </ButtonLink>
               <div className="min-w-0">
                 <h1 className="truncate font-display text-base text-foreground/90">{snapshot.title}</h1>
-                <div className="flex items-center gap-2 font-mono text-[11px] text-foreground/35">
+                <div className="flex items-center gap-2 font-mono text-[11px] text-foreground/60">
                   <span data-testid="studio-version">v{snapshot.version.number}</span>
                   <span>·</span>
                   <span data-testid="studio-branch">{snapshot.active_branch_name}</span>
@@ -791,7 +791,7 @@ function StudioWorkspace({ studio, sessionId }: { studio: StudioController; sess
               </div>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="hidden rounded-full border border-signal/25 bg-signal/5 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-signal/75 sm:inline">
+              <span className="hidden rounded-full border border-signal/25 bg-signal/5 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.12em] text-signal sm:inline">
                 L1 · behavioral-assisted
               </span>
               <Button
@@ -1050,7 +1050,7 @@ export default function StudioClient({ sessionId }: { sessionId: string }) {
         <div className="flex min-h-[50vh] flex-1 items-center justify-center" aria-busy="true">
           <div className="space-y-3 text-center">
             <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-signal/20 border-t-signal" />
-            <p className="text-xs text-foreground/40" role="status">Opening your studio…</p>
+            <p className="text-xs text-foreground/60" role="status">Opening your studio…</p>
           </div>
         </div>
       </AnimusShell>

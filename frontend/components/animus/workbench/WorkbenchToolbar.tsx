@@ -93,7 +93,6 @@ export default function WorkbenchToolbar({
               type="button"
               role="tab"
               aria-selected={view === item.id}
-              aria-controls={`workbench-view-${item.id}`}
               tabIndex={view === item.id ? 0 : -1}
               data-testid={`workbench-tab-${item.id}`}
               onClick={() => onView(item.id)}
@@ -135,7 +134,7 @@ export default function WorkbenchToolbar({
                   className={`rounded-md border px-2 py-1 text-[11px] transition-colors disabled:opacity-30 ${
                     gizmoMode === item.id
                       ? "border-signal/35 bg-signal/10 text-signal"
-                      : "border-white/10 text-foreground/45 hover:text-foreground/80"
+                      : "border-white/10 text-foreground/60 hover:text-foreground/80"
                   }`}
                 >
                   {item.label}
@@ -144,7 +143,7 @@ export default function WorkbenchToolbar({
             </div>
 
             <details className="group relative">
-              <summary className="list-none rounded-md border border-white/10 px-2 py-1 text-[11px] text-foreground/45 hover:text-foreground/80 [&::-webkit-details-marker]:hidden">
+              <summary className="list-none rounded-md border border-white/10 px-2 py-1 text-[11px] text-foreground/60 hover:text-foreground/80 [&::-webkit-details-marker]:hidden">
                 Layers
               </summary>
               <div className="absolute left-0 top-8 z-40 w-44 rounded-lg border border-white/12 bg-[#0b0d10] p-2 shadow-2xl">
@@ -166,7 +165,7 @@ export default function WorkbenchToolbar({
             </details>
 
             <div className="flex items-center gap-0.5" role="group" aria-label="Camera shot">
-              <span className="mr-1 hidden font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/25 lg:inline">
+              <span className="mr-1 hidden font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60 lg:inline">
                 Shot
               </span>
               {SHOTS.map((shot) => (
@@ -179,7 +178,7 @@ export default function WorkbenchToolbar({
                   className={`rounded-md border px-2 py-1 text-[11px] transition-colors ${
                     cameraPreset === shot.id
                       ? "border-signal/35 bg-signal/10 text-signal"
-                      : "border-white/10 text-foreground/45 hover:text-foreground/80"
+                      : "border-white/10 text-foreground/60 hover:text-foreground/80"
                   }`}
                 >
                   {shot.label}
@@ -196,7 +195,7 @@ export default function WorkbenchToolbar({
           className={`ml-auto rounded-md border px-2 py-1 text-[11px] transition-colors ${
             focusMode
               ? "border-lock/35 bg-lock/10 text-lock"
-              : "border-white/10 text-foreground/45 hover:text-foreground/80"
+              : "border-white/10 text-foreground/60 hover:text-foreground/80"
           }`}
           title="Hide the candidate strip and non-essential chrome (F)"
         >

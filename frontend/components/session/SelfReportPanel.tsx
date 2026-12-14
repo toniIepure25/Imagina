@@ -35,7 +35,7 @@ export default function SelfReportPanel({ onSubmit }: Props) {
     <div className="space-y-3 p-3">
       <div>
         <h3 className="text-sm font-semibold text-foreground/80">Self Report</h3>
-        <p className="text-[11px] text-foreground/42">Quick subjective inputs for future proxy estimates.</p>
+        <p className="text-[11px] text-foreground/60">Quick subjective inputs for future proxy estimates.</p>
       </div>
       <div className="space-y-1.5">
         <Slider label="Vividness" value={vividness} onChange={setVividness} />

@@ -24,8 +24,8 @@ export function BenchmarkScenarioSdkStudio({
 }: SDSProps) {
   return (
     <div className="space-y-3 text-[11px] border-l-2 border-teal-500/50 pl-2">
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Benchmark Scenario SDK Studio (V39)</div>
-      <div className="text-foreground/30 text-[11px]">
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Benchmark Scenario SDK Studio (V39)</div>
+      <div className="text-foreground/60 text-[11px]">
         Scenario SDK: Validate → Import → Run → Suite → Export. External scenarios test symbolic scene adaptation only.
         <span className="px-1.5 py-0.5 ml-1 rounded bg-cyan-500/20 text-cyan-400 text-[11px]">raw_eeg: false</span>
         <span className="px-1.5 py-0.5 ml-1 rounded bg-signal/10 text-signal text-[11px]">not BCI</span>
@@ -52,7 +52,7 @@ function SimpleScenarioStudioPanel({ onGetExample, onValidate, onImport, onRunIm
 
   return (
     <div className="glass p-3 space-y-2">
-      <div className="flex justify-between"><div className="text-foreground/40 text-[11px]">JSON Editor</div>
+      <div className="flex justify-between"><div className="text-foreground/60 text-[11px]">JSON Editor</div>
         {val && <span className={`text-[11px] ${val.valid ? "text-signal" : "text-danger"}`}>{val.valid ? "Valid" : "Invalid"} · {val.quality_score}</span>}
       </div>
       <textarea value={text} onChange={e => setText(e.target.value)} className="w-full h-24 bg-surface/50 border border-surface-border rounded p-1 text-foreground/60 text-[11px] font-mono resize-y" />
@@ -77,7 +77,7 @@ function SimpleImportedPanel({ onListImported, onRunImported }: {
   useEffect(() => { onListImported().then(setScenarios); }, [onListImported]);
   return (
     <div className="glass p-3 space-y-2">
-      <div className="flex justify-between"><div className="text-foreground/40 text-[11px]">Imported ({scenarios.length})</div></div>
+      <div className="flex justify-between"><div className="text-foreground/60 text-[11px]">Imported ({scenarios.length})</div></div>
       <div className="space-y-1 max-h-24 overflow-y-auto">
         {scenarios.slice(0, 5).map(s => (
           <div key={s.scenario_id} className="flex gap-1 text-[11px]">
@@ -97,7 +97,7 @@ function SimpleSuitePanel({ onListSuites, onRunSuite }: {
   useEffect(() => { onListSuites().then(setSuites); }, [onListSuites]);
   return (
     <div className="glass p-3 space-y-2">
-      <div className="flex justify-between"><div className="text-foreground/40 text-[11px]">Suites ({suites.length})</div></div>
+      <div className="flex justify-between"><div className="text-foreground/60 text-[11px]">Suites ({suites.length})</div></div>
       {suites.slice(0, 3).map(s => (
         <div key={s.suite_id} className="flex gap-1 text-[11px]">
           <span className="text-foreground/60 flex-1 truncate">{s.suite_name}</span>
@@ -111,9 +111,9 @@ function SimpleSuitePanel({ onListSuites, onRunSuite }: {
 function SimpleExportPanel({ onExport }: { onExport: () => Promise<unknown> }) {
   return (
     <div className="glass p-3 space-y-2">
-      <div className="text-foreground/40 text-[11px]">SDK Export</div>
+      <div className="text-foreground/60 text-[11px]">SDK Export</div>
       <button onClick={onExport} className="px-2 py-1 rounded bg-violet-500/20 border border-violet-500/30 text-violet-300 text-[11px]">Export SDK Pack</button>
-      <div className="text-foreground/30 text-[11px]">Schemas, scenarios, suite summaries, safety boundaries. No raw EEG.</div>
+      <div className="text-foreground/60 text-[11px]">Schemas, scenarios, suite summaries, safety boundaries. No raw EEG.</div>
     </div>
   );
 }

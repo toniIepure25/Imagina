@@ -122,16 +122,16 @@ export default function PlatformCommandPalette({
             aria-autocomplete="list"
             aria-controls="platform-command-list"
             aria-activedescendant={filtered[cursor] ? `platform-command-${filtered[cursor].id}` : undefined}
-            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-foreground/30"
+            className="min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-foreground/60"
           />
-          <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-foreground/40">
+          <kbd className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 font-mono text-[11px] text-foreground/60">
             esc
           </kbd>
         </div>
 
         <div id="platform-command-list" role="listbox" aria-label="Commands" className="max-h-[52vh] overflow-y-auto p-2">
           {filtered.length === 0 ? (
-            <p className="px-3 py-8 text-center text-sm text-foreground/40">No command matches “{query}”.</p>
+            <p className="px-3 py-8 text-center text-sm text-foreground/60">No command matches “{query}”.</p>
           ) : (
             filtered.map((action, index) => (
               <button
@@ -157,7 +157,7 @@ export default function PlatformCommandPalette({
               >
                 <span
                   className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border font-mono text-[11px] ${
-                    index === cursor ? "border-accent-glow/40 text-accent-glow" : "border-white/10 text-foreground/35"
+                    index === cursor ? "border-accent-glow/40 text-accent-glow" : "border-white/10 text-foreground/60"
                   }`}
                   aria-hidden="true"
                 >
@@ -165,11 +165,11 @@ export default function PlatformCommandPalette({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-foreground/85">{action.label}</span>
-                  <span className="block truncate text-xs text-foreground/45">
+                  <span className="block truncate text-xs text-foreground/60">
                     {action.disabled && action.disabledReason ? action.disabledReason : action.detail}
                   </span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/30">
+                <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
                   {action.group}
                 </span>
               </button>
@@ -177,7 +177,7 @@ export default function PlatformCommandPalette({
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-white/8 px-4 py-2 text-[11px] text-foreground/35">
+        <div className="flex items-center justify-between border-t border-white/8 px-4 py-2 text-[11px] text-foreground/60">
           <span>↑↓ move · enter open · esc close</span>
           <span className="font-mono">local-only navigation</span>
         </div>

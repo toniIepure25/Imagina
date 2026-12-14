@@ -20,8 +20,8 @@ export function AdaptivePolicyLabPanel({ userId = "demo_user" }: { userId?: stri
       {lab.error && <div className="glass p-2 text-danger text-[11px]">{lab.error}</div>}
       {lab.loading && <div className="glass p-2 text-foreground/50 text-[11px]">Loading...</div>}
 
-      <div className="text-foreground/40 uppercase tracking-[0.1em]">Adaptive Policy Lab (V42)</div>
-      <div className="text-foreground/30 text-[11px] leading-relaxed">
+      <div className="text-foreground/60 uppercase tracking-[0.1em]">Adaptive Policy Lab (V42)</div>
+      <div className="text-foreground/60 text-[11px] leading-relaxed">
         Policy profiles tune symbolic scene/session recommendations only. They do not infer mental content,
         validate neurofeedback, or provide BCI control.
         <span className="px-1.5 py-0.5 ml-1 rounded bg-cyan-500/20 text-cyan-400 text-[11px]">raw_eeg: false</span>

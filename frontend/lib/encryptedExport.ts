@@ -1,6 +1,9 @@
 const ENVELOPE_VERSION = "imagina-encrypted-export-v1";
 const PBKDF2_ITERATIONS = 600_000;
+const MIN_ITERATIONS = 200_000;
+const MAX_ITERATIONS = 1_000_000;
 const MIN_PASSPHRASE_LENGTH = 12;
+const MAX_CIPHERTEXT_CHARS = 24 * 1024 * 1024;
 
 export interface EncryptedExportEnvelope {
   schema_version: typeof ENVELOPE_VERSION;
@@ -114,18 +117,39 @@ export async function decryptExport(
   if (envelope.aad !== ENVELOPE_VERSION) {
     throw new Error("encrypted export associated data does not match its version");
   }
+  if (
+    envelope.algorithm !== "AES-256-GCM" ||
+    envelope.cipher !== "AES-GCM" ||
+    envelope.kdf !== "PBKDF2-HMAC-SHA256"
+  ) {
+    throw new Error("unsupported encrypted export cipher or key derivation");
+  }
+  if (
+    !Number.isInteger(envelope.iterations) ||
+    envelope.iterations < MIN_ITERATIONS ||
+    envelope.iterations > MAX_ITERATIONS
+  ) {
+    throw new Error("encrypted export iteration count is outside the supported range");
+  }
+  if (envelope.ciphertext.length > MAX_CIPHERTEXT_CHARS) {
+    throw new Error("encrypted export ciphertext exceeds the supported size");
+  }
+  const salt = base64ToBytes(envelope.salt);
+  const iv = base64ToBytes(envelope.iv);
+  if (salt.byteLength < 16) {
+    throw new Error("encrypted export salt is too short");
+  }
+  if (iv.byteLength !== 12) {
+    throw new Error("encrypted export iv must be 12 bytes");
+  }
   const subtle = requireSubtle();
-  const key = await deriveKey(
-    passphrase,
-    base64ToBytes(envelope.salt),
-    envelope.iterations,
-  );
+  const key = await deriveKey(passphrase, salt, envelope.iterations);
   let plaintext: ArrayBuffer;
   try {
     plaintext = await subtle.decrypt(
       {
         name: "AES-GCM",
-        iv: base64ToBytes(envelope.iv),
+        iv: copyBytes(iv),
         additionalData: new TextEncoder().encode(envelope.aad),
       },
       key,

@@ -61,7 +61,7 @@ export default function WorldWalkControls() {
     <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
       <div className="flex items-end gap-4">
         <div>
-          <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground/35">Move</p>
+          <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground/60">Move</p>
           <div className="grid grid-cols-3 gap-1">
             <span />
             <ControlButton label="Move forward" action="w">
@@ -80,7 +80,7 @@ export default function WorldWalkControls() {
           </div>
         </div>
         <div>
-          <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground/35">Look</p>
+          <p className="mb-1 text-[10px] uppercase tracking-wide text-foreground/60">Look</p>
           <div className="grid grid-cols-3 gap-1">
             <span />
             <ControlButton label="Look up" action="lookup">
@@ -99,7 +99,7 @@ export default function WorldWalkControls() {
           </div>
         </div>
       </div>
-      <p className="text-[10px] text-foreground/35" aria-live="polite">
+      <p className="text-[10px] text-foreground/60" aria-live="polite">
         {pose ? `Position ${pose.x.toFixed(1)}, ${pose.z.toFixed(1)}` : "Waiting for the scene"}
       </p>
     </div>

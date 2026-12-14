@@ -36,7 +36,7 @@ export default function EpistemicProbe({
           {" · "}
           difficulty {Math.round(probe.difficulty * 100)}%
         </span>
-        <span className="text-[11px] text-foreground/35">Binary probe · no target reveal</span>
+        <span className="text-[11px] text-foreground/60">Binary probe · no target reveal</span>
       </div>
       <h2 className="mt-2 text-xl font-medium tracking-tight">{probe.prompt}</h2>
 
@@ -56,7 +56,7 @@ export default function EpistemicProbe({
                 : "border-white/10 text-foreground/70 hover:border-white/25"
             }`}
           >
-            <span className="mr-3 text-[11px] uppercase tracking-wide text-foreground/35">
+            <span className="mr-3 text-[11px] uppercase tracking-wide text-foreground/60">
               {option.id}
             </span>
             {option.label}
@@ -75,7 +75,7 @@ export default function EpistemicProbe({
         }`}
       >
         I am not sure enough to answer
-        <span className="mt-1 block text-[11px] text-foreground/35">
+        <span className="mt-1 block text-[11px] text-foreground/60">
           An abstention is recorded as coverage, not as a wrong answer.
         </span>
       </button>
@@ -98,7 +98,7 @@ export default function EpistemicProbe({
           onChange={(event) => onConfidence(Number(event.target.value))}
           className="mt-3 w-full accent-[#8ea2ff]"
         />
-        <p className="mt-2 text-[11px] text-foreground/35">
+        <p className="mt-2 text-[11px] text-foreground/60">
           Confidence is stored separately from accuracy. A confident error and a low-confidence error
           are different observations.
         </p>

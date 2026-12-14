@@ -19,7 +19,7 @@ const AnimusScene = dynamic(() => import("@/components/animus/AnimusScene"), {
     <div className="flex h-full min-h-[52vh] items-center justify-center bg-[#050711]" role="status">
       <div className="text-center">
         <div className="mx-auto h-10 w-10 animate-pulse rounded-full border border-dashed border-signal/40" />
-        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/40">
+        <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
           Loading first-person stage
         </p>
       </div>
@@ -128,7 +128,7 @@ export default function ImagineStage({
         <div className="min-w-0">
           <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-signal/70">first-person preview</p>
           <h2 className="mt-1 truncate font-display text-base text-foreground/90 sm:text-lg">{scene.title}</h2>
-          <p className="mt-1 font-mono text-[11px] text-foreground/40">
+          <p className="mt-1 font-mono text-[11px] text-foreground/60">
             {scene.entities.length} symbolic elements · {style} · seed {scene.seed.toString(16)}
           </p>
           <div className="pointer-events-auto mt-2.5 flex items-center gap-1" role="group" aria-label="Stage lens">
@@ -141,7 +141,7 @@ export default function ImagineStage({
                 className={`min-h-8 rounded-sm border px-2 font-mono text-[9px] uppercase tracking-[0.14em] backdrop-blur transition-colors ${
                   lens === option
                     ? "border-lumen-mint/35 bg-lumen-mint/[0.08] text-lumen-mint/85"
-                    : "border-white/10 bg-black/20 text-foreground/35 hover:text-foreground/70"
+                    : "border-white/10 bg-black/20 text-foreground/60 hover:text-foreground/70"
                 }`}
               >
                 {option}
@@ -157,7 +157,7 @@ export default function ImagineStage({
             className={`rounded-full border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] backdrop-blur ${
               diffusionState === "generated"
                 ? "border-signal/30 bg-[#071411]/80 text-signal/85"
-                : "border-white/10 bg-background/70 text-foreground/45"
+                : "border-white/10 bg-background/70 text-foreground/60"
             }`}
           >
             {diffusionState === "generated" ? "diffusion skybox" : "diffusion offline"}
@@ -181,7 +181,7 @@ export default function ImagineStage({
             ["VAL", signals.valence],
             ["VIV", signals.vividness],
           ].map(([label, value]) => (
-            <div key={label as string} className="flex items-center gap-2 font-mono text-[9px] text-foreground/40">
+            <div key={label as string} className="flex items-center gap-2 font-mono text-[9px] text-foreground/60">
               <span className="w-7">{label}</span>
               <span className="h-px w-14 overflow-hidden bg-white/15">
                 <span
@@ -189,7 +189,7 @@ export default function ImagineStage({
                   style={{ width: `${Math.round(Number(value) * 100)}%` }}
                 />
               </span>
-              <span className="w-6 tabular-nums text-foreground/25">{Math.round(Number(value) * 100)}</span>
+              <span className="w-6 tabular-nums text-foreground/60">{Math.round(Number(value) * 100)}</span>
             </div>
           ))}
         </div>
@@ -197,10 +197,10 @@ export default function ImagineStage({
 
       <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 bg-gradient-to-t from-[#05060c]/90 via-[#05060c]/30 to-transparent p-3 sm:p-4">
         <div className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/35">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
             {firstPerson ? "Click to lock · WASD move · R reset · F exit" : "drag orbit · scroll zoom"}
           </p>
-          <p className="mt-1 max-w-md font-mono text-[11px] leading-5 text-foreground/30">
+          <p className="mt-1 max-w-md font-mono text-[11px] leading-5 text-foreground/60">
             Symbolic geometry, not generated imagery. Signal values are a demo control surface.
           </p>
         </div>
@@ -242,7 +242,7 @@ export default function ImagineStage({
             <button
               type="button"
               onClick={() => setCoach(false)}
-              className="min-h-7 rounded-sm border border-white/10 px-2 font-mono text-[9px] uppercase tracking-[0.14em] text-foreground/35 transition-colors hover:text-foreground/70"
+              className="min-h-7 rounded-sm border border-white/10 px-2 font-mono text-[9px] uppercase tracking-[0.14em] text-foreground/60 transition-colors hover:text-foreground/80"
             >
               Got it
             </button>

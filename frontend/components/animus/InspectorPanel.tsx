@@ -50,9 +50,9 @@ function RangeControl({
   };
   return (
     <label className="block space-y-1">
-      <span className="flex items-center justify-between text-[11px] text-foreground/45">
+      <span className="flex items-center justify-between text-[11px] text-foreground/60">
         <span>{label}</span>
-        <span className="font-mono text-foreground/30">{display ? display(shown) : shown.toFixed(2)}</span>
+        <span className="font-mono text-foreground/60">{display ? display(shown) : shown.toFixed(2)}</span>
       </span>
       <input
         type="range"
@@ -76,7 +76,7 @@ function RangeControl({
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="text-[11px] uppercase tracking-[0.18em] text-foreground/40">{title}</h3>
+      <h3 className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">{title}</h3>
       {children}
     </section>
   );
@@ -153,7 +153,6 @@ export default function InspectorPanel({
             role="tab"
             id={`inspector-tab-${item}`}
             aria-selected={tab === item}
-            aria-controls={`inspector-panel-${item}`}
             tabIndex={tab === item ? 0 : -1}
             data-testid={`inspector-tab-${item}`}
             onClick={() => setTab(item)}
@@ -174,7 +173,7 @@ export default function InspectorPanel({
             className={`flex-1 px-3 py-2.5 text-[11px] uppercase tracking-[0.18em] transition-colors ${
               tab === item
                 ? "border-b border-accent-glow text-accent-glow"
-                : "text-foreground/35 hover:text-foreground/60"
+                : "text-foreground/60 hover:text-foreground/60"
             }`}
           >
             {item}
@@ -210,18 +209,18 @@ export default function InspectorPanel({
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-accent-glow/60">Next move</span>
-                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/20">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
                   L1 scaffold
                 </span>
               </div>
               <p className="mt-1.5 text-[11px] font-medium text-foreground/80">{nextMove.label}</p>
-              <p className="mt-1 text-[11px] leading-relaxed text-foreground/40">{nextMove.body}</p>
+              <p className="mt-1 text-[11px] leading-relaxed text-foreground/60">{nextMove.body}</p>
             </div>
 
             <Section title={`Elements · ${scene.entities.length}`}>
               <div className="max-h-40 space-y-1 overflow-y-auto pr-1">
                 {scene.entities.length === 0 && (
-                  <p className="text-[11px] text-foreground/30">No elements yet. Add one below.</p>
+                  <p className="text-[11px] text-foreground/60">No elements yet. Add one below.</p>
                 )}
                 {scene.entities.map((entity) => (
                   <button
@@ -241,7 +240,7 @@ export default function InspectorPanel({
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[11px] text-foreground/70">{entity.label}</span>
-                      <span className="block truncate text-[11px] text-foreground/25">
+                      <span className="block truncate text-[11px] text-foreground/60">
                         {entityKindLabel(entity.kind)} · {entity.role}
                       </span>
                     </span>
@@ -264,7 +263,7 @@ export default function InspectorPanel({
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="truncate text-sm font-semibold text-foreground/90">{selected.label}</h3>
-                    <p className="text-[11px] text-foreground/35">
+                    <p className="text-[11px] text-foreground/60">
                       {entityKindLabel(selected.kind)} · {selected.role} ·{" "}
                       {Math.round(selected.confidence * 100)}% confidence
                     </p>
@@ -272,7 +271,7 @@ export default function InspectorPanel({
                   <button
                     type="button"
                     onClick={() => onSelect(null)}
-                    className="text-[11px] text-foreground/35 hover:text-foreground"
+                    className="text-[11px] text-foreground/60 hover:text-foreground"
                   >
                     close
                   </button>
@@ -287,7 +286,7 @@ export default function InspectorPanel({
                       <ProvenanceChip key={path} provenance={attribute.provenance} locked={attribute.locked} />
                     ))}
                 </div>
-                <p className="text-[11px] leading-relaxed text-foreground/30">
+                <p className="text-[11px] leading-relaxed text-foreground/60">
                   Source describes where the value entered the scene graph. It is not a claim about why you imagined it.
                 </p>
 
@@ -399,7 +398,7 @@ export default function InspectorPanel({
                 </button>
               </div>
             ) : (
-              <div className="rounded-lg border border-white/8 bg-white/[0.015] p-3 text-[11px] leading-relaxed text-foreground/40">
+              <div className="rounded-lg border border-white/8 bg-white/[0.015] p-3 text-[11px] leading-relaxed text-foreground/60">
                 Select an element in the scene to edit its color, size, glow, and locks. Locked elements are
                 preserved by every regeneration.
               </div>
@@ -407,7 +406,7 @@ export default function InspectorPanel({
 
             <Section title="Atmosphere">
               <div className="grid grid-cols-2 gap-2">
-                <label className="space-y-1 text-[11px] text-foreground/45">
+                <label className="space-y-1 text-[11px] text-foreground/60">
                   <span>Style</span>
                   <select
                     value={scene.style}
@@ -424,7 +423,7 @@ export default function InspectorPanel({
                     ))}
                   </select>
                 </label>
-                <label className="space-y-1 text-[11px] text-foreground/45">
+                <label className="space-y-1 text-[11px] text-foreground/60">
                   <span>Time</span>
                   <select
                     value={scene.atmosphere.time_of_day}
@@ -443,7 +442,7 @@ export default function InspectorPanel({
                     ))}
                   </select>
                 </label>
-                <label className="col-span-2 space-y-1 text-[11px] text-foreground/45">
+                <label className="col-span-2 space-y-1 text-[11px] text-foreground/60">
                   <span>Weather</span>
                   <select
                     value={scene.atmosphere.weather}
@@ -514,7 +513,7 @@ export default function InspectorPanel({
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] leading-relaxed text-foreground/25">
+              <p className="text-[11px] leading-relaxed text-foreground/60">
                 {scene.entities.length}/40 elements. Unknown kinds become abstract forms rather than failing.
               </p>
             </Section>
@@ -522,19 +521,21 @@ export default function InspectorPanel({
             <Section title="Keep this world">
               <form onSubmit={save} className="space-y-2">
                 <input
+                  aria-label="World name"
                   value={effectiveWorldName}
                   onChange={(event) => setWorldName(event.target.value)}
                   maxLength={120}
                   placeholder="World name"
-                  className="w-full rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-foreground/25 focus:border-accent-glow/40"
+                  className="w-full rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-foreground/60 focus:border-accent-glow/40"
                 />
                 <textarea
+                  aria-label="World description (optional)"
                   value={worldDescription}
                   onChange={(event) => setWorldDescription(event.target.value)}
                   maxLength={500}
                   rows={2}
                   placeholder="Optional note about what makes this world yours"
-                  className="w-full resize-none rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-foreground/25 focus:border-accent-glow/40"
+                  className="w-full resize-none rounded-md border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] outline-none placeholder:text-foreground/60 focus:border-accent-glow/40"
                 />
                 <Button type="submit" size="sm" variant="secondary" disabled={busy || saving || !effectiveWorldName.trim()}>
                   {saving ? "Saving…" : "Save world"}
@@ -542,7 +543,7 @@ export default function InspectorPanel({
               </form>
             </Section>
 
-            <div className="rounded-md border border-white/6 bg-white/[0.015] p-2.5 text-[11px] leading-relaxed text-foreground/25">
+            <div className="rounded-md border border-white/6 bg-white/[0.015] p-2.5 text-[11px] leading-relaxed text-foreground/60">
               Studio state is stored locally in SQLite. No image model, upload, or network call is used to
               render this scene. Claim ceiling: {snapshot.claim_label}.
             </div>

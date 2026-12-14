@@ -87,10 +87,10 @@ export default function MeasurementPage() {
         <section className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="mono-label text-foreground/45">Construct map</p>
+              <p className="mono-label text-foreground/60">Construct map</p>
               <h2 className="mt-1 text-xl font-semibold text-foreground">What the battery tries to separate</h2>
             </div>
-            <p className="max-w-md text-[11px] leading-5 text-foreground/35">
+            <p className="max-w-md text-[11px] leading-5 text-foreground/60">
               Objective endpoints carry the inferential weight. Subjective vividness is secondary and never a primary
               outcome.
             </p>
@@ -103,14 +103,14 @@ export default function MeasurementPage() {
                     className={`rounded-full border px-2 py-0.5 text-[11px] ${
                       construct.objective
                         ? "border-accent/25 bg-accent/[0.07] text-accent-glow/80"
-                        : "border-white/10 bg-white/[0.03] text-foreground/45"
+                        : "border-white/10 bg-white/[0.03] text-foreground/60"
                     }`}
                   >
                     {construct.objective ? "objective" : "subjective"}
                   </span>
                   <h3 className="text-sm font-medium text-foreground/80">{construct.name}</h3>
                 </div>
-                <p className="mt-1.5 text-xs leading-5 text-foreground/45">{construct.description}</p>
+                <p className="mt-1.5 text-xs leading-5 text-foreground/60">{construct.description}</p>
               </article>
             ))}
           </div>
@@ -118,17 +118,17 @@ export default function MeasurementPage() {
 
         <div className="grid gap-4 lg:grid-cols-[0.85fr_1.15fr]">
           <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4">
-            <p className="mono-label text-foreground/45">Task battery</p>
+            <p className="mono-label text-foreground/60">Task battery</p>
             <h2 className="mt-1 text-lg font-semibold text-foreground">Four task families</h2>
             <ol className="mt-3 space-y-2.5">
               {TASK_BATTERY.map((task, index) => (
                 <li key={task.id} className="rounded-lg border border-white/8 bg-black/15 p-3">
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="text-sm font-medium text-foreground/75">{task.family}</p>
-                    <span className="font-mono text-[11px] text-foreground/25">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[11px] text-foreground/60">{String(index + 1).padStart(2, "0")}</span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-5 text-foreground/45">{task.description}</p>
-                  <code className="mt-1.5 block font-mono text-[11px] text-foreground/30">{task.id}</code>
+                  <p className="mt-1 text-[11px] leading-5 text-foreground/60">{task.description}</p>
+                  <code className="mt-1.5 block font-mono text-[11px] text-foreground/60">{task.id}</code>
                 </li>
               ))}
             </ol>
@@ -137,15 +137,15 @@ export default function MeasurementPage() {
           <section className="min-w-0 rounded-xl border border-white/10 bg-white/[0.025] p-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
               <div>
-                <p className="mono-label text-foreground/45">Endpoint definitions</p>
+                <p className="mono-label text-foreground/60">Endpoint definitions</p>
                 <h2 className="mt-1 text-lg font-semibold text-foreground">Roles and directions</h2>
               </div>
-              <span className="font-mono text-[11px] text-foreground/30">{ENDPOINTS.length} endpoints</span>
+              <span className="font-mono text-[11px] text-foreground/60">{ENDPOINTS.length} endpoints</span>
             </div>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/40">
+                  <tr className="border-b border-white/10 font-mono text-[11px] uppercase tracking-[0.1em] text-foreground/60">
                     <th className="py-2 pr-3 font-normal">Endpoint</th>
                     <th className="py-2 pr-3 font-normal">Role</th>
                     <th className="py-2 pr-3 font-normal">Direction</th>
@@ -161,8 +161,8 @@ export default function MeasurementPage() {
                           {endpoint.role.replaceAll("_", " ")}
                         </span>
                       </td>
-                      <td className="py-2.5 pr-3 text-foreground/45">{endpoint.direction.replaceAll("_", " ")}</td>
-                      <td className="py-2.5 font-mono text-foreground/40">{endpoint.version}</td>
+                      <td className="py-2.5 pr-3 text-foreground/60">{endpoint.direction.replaceAll("_", " ")}</td>
+                      <td className="py-2.5 font-mono text-foreground/60">{endpoint.version}</td>
                     </tr>
                   ))}
                 </tbody>

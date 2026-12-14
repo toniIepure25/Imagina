@@ -9,8 +9,8 @@ export function ImportedScenarioRegistryPanel({ scenarios, onRun, onRemove, onRe
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-cyan-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Imported Scenarios (V38)</div>
-        <span className="text-foreground/30 text-[11px]">{scenarios.length} scenarios</span>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Imported Scenarios (V38)</div>
+        <span className="text-foreground/60 text-[11px]">{scenarios.length} scenarios</span>
       </div>
       {scenarios.length === 0 ? (
         <div className="text-foreground/50">Import one from the Scenario Studio.</div>
@@ -37,8 +37,8 @@ export function CustomBenchmarkSuitePanel({ suites, onRun, onRefresh }: {
   return (
     <div className="glass panel-glow p-4 space-y-3 text-[11px] border-l-2 border-emerald-500/50">
       <div className="flex justify-between">
-        <div className="text-foreground/40 uppercase tracking-[0.1em]">Custom Suites (V38)</div>
-        <span className="text-foreground/30 text-[11px]">{suites.length}</span>
+        <div className="text-foreground/60 uppercase tracking-[0.1em]">Custom Suites (V38)</div>
+        <span className="text-foreground/60 text-[11px]">{suites.length}</span>
       </div>
       {suites.length === 0 ? (
         <div className="text-foreground/50">No custom suites yet.</div>

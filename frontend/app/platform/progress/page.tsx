@@ -85,7 +85,7 @@ export default function PersonalProgressPage() {
           <button
             type="submit"
             disabled={!participant.trim() || busy}
-            className="min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+            className="min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
           >
             {busy ? "Loading…" : "Load progress"}
           </button>
@@ -98,7 +98,7 @@ export default function PersonalProgressPage() {
         ) : null}
 
         {!report ? (
-          <p className="mt-8 max-w-xl text-sm leading-6 text-foreground/45">
+          <p className="mt-8 max-w-xl text-sm leading-6 text-foreground/60">
             Enter the same local pseudonym you used for a session. Progress stays on this machine and
             no account is created.
           </p>
@@ -112,7 +112,7 @@ export default function PersonalProgressPage() {
                 ["Follow-ups due", report.followups_due.length],
               ].map(([label, value]) => (
                 <div key={String(label)} className="rounded-xl border border-surface-border bg-surface/20 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/40">
+                  <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                     {label}
                   </div>
                   <div className="mt-1 font-display text-3xl">{value}</div>
@@ -126,13 +126,13 @@ export default function PersonalProgressPage() {
                   <h2 id="rhythm-heading" className="font-display text-2xl">
                     Practice rhythm
                   </h2>
-                  <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/35">
+                  <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                     {plan.policy_version} · heuristic
                   </span>
                 </div>
                 <div className="mt-4 grid gap-3 md:grid-cols-2">
                   <article className="rounded-xl border border-accent/25 bg-accent/5 p-5">
-                    <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/40">
+                    <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                       Suggested next
                     </div>
                     <h3 className="mt-1 font-display text-xl">
@@ -151,13 +151,13 @@ export default function PersonalProgressPage() {
                     </Link>
                   </article>
                   <article className="rounded-xl border border-surface-border bg-surface/20 p-5">
-                    <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/40">
+                    <div className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                       Rest and control
                     </div>
                     <p className="mt-2 text-sm leading-6 text-foreground/70">
                       {plan.rest_note}
                     </p>
-                    <p className="mt-2 text-xs leading-5 text-foreground/40">
+                    <p className="mt-2 text-xs leading-5 text-foreground/60">
                       You choose whether to practise, switch exercise, or reduce difficulty.
                     </p>
                   </article>
@@ -177,10 +177,10 @@ export default function PersonalProgressPage() {
                             </span>
                           ) : null}
                         </span>
-                        <span className="font-mono text-[11px] text-foreground/45">
+                        <span className="font-mono text-[11px] text-foreground/60">
                           {statusLabels[item.status] ?? item.status}
                         </span>
-                        <span className="text-[11px] text-foreground/40">
+                        <span className="text-[11px] text-foreground/60">
                           {item.answered} answered
                           {item.interval_days ? ` · ${item.interval_days}-day interval` : ""}
                           {item.next_due_at
@@ -191,7 +191,7 @@ export default function PersonalProgressPage() {
                     ))}
                   </ul>
                 ) : null}
-                <p className="mt-3 text-[11px] leading-5 text-foreground/35">{plan.note}</p>
+                <p className="mt-3 text-[11px] leading-5 text-foreground/60">{plan.note}</p>
               </section>
             ) : null}
 
@@ -210,32 +210,51 @@ export default function PersonalProgressPage() {
                         <h3 className="font-display text-xl">
                           {dimensionLabel(dimension.dimension)}
                         </h3>
-                        <span className="font-mono text-[10px] text-foreground/35">
+                        <span className="font-mono text-[10px] text-foreground/60">
                           n={dimension.observations} · {dimension.status.replaceAll("_", " ")}
                         </span>
                       </div>
                       <div className="mt-3 text-3xl font-display">
-                        {percent(dimension.posterior_mean)}
-                        <span className="ml-2 text-xs font-sans text-foreground/40">
-                          95% interval {percent(dimension.interval_95[0])}–{percent(dimension.interval_95[1])}
-                        </span>
+                        {dimension.mean_score === null ? "—" : percent(dimension.mean_score)}
+                        <span className="ml-2 text-xs font-sans text-foreground/60">mean task score</span>
                       </div>
-                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-background">
-                        <div
-                          className="h-full rounded-full bg-accent/60"
-                          style={{
-                            marginLeft: `${dimension.interval_95[0] * 100}%`,
-                            width: `${(dimension.interval_95[1] - dimension.interval_95[0]) * 100}%`,
-                          }}
-                        />
-                      </div>
+                      {dimension.binary_observations === 0 ? (
+                        <div className="mt-1 text-[11px] leading-5 text-foreground/60">
+                          No binary correctness observations; only the mean task score is shown.
+                        </div>
+                      ) : (
+                        <>
+                          <div className="mt-1 text-[11px] leading-5 text-foreground/60">
+                            Binary accuracy estimate {percent(dimension.posterior_mean)} · descriptive 95% interval{" "}
+                            {percent(dimension.interval_95[0])}–{percent(dimension.interval_95[1])} · n=
+                            {dimension.binary_observations}
+                          </div>
+                          <div className="mt-1 text-[11px] leading-5 text-foreground/45">
+                            The interval assumes independent trials with a common rate; adaptive item
+                            selection and item dependence can violate that assumption.
+                          </div>
+                          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-background">
+                            <div
+                              className="h-full rounded-full bg-accent/60"
+                              style={{
+                                marginLeft: `${dimension.interval_95[0] * 100}%`,
+                                width: `${(dimension.interval_95[1] - dimension.interval_95[0]) * 100}%`,
+                              }}
+                            />
+                          </div>
+                        </>
+                      )}
                       <dl className="mt-4 grid grid-cols-3 gap-2 text-xs text-foreground/50">
                         <div>
-                          <dt className="text-foreground/30">Chance</dt>
-                          <dd>{percent(dimension.chance_level)}</dd>
+                          <dt className="text-foreground/60">Chance</dt>
+                          <dd title={dimension.chance_level_note ?? undefined}>
+                            {dimension.chance_level === null
+                              ? "not defined"
+                              : percent(dimension.chance_level)}
+                          </dd>
                         </div>
                         <div>
-                          <dt className="text-foreground/30">Trend</dt>
+                          <dt className="text-foreground/60">Trend</dt>
                           <dd>
                             {dimension.trend_recent_minus_early === null
                               ? "needs 4"
@@ -245,15 +264,23 @@ export default function PersonalProgressPage() {
                           </dd>
                         </div>
                         <div>
-                          <dt className="text-foreground/30">Brier</dt>
-                          <dd>{dimension.brier === null ? "—" : dimension.brier.toFixed(2)}</dd>
+                          <dt
+                            className="text-foreground/60"
+                            title="Confidence against binary trial correctness, not the graded score."
+                          >
+                            Brier (binary)
+                          </dt>
+                          <dd>
+                            {dimension.brier === null ? "—" : dimension.brier.toFixed(2)}
+                            {dimension.brier === null ? "" : ` (n=${dimension.brier_observations})`}
+                          </dd>
                         </div>
                       </dl>
                     </article>
                   ))}
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-foreground/45">
+                <p className="mt-3 text-sm text-foreground/60">
                   No answered trials yet for this pseudonym. Complete a baseline or practice stage.
                 </p>
               )}
@@ -264,12 +291,12 @@ export default function PersonalProgressPage() {
                 <h2 id="phase-heading" className="font-display text-2xl">
                   Phase summary
                 </h2>
-                <p className="mt-2 max-w-3xl text-sm leading-6 text-foreground/45">
+                <p className="mt-2 max-w-3xl text-sm leading-6 text-foreground/60">
                   {report.phase_contrast.phase_summary.note}
                 </p>
                 <div className="mt-4 overflow-x-auto rounded-xl border border-surface-border">
                   <table className="w-full min-w-[38rem] text-left text-sm">
-                    <thead className="bg-surface/30 font-mono text-[10px] uppercase tracking-wider text-foreground/35">
+                    <thead className="bg-surface/30 font-mono text-[10px] uppercase tracking-wider text-foreground/60">
                       <tr>
                         <th scope="col" className="px-4 py-3">Phase</th>
                         <th scope="col" className="px-4 py-3">Answered</th>
@@ -289,7 +316,7 @@ export default function PersonalProgressPage() {
                           <td className="px-4 py-3 font-mono text-xs">
                             {phase.accuracy === null ? "—" : percent(phase.accuracy)}
                           </td>
-                          <td className="px-4 py-3 font-mono text-[10px] text-foreground/40">
+                          <td className="px-4 py-3 font-mono text-[10px] text-foreground/60">
                             {phase.status.replaceAll("_", " ")}
                           </td>
                         </tr>
@@ -310,10 +337,10 @@ export default function PersonalProgressPage() {
                           report.phase_contrast.baseline_vs_training.maximum_difference ?? 0,
                         )}) · ${report.phase_contrast.baseline_vs_training.positive_sessions} higher in training, ${report.phase_contrast.baseline_vs_training.negative_sessions} lower.`}
                   </p>
-                  <p className="mt-2 text-xs leading-5 text-foreground/35">
+                  <p className="mt-2 text-xs leading-5 text-foreground/60">
                     {report.phase_contrast.baseline_vs_training.note}
                   </p>
-                  <ul className="mt-3 space-y-1 text-xs leading-5 text-foreground/35">
+                  <ul className="mt-3 space-y-1 text-xs leading-5 text-foreground/60">
                     {report.phase_contrast.phase_summary.warnings.map((warning) => (
                       <li key={warning}>— {warning}</li>
                     ))}
@@ -359,7 +386,7 @@ export default function PersonalProgressPage() {
                 </p>
                 <div className="mt-3 overflow-x-auto rounded-xl border border-surface-border">
                   <table className="w-full min-w-[38rem] text-left text-sm">
-                    <thead className="bg-surface/40 text-[10px] uppercase tracking-wide text-foreground/40">
+                    <thead className="bg-surface/40 text-[10px] uppercase tracking-wide text-foreground/60">
                       <tr>
                         <th className="px-3 py-2 font-medium">Completed</th>
                         <th className="px-3 py-2 font-medium">Goal</th>
@@ -384,6 +411,11 @@ export default function PersonalProgressPage() {
                             >
                               {item.goal}
                             </Link>
+                            {item.early ? (
+                              <span className="ml-2 rounded-full border border-amber-300/30 px-2 py-0.5 text-[10px] uppercase tracking-wide text-amber-200/80">
+                                early
+                              </span>
+                            ) : null}
                           </td>
                           <td className="px-3 py-2 font-mono">{item.reflection.vividness}/10</td>
                           <td className="px-3 py-2 font-mono">{item.reflection.control}/10</td>
@@ -414,7 +446,7 @@ export default function PersonalProgressPage() {
               {report.sessions.length ? (
                 <div className="mt-3 overflow-x-auto rounded-xl border border-surface-border">
                   <table className="w-full min-w-[42rem] text-left text-sm">
-                    <thead className="bg-surface/40 text-[10px] uppercase tracking-wide text-foreground/40">
+                    <thead className="bg-surface/40 text-[10px] uppercase tracking-wide text-foreground/60">
                       <tr>
                         <th scope="col" className="px-4 py-3 font-medium">Goal</th>
                         <th scope="col" className="px-4 py-3 font-medium">Phase</th>
@@ -430,7 +462,7 @@ export default function PersonalProgressPage() {
                           <td className="px-4 py-3">{session.goal}</td>
                           <td className="px-4 py-3 text-foreground/55">{session.phase}</td>
                           <td className="px-4 py-3 text-foreground/55">{session.status}</td>
-                          <td className="px-4 py-3 text-foreground/45">
+                          <td className="px-4 py-3 text-foreground/60">
                             {new Date(session.created_at).toLocaleDateString()}
                           </td>
                           <td className="px-4 py-3">
@@ -455,11 +487,11 @@ export default function PersonalProgressPage() {
                   </table>
                 </div>
               ) : (
-                <p className="mt-3 text-sm text-foreground/45">No sessions for this pseudonym.</p>
+                <p className="mt-3 text-sm text-foreground/60">No sessions for this pseudonym.</p>
               )}
             </section>
 
-            <p className="mt-8 max-w-3xl border-t border-surface-border pt-4 text-xs leading-5 text-foreground/40">
+            <p className="mt-8 max-w-3xl border-t border-surface-border pt-4 text-xs leading-5 text-foreground/60">
               {report.interpretation} {report.composite_note} Claim ceiling: {report.claim_ceiling}.
             </p>
           </>

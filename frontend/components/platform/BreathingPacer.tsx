@@ -36,7 +36,7 @@ export default function BreathingPacer() {
               setRunning(false);
               setElapsed(0);
             }}
-            className="min-h-7 rounded-lg border border-surface-border px-2.5 text-[11px] text-foreground/45"
+            className="min-h-7 rounded-lg border border-surface-border px-2.5 text-[11px] text-foreground/60"
           >
             Reset pacer
           </button>
@@ -57,12 +57,12 @@ export default function BreathingPacer() {
           <p role="status" className="text-sm text-foreground/80">
             {running ? phaseLabel : "Pacer stopped"}
           </p>
-          <p className="text-[11px] text-foreground/35">
+          <p className="text-[11px] text-foreground/60">
             {frame.cycles} full {frame.cycles === 1 ? "cycle" : "cycles"} · stop whenever you prefer
           </p>
         </div>
       </div>
-      <p className="mt-2 text-[10px] leading-4 text-foreground/30">
+      <p className="mt-2 text-[10px] leading-4 text-foreground/60">
         A visual pacing aid, not a physiological measurement. Suggested durations are {INHALE_MS / 1000}s
         and {EXHALE_MS / 1000}s; breathe comfortably rather than forcing the count.
       </p>

@@ -112,7 +112,7 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
 
   return (
     <>
-      <a href="#main" className="skip-link">
+      <a href="#main" className="skip-link" tabIndex={0}>
         Skip to content
       </a>
       <header className="sticky top-0 z-50 border-b border-surface-border bg-background/85 backdrop-blur-xl print:hidden">
@@ -151,12 +151,12 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
                 }`}
               >
                 Lab
-                <span className="ml-1.5 text-[11px] text-foreground/35 group-open:rotate-180" aria-hidden="true">
+                <span className="ml-1.5 text-[11px] text-foreground/60 group-open:rotate-180" aria-hidden="true">
                   ▾
                 </span>
               </summary>
               <div className="absolute left-0 top-10 z-50 w-80 rounded-xl border border-white/12 bg-[#090b14] p-2 shadow-2xl">
-                <p className="px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/35">
+                <p className="px-3 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
                   Technical preview
                 </p>
                 {LAB_NAV.map((link) => (
@@ -168,7 +168,7 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
                     }`}
                   >
                     <span className="block text-sm text-foreground/85">{link.label}</span>
-                    <span className="mt-0.5 block text-xs leading-5 text-foreground/45">{link.description}</span>
+                    <span className="mt-0.5 block text-xs leading-5 text-foreground/60">{link.description}</span>
                   </Link>
                 ))}
               </div>
@@ -196,7 +196,7 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
               className="group inline-flex min-h-9 items-center gap-2 border border-white/10 bg-white/[0.025] px-2.5 text-xs text-foreground/50 transition-colors hover:border-accent-glow/25 hover:text-foreground/85"
             >
               <span className="hidden sm:inline">Jump to</span>
-              <kbd className="rounded border border-white/10 bg-black/25 px-1.5 py-0.5 font-mono text-[11px] text-foreground/40 group-hover:text-foreground/65">
+              <kbd className="rounded border border-white/10 bg-black/25 px-1.5 py-0.5 font-mono text-[11px] text-foreground/60 group-hover:text-foreground/65">
                 ⌘K
               </kbd>
             </button>
@@ -213,12 +213,12 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
           </div>
         </div>
 
-        {mobileOpen ? (
-          <nav
-            id="platform-mobile-nav"
-            aria-label="Mobile navigation"
-            className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-white/8 px-4 py-3 lg:hidden"
-          >
+        <nav
+          id="platform-mobile-nav"
+          aria-label="Mobile navigation"
+          hidden={!mobileOpen}
+          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-white/8 px-4 py-3 lg:hidden"
+        >
             <div className="grid gap-1 sm:grid-cols-2">
               {PRIMARY_NAV.map((link) => (
                 <Link
@@ -232,7 +232,7 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
                 </Link>
               ))}
             </div>
-            <p className="mt-4 px-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/35">
+            <p className="mt-4 px-3 font-mono text-[11px] uppercase tracking-[0.16em] text-foreground/60">
               Lab · technical preview
             </p>
             <div className="mt-1 grid gap-1 sm:grid-cols-2">
@@ -248,8 +248,7 @@ export default function PlatformHeader({ level, status }: { level?: number; stat
                 </Link>
               ))}
             </div>
-          </nav>
-        ) : null}
+        </nav>
       </header>
 
       <PlatformCommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} actions={actions} />

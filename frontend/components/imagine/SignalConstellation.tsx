@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { CONDITIONING_KEYS, type ImagineConditioning } from "@/lib/imagine/types";
 
+const round1 = (value: number) => Math.round(value * 10) / 10;
+
 const SHORT: Record<string, string> = {
   attention: "ATT",
   arousal: "ARO",
@@ -32,11 +34,12 @@ export default function SignalConstellation({ conditioning }: { conditioning: Im
       return {
         key,
         label: SHORT[key] ?? key,
-        x: center + Math.cos(angle) * radius * value,
-        y: center + Math.sin(angle) * radius * value,
-        labelX: center + Math.cos(angle) * (radius + 14),
-        labelY: center + Math.sin(angle) * (radius + 14),
-        angle,
+        x: round1(center + Math.cos(angle) * radius * value),
+        y: round1(center + Math.sin(angle) * radius * value),
+        labelX: round1(center + Math.cos(angle) * (radius + 14)),
+        labelY: round1(center + Math.sin(angle) * (radius + 14)),
+        spokeX: round1(center + Math.cos(angle) * radius),
+        spokeY: round1(center + Math.sin(angle) * radius),
         value,
       };
     });
@@ -47,7 +50,7 @@ export default function SignalConstellation({ conditioning }: { conditioning: Im
   return (
     <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3">
       <div className="flex items-center justify-between">
-        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35">16D conditioning</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">16D conditioning</p>
         <span className="font-mono text-[11px] text-signal/70">{conditioning.vectorHash.slice(0, 8)}</span>
       </div>
       <svg viewBox="0 0 240 240" role="img" aria-label="Radar of sixteen derived conditioning dimensions" className="mx-auto mt-1 h-auto w-full max-w-[250px]">
@@ -56,7 +59,7 @@ export default function SignalConstellation({ conditioning }: { conditioning: Im
             key={scale}
             cx="120"
             cy="120"
-            r={82 * scale}
+            r={round1(82 * scale)}
             fill="none"
             stroke="rgba(255,255,255,0.09)"
             strokeWidth="0.8"
@@ -67,8 +70,8 @@ export default function SignalConstellation({ conditioning }: { conditioning: Im
             key={`spoke-${point.key}`}
             x1="120"
             y1="120"
-            x2={120 + Math.cos(point.angle) * 82}
-            y2={120 + Math.sin(point.angle) * 82}
+            x2={point.spokeX}
+            y2={point.spokeY}
             stroke="rgba(255,255,255,0.06)"
             strokeWidth="0.8"
           />
@@ -82,7 +85,7 @@ export default function SignalConstellation({ conditioning }: { conditioning: Im
               y={point.labelY}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="rgba(232,238,255,0.45)"
+              fill="rgba(232,238,255,0.65)"
               fontSize="11"
               fontFamily="monospace"
             >

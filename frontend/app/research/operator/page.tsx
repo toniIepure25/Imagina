@@ -35,7 +35,7 @@ export default function OperatorPage() {
           title="Operator dashboard"
           description="Study management, instrument registry, and system capability status. Human collection stays default-denied in this build."
           meta={
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/35">
+            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
               application mode · {studyMode}
             </span>
           }

@@ -28,7 +28,7 @@ export default function WorldInspector() {
 
   if (!near) {
     return (
-      <p className="mt-3 text-[11px] text-foreground/35">
+      <p className="mt-3 text-[11px] text-foreground/60">
         Approach a marked object to use it as an attention cue.
       </p>
     );
@@ -39,7 +39,7 @@ export default function WorldInspector() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-foreground/60">
           Nearby: <span className="text-foreground/85">{near.label}</span>{" "}
-          <span className="font-mono text-[10px] text-foreground/35">{near.kind}</span>
+          <span className="font-mono text-[10px] text-foreground/60">{near.kind}</span>
         </p>
         {examined === near.key ? (
           <span className="text-[10px] uppercase tracking-wide text-signal">Examined</span>

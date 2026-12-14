@@ -10,9 +10,11 @@ function clock(seconds: number): string {
 export default function StageTimer({
   targetSeconds,
   onChange,
+  storageKey,
 }: {
   targetSeconds: number;
   onChange: (seconds: number) => void;
+  storageKey?: string;
 }) {
   const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(false);
@@ -29,8 +31,22 @@ export default function StageTimer({
   }, [running]);
 
   useEffect(() => {
+    if (!storageKey) return;
+    const saved = Number(window.sessionStorage.getItem(`imagina-stage-${storageKey}`));
+    if (!Number.isFinite(saved) || saved < 0) return;
+    const handle = window.setTimeout(() => {
+      setElapsed(saved);
+      onChangeRef.current(saved);
+    }, 0);
+    return () => window.clearTimeout(handle);
+  }, [storageKey]);
+
+  useEffect(() => {
     onChangeRef.current(elapsed);
-  }, [elapsed]);
+    if (storageKey) {
+      window.sessionStorage.setItem(`imagina-stage-${storageKey}`, String(elapsed));
+    }
+  }, [elapsed, storageKey]);
 
   const remaining = targetSeconds - elapsed;
   return (
@@ -54,7 +70,7 @@ export default function StageTimer({
               setRunning(false);
               setElapsed(0);
             }}
-            className="min-h-7 rounded-lg border border-surface-border px-2.5 text-[11px] text-foreground/45"
+            className="min-h-7 rounded-lg border border-surface-border px-2.5 text-[11px] text-foreground/60"
           >
             Reset timer
           </button>
@@ -66,7 +82,7 @@ export default function StageTimer({
           style={{ width: `${Math.min(100, (elapsed / Math.max(1, targetSeconds)) * 100)}%` }}
         />
       </div>
-      <p className="mt-1 text-[10px] text-foreground/30">
+      <p className="mt-1 text-[10px] text-foreground/60">
         Suggested {clock(targetSeconds)}. The timer never advances or ends a stage for you.
       </p>
     </div>

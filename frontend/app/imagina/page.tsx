@@ -18,7 +18,7 @@ const METRIC_COLORS: Record<string, string> = {
 function Metric({ label, value, unit = "", color = "accent" }: { label: string; value: number; unit?: string; color?: string }) {
   return (
     <div className="flex flex-col items-center rounded-lg border border-surface-border bg-surface/30 p-2">
-      <span className="text-[11px] uppercase tracking-wider text-foreground/45">{label}</span>
+      <span className="text-[11px] uppercase tracking-wider text-foreground/60">{label}</span>
       <span className={`font-mono text-lg font-bold ${METRIC_COLORS[color] ?? METRIC_COLORS.accent}`}>
         {typeof value === "number" ? value.toFixed(3) : value}{unit}
       </span>
@@ -33,12 +33,12 @@ function SliderField({ label, value, onChange, min = 0, max = 10, step = 1, hint
     <div className="space-y-1">
       <div className="flex justify-between text-[11px]">
         <span className="text-foreground/65">{label}</span>
-        <span className="font-mono text-foreground/45">{value}</span>
+        <span className="font-mono text-foreground/60">{value}</span>
       </div>
       <input type="range" min={min} max={max} step={step} value={value}
              onChange={e => onChange(Number(e.target.value))}
              className="h-1 w-full cursor-pointer appearance-none rounded-lg bg-surface-border accent-accent" />
-      {hint && <div className="text-[11px] text-foreground/40">{hint}</div>}
+      {hint && <div className="text-[11px] text-foreground/60">{hint}</div>}
     </div>
   );
 }
@@ -59,7 +59,7 @@ export default function ImaginaPage() {
             <div>
               <div className="text-[11px] uppercase tracking-[0.2em] text-accent-glow/60">IMAGINA Lab</div>
               <h1 className="text-3xl font-bold mt-1">Mental Imagery Training</h1>
-              <p className="text-sm text-foreground/40 mt-2 max-w-lg">
+              <p className="text-sm text-foreground/60 mt-2 max-w-lg">
                 Closed-loop guided imagery with experimental IQI/PID proxy metrics.
                 Adaptive curriculum, procedural scene feedback, local-first session tracking.
               </p>
@@ -79,7 +79,7 @@ export default function ImaginaPage() {
         <div className="lg:col-span-1 space-y-4">
           {/* Setup */}
           <div className="glass panel-glow p-4 border-l-2 border-accent space-y-3">
-            <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Session Setup</div>
+            <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Session Setup</div>
 
             {!s.sessionId ? (
               <>
@@ -113,7 +113,7 @@ export default function ImaginaPage() {
           {/* Self-report */}
           {s.sessionId && (
             <div className="glass panel-glow p-4 border-l-2 border-accent space-y-3">
-              <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Self-Report</div>
+              <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Self-Report</div>
               {[
                 ["vividness", "How clear is the image?"],
                 ["stability", "How stable does it remain?"],
@@ -135,7 +135,7 @@ export default function ImaginaPage() {
           {/* Scientific Boundaries */}
           <div className="p-3 rounded border border-amber-500/20 bg-amber-500/5">
             <div className="text-[11px] uppercase tracking-[0.1em] text-lock/70">Scientific Boundaries</div>
-            <div className="mt-2 text-[11px] text-foreground/40 space-y-1">
+            <div className="mt-2 text-[11px] text-foreground/60 space-y-1">
               <div className="text-signal/60">✓ Guided imagery practice</div>
               <div className="text-signal/60">✓ Proxy state estimation</div>
               <div className="text-signal/60">✓ Local-first session tracking</div>
@@ -152,7 +152,7 @@ export default function ImaginaPage() {
           <div className="glass panel-glow p-4 grid grid-cols-2 gap-3">
             <Metric label="IQI" value={s.lastStep?.iqi_score ?? 0} />
             <Metric label="PID" value={s.lastStep?.pid_score ?? 0} />
-            <div className="col-span-2 text-[11px] text-foreground/30 text-center">
+            <div className="col-span-2 text-[11px] text-foreground/60 text-center">
               {s.lastStep?.iqi_interpretation || "Run a step to compute metrics"}
             </div>
           </div>
@@ -160,11 +160,11 @@ export default function ImaginaPage() {
           {/* State */}
           {s.lastStep?.state && (
             <div className="glass panel-glow p-4 space-y-2">
-              <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">State Estimate</div>
+              <div className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">State Estimate</div>
               <div className="grid grid-cols-2 gap-2">
                 {Object.entries(s.lastStep.state).map(([k, v]) => (
                   <div key={k} className="text-[11px]">
-                    <span className="text-foreground/40">{k.replace(/_/g, " ")}</span>
+                    <span className="text-foreground/60">{k.replace(/_/g, " ")}</span>
                     <div className="w-full h-1 bg-surface-border rounded-full mt-1">
                       <div className="h-1 bg-accent rounded-full" style={{ width: `${((Number(v)) * 100).toFixed(0)}%` }} />
                     </div>
@@ -178,14 +178,14 @@ export default function ImaginaPage() {
           {s.lastStep && (
             <div className="glass panel-glow p-4 space-y-3">
               <div>
-                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Curriculum</span>
+                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Curriculum</span>
                 <div className={`text-sm font-mono mt-1 ${s.lastStep.curriculum_action === "advance" ? "text-signal" : s.lastStep.curriculum_action === "stop" ? "text-danger" : "text-lock"}`}>
                   {s.lastStep.curriculum_action}
                 </div>
                 <div className="text-[11px] text-foreground/50">{s.lastStep.curriculum_message}</div>
               </div>
               <div>
-                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/40">Safety</span>
+                <span className="text-[11px] uppercase tracking-[0.16em] text-foreground/60">Safety</span>
                 <div className={`text-sm font-mono mt-1 ${s.lastStep.safety_action !== "continue" ? "text-danger" : "text-signal"}`}>
                   {s.lastStep.safety_action}
                 </div>
@@ -199,7 +199,7 @@ export default function ImaginaPage() {
         <div className="lg:col-span-1 space-y-4">
           {/* Scene */}
           <div className="glass panel-glow overflow-hidden rounded-lg" style={{ height: 300 }}>
-            <div className="absolute top-2 left-2 z-10 text-[11px] text-foreground/30">Simulated proxy feedback</div>
+            <div className="absolute top-2 left-2 z-10 text-[11px] text-foreground/60">Simulated proxy feedback</div>
             <DreamCorridorScene
               params={{
                 ...DEFAULT_SCENE_PARAMS,
@@ -233,16 +233,16 @@ export default function ImaginaPage() {
 
           {s.summary && (
             <div className="glass panel-glow p-4 space-y-2 text-[11px]">
-              <div className="text-foreground/40 uppercase tracking-[0.1em]">Summary</div>
+              <div className="text-foreground/60 uppercase tracking-[0.1em]">Summary</div>
               <div>Steps: {s.summary.total_steps} | IQI: {s.summary.mean_iqi} | PID: {s.summary.mean_pid}</div>
-              <div className="text-foreground/30">{s.summary.disclaimer}</div>
+              <div className="text-foreground/60">{s.summary.disclaimer}</div>
             </div>
           )}
 
           {/* Profile */}
           {s.profile && (
             <div className="glass panel-glow p-4 space-y-2 text-[11px] border-l-2 border-blue-500/50">
-              <div className="text-foreground/40 uppercase tracking-[0.1em]">Profile</div>
+              <div className="text-foreground/60 uppercase tracking-[0.1em]">Profile</div>
               <div className="grid grid-cols-2 gap-2">
                 <div>Sessions: {s.profile.session_count}</div>
                 <div>Steps: {s.profile.total_steps}</div>
@@ -266,7 +266,7 @@ export default function ImaginaPage() {
           {/* Analytics */}
           {s.analytics && (
             <div className="glass panel-glow p-4 space-y-2 text-[11px] border-l-2 border-green-500/50">
-              <div className="text-foreground/40 uppercase tracking-[0.1em]">Session Analytics</div>
+              <div className="text-foreground/60 uppercase tracking-[0.1em]">Session Analytics</div>
               <div>Steps: {s.analytics.n_steps} | Best IQI: {s.analytics.best_iqi?.toFixed(3)} (step {s.analytics.best_step})</div>
               <div>IQI slope: {s.analytics.iqi_slope > 0 ? "+" : ""}{s.analytics.iqi_slope?.toFixed(4)}</div>
               <div>Fatigue slope: {s.analytics.fatigue_slope > 0 ? "+" : ""}{s.analytics.fatigue_slope?.toFixed(4)}</div>
@@ -277,7 +277,7 @@ export default function ImaginaPage() {
           {/* Recommendations */}
           {s.profile?.recommendations && s.profile.recommendations.length > 0 && (
             <div className="glass panel-glow p-4 space-y-2 text-[11px] border-l-2 border-amber-500/50">
-              <div className="text-foreground/40 uppercase tracking-[0.1em]">Recommendations</div>
+              <div className="text-foreground/60 uppercase tracking-[0.1em]">Recommendations</div>
               {s.profile.recommendations.slice(0, 4).map((r: { priority: string; message: string }, i: number) => (
                 <div key={i} className="flex gap-2 items-start">
                   <span className={`mt-0.5 w-2 h-2 rounded-full flex-shrink-0 ${r.priority === "high" ? "bg-danger" : r.priority === "medium" ? "bg-lock" : "bg-accent-glow"}`} />
@@ -288,7 +288,7 @@ export default function ImaginaPage() {
           )}
 
           {/* Local-first privacy */}
-          <div className="p-2 rounded border border-surface-border text-[11px] text-foreground/25 text-center">
+          <div className="p-2 rounded border border-surface-border text-[11px] text-foreground/60 text-center">
             Local-first · Profiles stored locally · No upload · Experimental proxy metrics only
           </div>
         </div>

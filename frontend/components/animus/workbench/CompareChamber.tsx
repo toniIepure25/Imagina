@@ -101,18 +101,18 @@ export default function CompareChamber({
             <h2 id="compare-title" className="mt-1 font-display text-lg text-foreground/90">
               Head and preview, one camera
             </h2>
-            <p data-testid="compare-basis" className="mt-1 font-mono text-[11px] text-foreground/40">
+            <p data-testid="compare-basis" className="mt-1 font-mono text-[11px] text-foreground/60">
               {basis} · <span className="text-signal">+{diff.added.length} added</span> ·{" "}
               <span className="text-lock">~{diff.changed.length} changed</span> ·{" "}
               <span className="text-red-300/80">−{diff.removed.length} removed</span>
             </p>
             {candidate ? (
-              <p data-testid="compare-candidate-note" className="mt-1 text-[11px] leading-relaxed text-foreground/35">
+              <p data-testid="compare-candidate-note" className="mt-1 text-[11px] leading-relaxed text-foreground/60">
                 Head-relative comparison. The preview panel reports changes from the candidate&apos;s source version.
               </p>
             ) : null}
             {sceneLevelChanges ? (
-              <p data-testid="compare-scene-note" className="mt-1 text-[11px] leading-relaxed text-foreground/35">
+              <p data-testid="compare-scene-note" className="mt-1 text-[11px] leading-relaxed text-foreground/60">
                 Scene-level changes are not attached to an element.{" "}
                 {entityDifferences
                   ? "Only differences filters elements but cannot hide or ring that field."
@@ -142,7 +142,7 @@ export default function CompareChamber({
         </p>
 
         {!hasDifferences ? (
-          <div role="status" className="border-b border-white/8 px-4 py-2 text-[11px] text-foreground/45">
+          <div role="status" className="border-b border-white/8 px-4 py-2 text-[11px] text-foreground/60">
             No differences between head and preview.
           </div>
         ) : null}
@@ -153,8 +153,8 @@ export default function CompareChamber({
             className="flex min-h-0 flex-col border-b border-white/10 md:border-b-0 md:border-r"
           >
             <div className="flex items-center justify-between gap-2 border-b border-white/8 px-3 py-1.5">
-              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/45">Head</span>
-              <span className="truncate font-mono text-[11px] text-foreground/30">{headLabel}</span>
+              <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-foreground/60">Head</span>
+              <span className="truncate font-mono text-[11px] text-foreground/60">{headLabel}</span>
             </div>
             <div className="relative min-h-0 flex-1">
               <AnimusScene
@@ -178,7 +178,7 @@ export default function CompareChamber({
           <section aria-label={`Preview scene, ${previewLabel}`} className="flex min-h-0 flex-col">
             <div className="flex items-center justify-between gap-2 border-b border-white/8 px-3 py-1.5">
               <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-lock/75">Preview</span>
-              <span className="truncate font-mono text-[11px] text-foreground/30">{previewLabel}</span>
+              <span className="truncate font-mono text-[11px] text-foreground/60">{previewLabel}</span>
             </div>
             <div className="relative min-h-0 flex-1">
               <AnimusScene
@@ -214,7 +214,7 @@ export default function CompareChamber({
             />
             Only differences
           </label>
-          <div data-testid="compare-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-foreground/35">
+          <div data-testid="compare-legend" className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-foreground/60">
             <span className="inline-flex items-center gap-1">
               <span className="h-1.5 w-1.5 rounded-full bg-signal" /> solid · added
             </span>
@@ -228,7 +228,7 @@ export default function CompareChamber({
               <span className="h-1.5 w-1.5 rounded-full bg-foreground/30" /> unchanged
             </span>
           </div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/25">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60">
             shared camera · L1 behavioral
           </p>
         </footer>

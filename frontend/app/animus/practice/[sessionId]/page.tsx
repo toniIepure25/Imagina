@@ -12,7 +12,7 @@ const AnimusScene = dynamic(() => import("@/components/animus/AnimusScene"), {
     <div
       role="status"
       aria-label="Loading 3D scene"
-      className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#050711] font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/35"
+      className="flex min-h-[320px] items-center justify-center rounded-xl border border-white/10 bg-[#050711] font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60"
     >
       Loading scene…
     </div>
@@ -241,11 +241,11 @@ export default function AnimusPracticePage() {
           <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#070a12]">
             {phase === "idle" ? (
               <div className="flex min-h-[420px] flex-col items-center justify-center p-8 text-center">
-                <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-foreground/40">
+                <span className="rounded-full border border-white/10 px-3 py-1 text-[11px] uppercase tracking-[0.18em] text-foreground/60">
                   {session?.title ?? "Loading session"}
                 </span>
                 <h2 className="mt-4 text-xl font-medium">A short adaptive session</h2>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-foreground/45">
+                <p className="mt-2 max-w-md text-sm leading-relaxed text-foreground/60">
                   The next task is chosen from the dimension with the least evidence, then from expected
                   information gain. Confidence is recorded before feedback so calibration can be estimated
                   separately from reconstruction accuracy.
@@ -281,7 +281,7 @@ export default function AnimusPracticePage() {
                   <span className="text-[11px] uppercase tracking-[0.18em] text-accent-glow/65">
                     {dimensionLabel(profile, task.dimension)} · difficulty {Math.round(task.difficulty * 100)}%
                   </span>
-                  <span className="text-[11px] text-foreground/35">
+                  <span className="text-[11px] text-foreground/60">
                     {task.response_kind === "token_selection"
                       ? "Reconstruct the object set"
                       : task.response_kind === "spatial_placement"
@@ -327,7 +327,7 @@ export default function AnimusPracticePage() {
                         ) : null}
                         <div className="flex items-center justify-between px-4 py-3">
                           <span className="text-sm">{option.label}</span>
-                          <span className="text-[11px] uppercase tracking-wide text-foreground/35">
+                          <span className="text-[11px] uppercase tracking-wide text-foreground/60">
                             {selected === option.id ? "Selected" : "Choose"}
                           </span>
                         </div>
@@ -347,7 +347,7 @@ export default function AnimusPracticePage() {
                             : "border-white/10 text-foreground/70 hover:border-white/25"
                         }`}
                       >
-                        <span className="mr-3 text-[11px] uppercase tracking-wide text-foreground/35">
+                        <span className="mr-3 text-[11px] uppercase tracking-wide text-foreground/60">
                           {option.id}
                         </span>
                         {option.label}
@@ -373,7 +373,7 @@ export default function AnimusPracticePage() {
                     onChange={(event) => setConfidence(Number(event.target.value))}
                     className="mt-3 w-full accent-[#8ea2ff]"
                   />
-                  <p className="mt-2 text-[11px] text-foreground/35">
+                  <p className="mt-2 text-[11px] text-foreground/60">
                     Confidence is scored separately. Being wrong with low confidence is different from being
                     wrong with high confidence.
                   </p>
@@ -410,18 +410,18 @@ export default function AnimusPracticePage() {
                     "The trial was recorded locally and added to your behavioural profile."}
                 </p>
                 {task?.response_kind === "token_selection" ? (
-                  <dl className="mt-4 flex flex-wrap justify-center gap-4 text-xs text-foreground/45">
+                  <dl className="mt-4 flex flex-wrap justify-center gap-4 text-xs text-foreground/60">
                     <div><dt className="inline">Omissions: </dt><dd className="inline text-foreground/75">{omissions}</dd></div>
                     <div><dt className="inline">Intrusions: </dt><dd className="inline text-foreground/75">{intrusions}</dd></div>
                   </dl>
                 ) : null}
                 {task?.response_kind === "spatial_placement" ? (
-                  <p className="mt-3 text-xs text-foreground/45">
+                  <p className="mt-3 text-xs text-foreground/60">
                     Mean spatial error: <span className="text-foreground/75">{meanSpatialError ?? "—"}</span>
                   </p>
                 ) : null}
                 {!result.feedback?.correct && correctLabel ? (
-                  <p className="mt-3 text-xs text-foreground/45">
+                  <p className="mt-3 text-xs text-foreground/60">
                     Correct option: <span className="text-foreground/75">{correctLabel}</span>
                   </p>
                 ) : null}
@@ -433,7 +433,7 @@ export default function AnimusPracticePage() {
                 </div>
               </div>
             ) : (
-              <div className="flex min-h-[420px] items-center justify-center p-8 text-sm text-foreground/45">
+              <div className="flex min-h-[420px] items-center justify-center p-8 text-sm text-foreground/60">
                 Preparing the next trial…
               </div>
             )}
@@ -441,24 +441,24 @@ export default function AnimusPracticePage() {
 
           <aside className="space-y-4">
             <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/35">Local profile</p>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">Local profile</p>
               <div className="mt-3 flex items-baseline justify-between">
                 <span className="text-sm text-foreground/65">Trials recorded</span>
                 <span className="text-2xl font-semibold tabular-nums">{profile?.trial_count ?? 0}</span>
               </div>
-              <p className="mt-2 text-[11px] leading-relaxed text-foreground/35">
+              <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                 The profile is shared across sessions on this machine. Practice never changes the scene.
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5">
-              <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/35">Why this task</p>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-foreground/60">Why this task</p>
               <p className="mt-2 text-sm text-foreground/75">
                 {task ? dimensionLabel(profile, task.dimension) : "Chosen adaptively when you start"}
               </p>
               {adaptive ? (
                 <>
-                  <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">{adaptive.reason}</p>
-                  <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/30">
+                  <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">{adaptive.reason}</p>
+                  <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-foreground/60">
                     {adaptive.task_type} · difficulty {adaptive.difficulty.toFixed(2)}
                     {typeof adaptive.expected_gain === "number"
                       ? ` · expected gain ${adaptive.expected_gain.toFixed(3)}`
@@ -466,17 +466,17 @@ export default function AnimusPracticePage() {
                   </p>
                 </>
               ) : (
-                <p className="mt-2 text-[11px] leading-relaxed text-foreground/35">
+                <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                   Selection starts with a coverage floor, then favours expected information gain.
                 </p>
               )}
-              <p className="mt-2 text-[11px] leading-relaxed text-foreground/30">
+              <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                 Difficulty adjusts after a short rolling window; there is no engagement streak or leaderboard.
               </p>
             </div>
             <div className="rounded-2xl border border-amber-300/15 bg-amber-300/[0.035] p-5">
               <p className="text-[11px] uppercase tracking-[0.18em] text-amber-200/55">Boundary</p>
-              <p className="mt-2 text-[11px] leading-relaxed text-foreground/45">
+              <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                 This is behavioural scene practice, not a diagnosis, treatment, or neural decoder. Stop if
                 you feel fatigued or frustrated. Aphantasia is a variation, not a deficit.
               </p>

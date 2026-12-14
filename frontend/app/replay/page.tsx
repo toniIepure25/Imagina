@@ -194,7 +194,7 @@ export default function ReplayPage() {
           </div>
           <aside className="space-y-3">
             <div className="rounded-xl border border-white/10 bg-white/[0.025] p-4">
-              <p className="mono-label text-foreground/40">Narrative beats</p>
+              <p className="mono-label text-foreground/60">Narrative beats</p>
               <ol className="mt-3 space-y-2">
                 {NARRATIVE.map((item, index) => (
                   <li key={item} className="flex gap-2.5 text-xs leading-5 text-foreground/55">
@@ -216,7 +216,7 @@ export default function ReplayPage() {
             <div className="px-4 py-3 text-xs text-foreground/50 border-b border-surface-border bg-background/70 backdrop-blur flex flex-wrap items-center gap-3">
               <span className="text-[11px] uppercase tracking-[0.18em] text-accent-glow/80">Replay Phase</span>
               <span className="text-foreground/85 font-semibold">{phase}</span>
-              <span className="font-mono text-foreground/35">session {sessionId.slice(0, 8)}</span>
+              <span className="font-mono text-foreground/60">session {sessionId.slice(0, 8)}</span>
               <div className="flex-1" />
               <Button variant="secondary" size="sm" onClick={togglePause}>{paused ? "Resume" : "Pause"}</Button>
               <Button variant="ghost" size="sm" onClick={restartDemo}>Restart</Button>

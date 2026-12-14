@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useSingleFlight } from "@/lib/useSingleFlight";
+
 import AppShell from "@/components/layout/AppShell";
 import {
   platformApi,
@@ -37,6 +39,7 @@ const CONSENTS = [
 
 export default function FutureSimulatorPage() {
   const router = useRouter();
+  const runSingleFlight = useSingleFlight();
   const [participant, setParticipant] = useState("");
   const [savedWorld, setSavedWorld] = useState<{
     id: string;
@@ -183,32 +186,34 @@ export default function FutureSimulatorPage() {
 
   async function start() {
     if (!selectedScenario) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const snapshot = await platformApi.createSession({
-        user_id: participant.trim(),
-        workflow_id: "public_speaking_rehearsal",
-        goal: `Rehearse: ${selectedScenario.title}`,
-        consent: { ...consent, optional_sensors: false },
-        experience: savedWorld
-          ? {
-              scenario_id: selectedScenario.scenario_id,
-              saved_world_id: savedWorld.id,
-              world_template: savedWorld.template,
-              rehearsal_difficulty: rehearsalDifficulty,
-            }
-          : {
-              scenario_id: selectedScenario.scenario_id,
-              rehearsal_difficulty: rehearsalDifficulty,
-            },
-        ...(savedWorld ? { seed: savedWorld.seed } : {}),
-      });
-      router.push(`/platform/session/${snapshot.session.session_id}`);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not start simulation");
-      setBusy(false);
-    }
+    await runSingleFlight(async () => {
+      setBusy(true);
+      setError(null);
+      try {
+        const snapshot = await platformApi.createSession({
+          user_id: participant.trim(),
+          workflow_id: "public_speaking_rehearsal",
+          goal: `Rehearse: ${selectedScenario.title}`,
+          consent: { ...consent, optional_sensors: false },
+          experience: savedWorld
+            ? {
+                scenario_id: selectedScenario.scenario_id,
+                saved_world_id: savedWorld.id,
+                world_template: savedWorld.template,
+                rehearsal_difficulty: rehearsalDifficulty,
+              }
+            : {
+                scenario_id: selectedScenario.scenario_id,
+                rehearsal_difficulty: rehearsalDifficulty,
+              },
+          ...(savedWorld ? { seed: savedWorld.seed } : {}),
+        });
+        router.push(`/platform/session/${snapshot.session.session_id}`);
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Could not start simulation");
+        setBusy(false);
+      }
+    });
   }
 
   return (
@@ -233,7 +238,7 @@ export default function FutureSimulatorPage() {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 px-4 py-3">
             <p className="text-sm text-foreground/75">
               Rehearsing in <span className="font-medium text-foreground">{savedWorld.name}</span>{" "}
-              <span className="text-foreground/40">
+              <span className="text-foreground/60">
                 · {savedWorld.template.replaceAll("_", " ")} · seed {savedWorld.seed}
               </span>
             </p>
@@ -259,7 +264,7 @@ export default function FutureSimulatorPage() {
             <h2 id="library-heading" className="font-display text-2xl">
               Scenario library
             </h2>
-            <p className="mt-1 text-xs text-foreground/40">
+            <p className="mt-1 text-xs text-foreground/60">
               Built-in simulations plus scenarios saved under your local pseudonym.
             </p>
             <div className="mt-4 space-y-2">
@@ -277,7 +282,7 @@ export default function FutureSimulatorPage() {
                   >
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="font-display text-lg">{scenario.title}</span>
-                      <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/35">
+                      <span className="font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                         {scenario.source === "user_authored" ? "authored" : "built-in"} ·{" "}
                         {scenario.stages.length} stages
                       </span>
@@ -292,7 +297,7 @@ export default function FutureSimulatorPage() {
                       aria-label={`Delete ${scenario.title}`}
                       onClick={() => void removeCustom(scenario)}
                       disabled={!participant.trim()}
-                      className="rounded-xl border border-surface-border px-3 text-xs text-foreground/45 hover:border-red-400/40 hover:text-red-300 disabled:opacity-30"
+                      className="rounded-xl border border-surface-border px-3 text-xs text-foreground/60 hover:border-red-400/40 hover:text-red-300 disabled:opacity-30"
                     >
                       Delete
                     </button>
@@ -331,7 +336,7 @@ export default function FutureSimulatorPage() {
                 <option value="standard">Standard — objective visible</option>
                 <option value="challenging">Challenging — objective hidden</option>
               </select>
-              <p className="mt-1 text-[11px] leading-5 text-foreground/35">
+              <p className="mt-1 text-[11px] leading-5 text-foreground/60">
                 Difficulty changes the scaffolding shown, not the scenario content. It is a
                 product option, not a validated difficulty manipulation.
               </p>
@@ -362,12 +367,12 @@ export default function FutureSimulatorPage() {
                 type="button"
                 onClick={start}
                 disabled={!canStart}
-                className="mt-4 min-h-10 w-full rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+                className="mt-4 min-h-10 w-full rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
               >
                 {busy ? "Starting…" : "Start simulation"}
               </button>
               {selectedScenario ? (
-                <p className="mt-3 text-[11px] leading-5 text-foreground/35">
+                <p className="mt-3 text-[11px] leading-5 text-foreground/60">
                   {selectedScenario.simulation_disclosure}
                 </p>
               ) : null}
@@ -378,7 +383,7 @@ export default function FutureSimulatorPage() {
             <h2 id="author-heading" className="font-display text-2xl">
               Author a scenario
             </h2>
-            <p className="mt-1 text-xs text-foreground/40">
+            <p className="mt-1 text-xs text-foreground/60">
               Two to six ordered stages. Each stage is a short, visible instruction.
             </p>
             <div className="mt-4 space-y-4 rounded-xl border border-surface-border bg-surface/20 p-5">
@@ -418,7 +423,7 @@ export default function FutureSimulatorPage() {
                 />
               </label>
               <label className="block text-xs text-foreground/60">
-                Scene partner name <span className="text-foreground/35">(optional)</span>
+                Scene partner name <span className="text-foreground/60">(optional)</span>
                 <input
                   value={characterName}
                   onChange={(event) => setCharacterName(event.target.value)}
@@ -426,7 +431,7 @@ export default function FutureSimulatorPage() {
                   placeholder="e.g. Dana"
                   className="mt-1 w-full rounded-lg border border-surface-border bg-background px-3 py-2 text-sm sm:max-w-xs"
                 />
-                <span className="mt-1 block text-[11px] leading-5 text-foreground/35">
+                <span className="mt-1 block text-[11px] leading-5 text-foreground/60">
                   Adds one fixed cast member. Lines below are authored text, not generated dialogue.
                 </span>
               </label>
@@ -434,7 +439,7 @@ export default function FutureSimulatorPage() {
               <div className="space-y-4">
                 {stages.map((stage, index) => (
                   <fieldset key={index} className="rounded-lg border border-surface-border p-4">
-                    <legend className="px-1 font-mono text-[10px] uppercase tracking-wide text-foreground/40">
+                    <legend className="px-1 font-mono text-[10px] uppercase tracking-wide text-foreground/60">
                       Stage {index + 1}
                     </legend>
                     <div className="space-y-2">
@@ -535,7 +540,7 @@ export default function FutureSimulatorPage() {
                   {busy ? "Saving…" : "Save scenario locally"}
                 </button>
               </div>
-              <p className="text-[11px] leading-5 text-foreground/35">
+              <p className="text-[11px] leading-5 text-foreground/60">
                 Authored scenarios are local data, not scientific evidence. They appear in the
                 library for this pseudonym and are removed by the global local-data erase.
               </p>

@@ -92,7 +92,7 @@ export default function AnimusShell({
 
   const frame = (
     <div className={`animus-root flex flex-col ${workspace ? "min-h-dvh xl:h-dvh xl:overflow-hidden" : "min-h-dvh"}`}>
-      <a href="#animus-main" className="skip-link">
+      <a href="#animus-main" className="skip-link" tabIndex={0}>
         Skip to content
       </a>
 
@@ -123,7 +123,7 @@ export default function AnimusShell({
                   href={item.id === "studio" && sessionId ? `/animus/studio/${sessionId}` : item.href}
                   aria-current={current ? "page" : undefined}
                   className={`relative inline-flex min-h-9 items-center px-3 text-[11px] tracking-[0.02em] transition-colors ${
-                    current ? "text-foreground" : "text-foreground/45 hover:text-foreground/85"
+                    current ? "text-foreground" : "text-foreground/60 hover:text-foreground/85"
                   }`}
                 >
                   {item.label}
@@ -138,7 +138,7 @@ export default function AnimusShell({
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/"
-              className="hidden text-[11px] text-foreground/35 transition-colors hover:text-foreground/80 sm:inline-flex"
+              className="hidden text-[11px] text-foreground/60 transition-colors hover:text-foreground/80 sm:inline-flex"
             >
               Platform home
             </Link>
@@ -154,10 +154,10 @@ export default function AnimusShell({
               onClick={() => setPaletteOpen(true)}
               aria-label="Open command palette"
               aria-haspopup="dialog"
-              className="group flex min-h-9 items-center gap-2 border border-white/10 bg-white/[0.025] px-2.5 text-[11px] text-foreground/45 transition-colors hover:border-accent-glow/30 hover:text-foreground/85"
+              className="group flex min-h-9 items-center gap-2 border border-white/10 bg-white/[0.025] px-2.5 text-[11px] text-foreground/60 transition-colors hover:border-accent-glow/30 hover:text-foreground/85"
             >
               <span>Jump to</span>
-              <kbd className="rounded border border-white/10 bg-black/25 px-1.5 py-0.5 font-mono text-[11px] text-foreground/30 group-hover:text-foreground/55">
+              <kbd className="rounded border border-white/10 bg-black/25 px-1.5 py-0.5 font-mono text-[11px] text-foreground/60 group-hover:text-foreground/55">
                 ⌘K
               </kbd>
             </button>
@@ -176,7 +176,7 @@ export default function AnimusShell({
                 href={item.id === "studio" && sessionId ? `/animus/studio/${sessionId}` : item.href}
                 aria-current={current ? "page" : undefined}
                 className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] ${
-                  current ? "bg-white/[0.07] text-foreground" : "text-foreground/40"
+                  current ? "bg-white/[0.07] text-foreground" : "text-foreground/60"
                 }`}
               >
                 {item.label}
@@ -189,7 +189,7 @@ export default function AnimusShell({
       {sessionId && (
         <div className="relative z-40 border-b border-white/[0.06] bg-[#070911]/70">
           <div className="mx-auto flex h-9 w-full max-w-[1500px] items-center gap-2 overflow-x-auto px-4 md:px-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.22em] text-foreground/25">
+            <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.22em] text-foreground/60">
               session
             </span>
             {SESSION_LINKS.map((item) => {
@@ -202,14 +202,14 @@ export default function AnimusShell({
                   className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] transition-colors ${
                     current
                       ? "bg-accent-glow/[0.08] text-accent-glow/85"
-                      : "text-foreground/40 hover:bg-white/[0.04] hover:text-foreground/70"
+                      : "text-foreground/60 hover:bg-white/[0.04] hover:text-foreground/70"
                   }`}
                 >
                   {item.label}
                 </Link>
               );
             })}
-            <span className="ml-auto hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/20 sm:inline">
+            <span className="ml-auto hidden shrink-0 font-mono text-[11px] uppercase tracking-[0.14em] text-foreground/60 sm:inline">
               L1 · behavioural-assisted
             </span>
           </div>
@@ -224,16 +224,16 @@ export default function AnimusShell({
         <footer className="border-t border-white/[0.06] bg-black/20">
           <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-6 py-7 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-foreground/25">
+              <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-foreground/60">
                 IMAGINA · local-first imagination research
               </p>
-              <p className="mt-2 text-[11px] leading-relaxed text-foreground/35">
+              <p className="mt-2 text-[11px] leading-relaxed text-foreground/60">
                 ANIMUS is a behavioural imagery scaffold. It does not decode thoughts or dreams, does not measure
                 neural content, and does not generate images with a model. The claim ceiling is L1
                 (behavioural-assisted); every scene is a symbolic preview.
               </p>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground/35">
+            <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-1 text-[11px] text-foreground/60">
               <Link href="/" className="hover:text-foreground">
                 Platform home
               </Link>

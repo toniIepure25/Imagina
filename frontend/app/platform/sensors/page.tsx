@@ -74,7 +74,7 @@ export default function SensorReplayPage() {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-5xl px-5 py-12 sm:px-8">
-        <Link href="/platform" className="text-sm text-foreground/50 hover:text-foreground">
+        <Link href="/platform" className="text-sm text-foreground/60 hover:text-foreground">
           ← IMAGINA
         </Link>
 
@@ -84,7 +84,7 @@ export default function SensorReplayPage() {
             title="Sensor replay lab"
             description="Attach already-recorded, windowed sensor features to a local session for inspection. No live device, decoder, or neuroadaptive loop is enabled."
             meta={
-              <span className="rounded-full border border-surface-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground/45">
+              <span className="rounded-full border border-surface-border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-foreground/60">
                 offline replay only
               </span>
             }
@@ -115,9 +115,9 @@ export default function SensorReplayPage() {
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
           <Panel className="p-5">
-            <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/40">Session</h2>
+            <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/60">Session</h2>
             <div className="mt-4">
-            <label htmlFor="sensor-session" className="text-xs text-foreground/55">
+            <label htmlFor="sensor-session" className="text-xs text-foreground/60">
               Session ID
             </label>
             <input
@@ -127,7 +127,7 @@ export default function SensorReplayPage() {
               placeholder="ps_…"
               className="mt-2 w-full rounded-lg border border-surface-border bg-background px-3 py-2 font-mono text-sm outline-none focus:border-accent/60"
             />
-            <p className="mt-2 text-xs leading-5 text-foreground/35">
+            <p className="mt-2 text-xs leading-5 text-foreground/60">
               Copy the ID from a session URL or the session export. Replay is attached at the
               session&apos;s current phase.
             </p>
@@ -141,8 +141,8 @@ export default function SensorReplayPage() {
             </button>
 
             <div className="mt-6 border-t border-surface-border pt-4">
-              <p className="mono-label text-foreground/40">Supported modalities</p>
-              <ul className="mt-2 space-y-1 text-xs leading-5 text-foreground/50">
+              <p className="mono-label text-foreground/60">Supported modalities</p>
+              <ul className="mt-2 space-y-1 text-xs leading-5 text-foreground/60">
                 <li>Oculomotor → eye-tracking observation</li>
                 <li>Cardiac / respiratory → physiology observation</li>
                 <li>Electrophysiology / haemodynamic → neural observation</li>
@@ -152,10 +152,10 @@ export default function SensorReplayPage() {
           </Panel>
 
           <Panel className="p-5">
-            <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/40">Replay bundle</h2>
+            <h2 className="text-xs uppercase tracking-[0.18em] text-foreground/60">Replay bundle</h2>
             <div className="mt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs leading-5 text-foreground/45">
+              <p className="text-xs leading-5 text-foreground/60">
                 One JSON object with 1–300 ordered, non-overlapping windows and 1–16 numeric features
                 each.
               </p>
@@ -190,12 +190,12 @@ export default function SensorReplayPage() {
             {result ? (
               <div role="status" className="mt-4 rounded-lg border border-accent/30 bg-accent/5 p-4 text-sm">
                 <p className="font-medium">{result.recorded} windows recorded</p>
-                <p className="mt-1 font-mono text-xs text-foreground/50">
+                <p className="mt-1 font-mono text-xs text-foreground/60">
                   {result.kind} · {result.modality} · {result.authorization} · mean quality{" "}
                   {result.mean_quality.toFixed(2)}
                 </p>
-                <p className="mt-2 text-xs leading-5 text-foreground/45">{result.note}</p>
-                <div className="mt-3 border-t border-accent/20 pt-3 text-xs text-foreground/50">
+                <p className="mt-2 text-xs leading-5 text-foreground/60">{result.note}</p>
+                <div className="mt-3 border-t border-accent/20 pt-3 text-xs text-foreground/60">
                   <p className="font-mono">
                     usable {Math.round(result.quality_report.usable_fraction * 100)}% · outlier
                     windows {result.quality_report.outlier_windows} · window mean{" "}
@@ -207,7 +207,7 @@ export default function SensorReplayPage() {
                       ? result.quality_report.flags.join(", ")
                       : "none"}
                   </p>
-                  <p className="mt-2 text-[11px] leading-5 text-foreground/40">
+                  <p className="mt-2 text-[11px] leading-5 text-foreground/60">
                     {result.quality_report.note}
                   </p>
                 </div>
@@ -219,12 +219,12 @@ export default function SensorReplayPage() {
 
         {observations.length ? (
           <section className="mt-8" aria-labelledby="stored-observations">
-            <h2 id="stored-observations" className="text-xs uppercase tracking-[0.18em] text-foreground/40">
+            <h2 id="stored-observations" className="text-xs uppercase tracking-[0.18em] text-foreground/60">
               Stored observations ({observations.length})
             </h2>
             <div className="mt-3 overflow-x-auto rounded-xl border border-surface-border">
               <table className="w-full min-w-[42rem] text-left text-xs">
-                <thead className="bg-surface/50 text-foreground/40">
+                <thead className="bg-surface/50 text-foreground/60">
                   <tr>
                     <th scope="col" className="px-3 py-2 font-normal">Kind</th>
                     <th scope="col" className="px-3 py-2 font-normal">Modality</th>
@@ -242,7 +242,7 @@ export default function SensorReplayPage() {
                       <td className="px-3 py-2 font-mono text-[10px]">{observation.source}</td>
                       <td className="px-3 py-2">{observation.authorization}</td>
                       <td className="px-3 py-2 font-mono">{observation.quality.toFixed(2)}</td>
-                      <td className="max-w-[16rem] truncate px-3 py-2 font-mono text-[10px] text-foreground/50">
+                      <td className="max-w-[16rem] truncate px-3 py-2 font-mono text-[10px] text-foreground/60">
                         {JSON.stringify(observation.value.features ?? observation.value)}
                       </td>
                     </tr>

@@ -3,13 +3,13 @@ import { PLATFORM_BOUNDARY } from "@/lib/claims";
 
 export default function PlatformFooter() {
   return (
-    <footer className="mt-auto border-t border-surface-border bg-background/70 px-4 py-6 text-xs leading-6 text-foreground/45 print:hidden">
+    <footer className="mt-auto border-t border-surface-border bg-background/70 px-4 py-6 text-xs leading-6 text-foreground/60 print:hidden">
       <div className="mx-auto flex w-full max-w-[1500px] flex-wrap items-start justify-between gap-5">
         <div className="max-w-2xl">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/40">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-foreground/60">
             IMAGINA · local-first research prototype
           </p>
-          <p className="mt-1.5 max-w-xl text-foreground/45">{PLATFORM_BOUNDARY}</p>
+          <p className="mt-1.5 max-w-xl text-foreground/60">{PLATFORM_BOUNDARY}</p>
         </div>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-4 gap-y-1 text-foreground/55">
           <Link href="/animus" className="hover:text-foreground">

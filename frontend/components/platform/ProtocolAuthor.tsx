@@ -101,8 +101,7 @@ export default function ProtocolAuthor({ onCreated }: { onCreated: (protocolId: 
         </p>
       ) : null}
 
-      {open ? (
-        <div id="author-form" className="mt-6 border-t border-surface-border pt-6">
+      <div id="author-form" hidden={!open} className="mt-6 border-t border-surface-border pt-6">
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-xs text-foreground/60">
               Title
@@ -217,7 +216,7 @@ export default function ProtocolAuthor({ onCreated }: { onCreated: (protocolId: 
                       className="mt-1 w-full rounded-lg border border-surface-border bg-background px-3 py-2 text-sm text-foreground"
                     />
                   </label>
-                  <p className="mt-1 text-[11px] text-foreground/35">{step.narration.length}/600 characters</p>
+                  <p className="mt-1 text-[11px] text-foreground/60">{step.narration.length}/600 characters</p>
                 </div>
               ))}
             </div>
@@ -256,16 +255,15 @@ export default function ProtocolAuthor({ onCreated }: { onCreated: (protocolId: 
               type="button"
               onClick={submit}
               disabled={!canSubmit}
-              className="min-h-10 rounded-lg bg-accent px-4 text-sm font-medium text-white disabled:opacity-40"
+              className="min-h-10 rounded-lg bg-accent-strong px-4 text-sm font-medium text-white disabled:opacity-40"
             >
               {busy ? "Validating…" : "Store authored protocol"}
             </button>
-            <p className="text-[11px] leading-5 text-foreground/35">
+            <p className="text-[11px] leading-5 text-foreground/60">
               Text is validated locally. Nothing is sent to an external service.
             </p>
           </div>
-        </div>
-      ) : null}
+      </div>
     </section>
   );
 }

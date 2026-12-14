@@ -19,7 +19,14 @@ export function filterWorlds(
   if (sort === "name") {
     filtered.sort((a, b) => a.name.localeCompare(b.name));
   } else {
-    filtered.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    filtered.sort((a, b) => worldTime(b.updated_at) - worldTime(a.updated_at));
   }
   return filtered;
+}
+
+
+function worldTime(value: string): number {
+  const normalized = value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
+  const parsed = Date.parse(normalized);
+  return Number.isNaN(parsed) ? 0 : parsed;
 }

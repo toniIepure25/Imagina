@@ -34,28 +34,28 @@ export default function ChartFrame({
             <h3 className="text-sm font-medium text-foreground/75">{title}</h3>
             {evidenceId ? <EvidenceMark evidenceId={evidenceId} /> : null}
           </div>
-          <span className="font-mono text-[11px] text-foreground/30">chart + table</span>
+          <span className="font-mono text-[11px] text-foreground/60">chart + table</span>
         </div>
         {description ? (
-          <p id={descriptionId} className="mt-1 text-[11px] leading-5 text-foreground/40">
+          <p id={descriptionId} className="mt-1 text-[11px] leading-5 text-foreground/60">
             {description}
           </p>
         ) : null}
       </figcaption>
 
       <div className="mt-3" aria-hidden="true">
-        {hasRows ? children : <p className="py-8 text-center text-xs text-foreground/35">Waiting for data…</p>}
+        {hasRows ? children : <p className="py-8 text-center text-xs text-foreground/60">Waiting for data…</p>}
       </div>
 
       <details className="mt-3 border-t border-surface-border pt-3">
-        <summary className="cursor-pointer text-[11px] text-foreground/45 hover:text-foreground/70">
+        <summary className="cursor-pointer text-[11px] text-foreground/60 hover:text-foreground/70">
           View as table
         </summary>
         <div className="mt-2 max-h-64 overflow-auto">
           <table className="w-full min-w-[480px] border-collapse text-left text-[11px]">
             <caption className="sr-only">{title} data table</caption>
             <thead>
-              <tr className="border-b border-surface-border text-foreground/40">
+              <tr className="border-b border-surface-border text-foreground/60">
                 {table.columns.map((column) => (
                   <th key={column} scope="col" className="px-2 py-1.5 font-medium">
                     {column}
@@ -75,7 +75,7 @@ export default function ChartFrame({
               ))}
               {!hasRows ? (
                 <tr>
-                  <td colSpan={table.columns.length} className="px-2 py-4 text-center text-foreground/35">
+                  <td colSpan={table.columns.length} className="px-2 py-4 text-center text-foreground/60">
                     No rows yet.
                   </td>
                 </tr>
