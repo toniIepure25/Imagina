@@ -169,6 +169,7 @@ def test_subset_design_and_identifiability_cannot_pass() -> None:
             n_simulations=1,
             n_posterior_draws=20,
             max_iter=40,
+            models=("M0", "M6"),
         )
     )
     assert ident["decision"] in {

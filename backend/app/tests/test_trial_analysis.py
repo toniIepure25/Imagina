@@ -75,6 +75,23 @@ def test_quality_warnings_and_exclusions():
     assert report["dimensions"]["rotation"]["observations"] == 1
 
 
+def test_confidence_calibration_is_descriptive_and_excludes_invalid():
+    rows = [
+        _row(trial_id="a", score="1.0", confidence="10"),
+        _row(trial_id="b", score="0.0", confidence="0"),
+        _row(trial_id="c", score="1.0", confidence="0"),
+        _row(trial_id="d", score="0.0", confidence="10"),
+        _row(trial_id="e", score="0.5", confidence="11"),
+    ]
+    report = summarize_trials(rows, bootstrap_samples=200, seed=3)
+    calibration = report["overall"]["calibration"]
+    assert calibration["n"] == 4
+    assert calibration["brier_score"] == pytest.approx(0.5, abs=1e-6)
+    assert calibration["ece"] == pytest.approx(0.5, abs=1e-6)
+    assert report["counts"]["invalid_confidence"] == 1
+    assert "outside 0-10" in " ".join(report["warnings"])
+
+
 def test_empty_rows_produce_no_effect():
     report = summarize_trials([], bootstrap_samples=200)
     assert report["overall"] is None
@@ -106,6 +123,7 @@ def test_csv_loading_and_markdown():
     markdown = render_markdown(report)
     assert "Descriptive only" in markdown
     assert "| spatial | 1 |" in markdown
+    assert "Confidence calibration" in markdown
     assert "Warnings" in markdown
 
     bad = root / "bad.csv"

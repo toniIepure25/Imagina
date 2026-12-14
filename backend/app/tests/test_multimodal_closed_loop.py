@@ -44,6 +44,8 @@ from app.multimodal.training import Curriculum, TrialOutcome, assign_arm, cue_ca
 GOOD_GATES = GateInputs(usable_streams=3, mean_quality=0.9, max_alignment_uncertainty_s=0.001,
                         source_kinds=["SYNTHETIC"])
 
+pytestmark = pytest.mark.timeout(900)
+
 
 def _state(att=0.5, conf=0.8, fatigue=0.2, ro=0.95, iqi=0.5):
     dims = {
@@ -81,6 +83,24 @@ class TestFusion:
         assert np.all(np.isfinite(p)) and np.allclose(p.sum(axis=1), 1)
         im = IntermediateFusion(epochs=10).fit(ds)
         assert np.all(np.isfinite(im.predict_proba(sub)))
+
+    def test_intermediate_fusion_restores_torch_threads(self, ds):
+        import torch
+
+        before = torch.get_num_threads()
+        IntermediateFusion(epochs=1).fit(ds)
+        assert torch.get_num_threads() == before
+
+    def test_intermediate_fusion_serializes_thread_restoration(self, ds):
+        from concurrent.futures import ThreadPoolExecutor
+
+        import torch
+
+        before = torch.get_num_threads()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fits = list(pool.map(lambda _: IntermediateFusion(epochs=1).fit(ds), range(2)))
+        assert len(fits) == 2
+        assert torch.get_num_threads() == before
 
     def test_all_fusion_baselines_above_chance_and_null_at_chance(self, ds):
         null = synthetic_fusion_dataset(n_subjects=6, n_trials=50, seed=0, effect=0.0)

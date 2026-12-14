@@ -10,6 +10,7 @@ from app.storage.migration_runner import (
     _current_version,
     _ensure_version_table,
     backup_before_migration,
+    latest_version,
     run_migrations,
 )
 
@@ -118,13 +119,13 @@ async def test_backup_failure_aborts_before_migration(migration_dir, monkeypatch
 class TestEmptyDatabaseUpgrade:
     async def test_migrations_run_from_empty(self, empty_db):
         version = await run_migrations(empty_db)
-        assert version == 38
+        assert version == 42
 
     async def test_version_table_created(self, empty_db):
         await run_migrations(empty_db)
         cursor = await empty_db.execute("SELECT COUNT(*) FROM schema_version")
         row = await cursor.fetchone()
-        assert row[0] == 38
+        assert row[0] == 42
 
     async def test_studies_table_exists(self, empty_db):
         await run_migrations(empty_db)
@@ -195,7 +196,7 @@ class TestIdempotentStartup:
     async def test_second_run_is_noop(self, empty_db):
         v1 = await run_migrations(empty_db)
         v2 = await run_migrations(empty_db)
-        assert v1 == v2 == 38
+        assert v1 == v2 == 42
 
 
 class TestV003RuntimeSchema:
@@ -367,3 +368,17 @@ class TestMigrationVersionTracking:
         await _ensure_version_table(empty_db)
         v = await _current_version(empty_db)
         assert v == 0
+
+
+@pytest.mark.asyncio
+async def test_newer_schema_is_refused_without_downgrade(empty_db):
+    await _ensure_version_table(empty_db)
+    newer = latest_version() + 1
+    await empty_db.execute(
+        "INSERT INTO schema_version (version, description) VALUES (?, ?)",
+        (newer, "future schema"),
+    )
+    await empty_db.commit()
+    with pytest.raises(RuntimeError, match="newer than this application"):
+        await run_migrations(empty_db)
+    assert await _current_version(empty_db) == newer

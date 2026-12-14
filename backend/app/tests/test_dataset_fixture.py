@@ -199,3 +199,10 @@ def test_catalog_has_download_fields():
         assert "download_supported" in ds
         assert "requires_manual_download" in ds
         assert "estimated_size_gb" in ds
+
+
+def test_manifest_rejects_path_traversal():
+    from app.datasets.manifest import read_manifest
+
+    with pytest.raises(ValueError, match="Invalid dataset_id"):
+        read_manifest("..\\..\\secret")

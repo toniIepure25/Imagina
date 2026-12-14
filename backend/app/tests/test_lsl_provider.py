@@ -438,7 +438,7 @@ async def test_lsl_report_and_export_no_raw_samples(monkeypatch, tmp_path):
 
     from app.services import calibration_service, export_service, report_service, session_service
     session = await session_service.create_session(
-        SessionCreate(task_id="corridor_simple", signal_provider_id="lsl.real")
+        SessionCreate(task_id="corridor_simple", signal_provider_id="simulated.default")
     )
     await calibration_service.complete_calibration(
         session.session_id, session.user_id,

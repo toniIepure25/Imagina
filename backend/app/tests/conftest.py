@@ -20,6 +20,8 @@ import pytest
 
 _FILE_MARKERS: dict[str, list[str]] = {
     "test_api_smoke": ["core"],
+    "test_websocket_manager": ["core"],
+    "test_session_stream": ["core"],
     "test_calibration_service": ["core"],
     "test_curriculum_manager": ["core"],
     "test_dataset_eval_exports": ["core"],
@@ -84,9 +86,11 @@ _FILE_MARKERS: dict[str, list[str]] = {
     "test_e2e_scientific_study": ["research", "simulation", "integration"],
     "test_simulation_campaign": ["research", "simulation"],
     "test_platform": ["core", "integration"],
+    "test_route_contracts": ["core"],
     "test_platform_apit": ["core", "integration"],
     "test_platform_protocols": ["core", "integration"],
     "test_encrypted_export": ["core"],
+    "test_encrypted_backup": ["core"],
     "test_release_sbom": ["core"],
     "test_release_manifest": ["core"],
     "test_trial_analysis": ["core"],

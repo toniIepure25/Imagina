@@ -36,6 +36,8 @@ def test_sbom_inventory_is_cyclonedx_and_covers_both_ecosystems():
         component for component in sbom["components"] if component["name"] == "fastapi"
     )
     assert python_fastapi["purl"].startswith("pkg:pypi/fastapi@")
+    assert python_fastapi["licenses"][0]["license"]["name"]
+    assert npm_react["licenses"][0]["license"]["name"] == "MIT"
 
 
 def test_sbom_is_reproducible_for_a_fixed_timestamp():

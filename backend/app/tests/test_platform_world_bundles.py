@@ -46,6 +46,32 @@ async def _save(service: PlatformService, user_id: str = "maker") -> dict:
     )
 
 
+async def test_saved_world_rejects_blank_name_and_pseudonym(platform):
+    with pytest.raises(PlatformInvalid, match="name"):
+        await platform.save_world(
+            user_id="maker",
+            name="   ",
+            template_id="gallery",
+            seed=1,
+            time_of_day="dawn",
+            weather="mist",
+        )
+    with pytest.raises(PlatformInvalid, match="user_id"):
+        await platform.save_world(
+            user_id="  ",
+            name="Valid",
+            template_id="gallery",
+            seed=1,
+            time_of_day="dawn",
+            weather="mist",
+        )
+    world = await _save(platform)
+    with pytest.raises(PlatformInvalid, match="name"):
+        await platform.rename_world(world["world_id"], "maker", "   ")
+    stored = await platform.store.get_world(world["world_id"])
+    assert stored["name"] == "Boardroom rehearsal"
+
+
 async def test_export_contains_recipe_without_pseudonym(platform):
     world = await _save(platform)
     bundle = await platform.export_saved_world(world["world_id"], "maker")
@@ -98,6 +124,7 @@ async def test_export_refuses_other_pseudonym_and_missing_world(platform):
         (lambda b: b["world"].update(seed=True), "seed"),
         (lambda b: b["world"].update(time_of_day=""), "time_of_day"),
         (lambda b: b["world"].update(weather=""), "weather"),
+        (lambda b: b["world"].update(authored_props=[42]), "authored prop"),
         (lambda b: b.update(world=None), "world"),
     ],
 )
@@ -137,7 +164,7 @@ def test_world_bundle_api_round_trip(api_client):
             "weather": "mist",
         },
     )
-    assert saved.status_code == 200, saved.text
+    assert saved.status_code == 201, saved.text
     world_id = saved.json()["world_id"]
 
     exported = api_client.get(
@@ -152,7 +179,7 @@ def test_world_bundle_api_round_trip(api_client):
         "/api/platform/worlds/import",
         json={"user_id": "bundle-import", "bundle": bundle},
     )
-    assert imported.status_code == 200, imported.text
+    assert imported.status_code == 201, imported.text
     assert imported.json()["world_id"] != world_id
     assert imported.json()["user_id"] == "bundle-import"
 

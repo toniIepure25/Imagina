@@ -1,3 +1,5 @@
+import pytest
+
 from app.research.analysis_pipeline import (
     aggregate_by_condition,
     compute_cohens_d,
@@ -5,7 +7,13 @@ from app.research.analysis_pipeline import (
     lmm_specification,
     validate_iqi_pid_relationship,
 )
-from app.research.power_analysis import required_sample_size, sensitivity_table
+from app.research.power_analysis import (
+    required_sample_size,
+    required_sample_size_two_arm,
+    sensitivity_table,
+    simulate_power,
+    simulate_power_two_arm,
+)
 from app.research.synthetic_data import (
     export_to_csv_rows,
     generate_synthetic_dataset,
@@ -47,6 +55,53 @@ class TestPowerAnalysis:
             assert "n_target" in row
             assert "sufficient" in row
             assert isinstance(row["sufficient"], bool)
+
+    def test_default_medium_effect_matches_validated_calculation(self):
+        result = required_sample_size(effect_size_d=0.50, power=0.80)
+        assert result["n_per_sequence_raw"] == 55
+        assert result["n_per_sequence_with_dropout"] == 65
+        assert result["total_sessions"] == 585
+        assert result["effect_definition"].startswith("one cell mean")
+
+    def test_analytic_power_matches_monte_carlo(self):
+        result = required_sample_size(effect_size_d=0.50, power=0.80)
+        simulated = simulate_power(
+            n=result["n_per_sequence_raw"],
+            effect_size_d=0.50,
+            reps=3_000,
+            seed=11,
+        )
+        assert abs(simulated["power"] - result["achieved_power_raw"]) < 0.05
+
+    def test_null_simulation_is_calibrated(self):
+        simulated = simulate_power(n=60, effect_size_d=1e-9, reps=3_000, seed=12)
+        assert 0.025 < simulated["power"] < 0.075
+
+    def test_simulation_is_deterministic(self):
+        first = simulate_power(n=40, reps=500, seed=99)
+        second = simulate_power(n=40, reps=500, seed=99)
+        assert first["power"] == second["power"]
+
+    def test_simulation_rejects_invalid_inputs(self):
+        try:
+            simulate_power(n=20, reps=50)
+        except ValueError as exc:
+            assert "reps" in str(exc)
+        else:
+            raise AssertionError("expected ValueError for reps below 100")
+
+
+@pytest.mark.parametrize("rho", [0.0, 0.3, 0.7])
+def test_analytic_power_matches_simulation_across_rho(rho):
+    result = required_sample_size(effect_size_d=0.50, power=0.80, rho=rho)
+    simulated = simulate_power(
+        n=result["n_per_sequence_raw"],
+        effect_size_d=0.50,
+        rho=rho,
+        reps=2_500,
+        seed=17,
+    )
+    assert abs(simulated["power"] - result["achieved_power_raw"]) < 0.06
 
 
 class TestSyntheticData:
@@ -156,3 +211,68 @@ class TestAnalysisPipeline:
         assert len(spec["fixed_effects"]) >= 3
         assert len(spec["random_effects"]) >= 1
         assert len(spec["contrasts"]) >= 3
+
+
+def test_two_arm_ancova_power_matches_simulation():
+    result = required_sample_size_two_arm(
+        effect_size_d=0.35,
+        power=0.80,
+        baseline_outcome_r=0.50,
+        dropout_rate=0.15,
+    )
+    assert result["n_per_arm_raw"] == 97
+    assert result["n_per_arm_with_dropout"] == 115
+    assert result["total_participants"] == 230
+    simulated = simulate_power_two_arm(
+        n_per_arm=result["n_per_arm_raw"],
+        effect_size_d=0.35,
+        reps=2_500,
+        seed=19,
+    )
+    assert abs(simulated["power"] - result["power"]) < 0.05
+
+
+def test_two_arm_missingness_reduces_power_and_dropout_inflation_compensates():
+    complete = simulate_power_two_arm(n_per_arm=115, effect_size_d=0.35, reps=2_500, seed=19)
+    missing = simulate_power_two_arm(
+        n_per_arm=115,
+        effect_size_d=0.35,
+        reps=2_500,
+        seed=19,
+        missing_rate=0.15,
+    )
+    assert missing["analysis"] == "complete_case_mcar"
+    assert missing["power"] < complete["power"]
+    assert 0.76 < missing["power"] < 0.83
+    assert abs(missing["power"] - 0.80) < 0.05
+
+
+def test_two_arm_null_is_calibrated():
+    simulated = simulate_power_two_arm(n_per_arm=97, effect_size_d=1e-9, reps=2_500, seed=23)
+    assert 0.025 < simulated["power"] < 0.075
+
+
+def test_two_arm_missingness_null_is_calibrated():
+    simulated = simulate_power_two_arm(
+        n_per_arm=97,
+        effect_size_d=1e-9,
+        reps=2_500,
+        seed=23,
+        missing_rate=0.15,
+    )
+    assert 0.025 < simulated["power"] < 0.075
+
+
+def test_two_arm_rejects_invalid_inputs():
+    try:
+        required_sample_size_two_arm(baseline_outcome_r=1.0)
+    except ValueError as exc:
+        assert "baseline_outcome_r" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for a perfect baseline correlation")
+    try:
+        simulate_power_two_arm(n_per_arm=97, missing_rate=1.0)
+    except ValueError as exc:
+        assert "missing_rate" in str(exc)
+    else:
+        raise AssertionError("expected ValueError for a fully missing outcome")

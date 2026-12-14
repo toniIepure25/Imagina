@@ -1,6 +1,7 @@
 """Imagine lab API: fail-closed default and mock diffusion state machine."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import shutil
 import tempfile
@@ -11,6 +12,7 @@ from fastapi import FastAPI
 from starlette.testclient import TestClient
 
 from app.api import imagine as api_module
+from app.core.imagine import providers as providers_module
 from app.core.imagine.providers import ProviderStatus, ProviderSubmission, RemoteDiffusionProvider
 from app.core.imagine.service import ImagineService
 from app.core.imagine.store import ImagineStore
@@ -260,3 +262,41 @@ def test_artifact_path_traversal_is_rejected(workspace):
     client, _, _, _ = workspace
     assert client.get("/animus/imagine/assets/..%2F..%2Fetc%2Fpasswd").status_code == 404
     assert client.get("/animus/imagine/assets/not-an-asset").status_code == 404
+
+def test_worker_job_id_is_url_encoded(monkeypatch):
+    seen: list[str] = []
+
+    class _Response:
+        status_code = 200
+
+        def json(self):
+            return {"state": "running"}
+
+    class _Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        async def get(self, url, headers=None):
+            seen.append(url)
+            return _Response()
+
+        async def post(self, url, headers=None):
+            seen.append(url)
+            return _Response()
+
+    monkeypatch.setattr(providers_module.httpx, "AsyncClient", _Client)
+    provider = RemoteDiffusionProvider(base_url="https://worker.test", token="t", enabled=True)
+    asyncio.run(provider.status("../../admin"))
+    asyncio.run(provider.cancel("../../admin"))
+    assert seen == [
+        "https://worker.test/v1/jobs/..%2F..%2Fadmin",
+        "https://worker.test/v1/jobs/..%2F..%2Fadmin/cancel",
+    ]
+    assert all("/../" not in url for url in seen)
+

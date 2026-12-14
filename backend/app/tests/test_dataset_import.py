@@ -137,16 +137,22 @@ def test_import_local_refuses_unsupported_single_file():
 
 
 def test_import_local_refuses_size_over_budget(monkeypatch):
-    mega = 500_000_000
     with tempfile.NamedTemporaryFile(suffix=".fif", delete=False) as tf:
-        tf.seek(mega)
-        tf.write(b"\x00")
-        tf.flush()
+        tf.write(b"x")
+        path = tf.name
+    try:
+        real_getsize = os.path.getsize
+        target = os.path.abspath(path)
+        monkeypatch.setattr(
+            os.path,
+            "getsize",
+            lambda value: 500_000_000 if os.path.abspath(value) == target else real_getsize(value),
+        )
         _mock_mne_fif(monkeypatch)
-        ns = Namespace(dataset="test", path=tf.name, format="auto", max_gb=0.1, copy=False, overwrite=False, notes=None)
-        rc = import_local(ns)
-    os.unlink(tf.name)
-    assert rc == 1
+        ns = Namespace(dataset="test", path=path, format="auto", max_gb=0.1, copy=False, overwrite=False, notes=None)
+        assert import_local(ns) == 1
+    finally:
+        os.unlink(path)
 
 
 def test_import_local_accepts_fif_with_mock(monkeypatch):

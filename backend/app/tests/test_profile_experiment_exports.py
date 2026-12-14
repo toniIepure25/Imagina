@@ -1,9 +1,12 @@
+import asyncio
+
 import pytest
 
 from app.reports.json_report import generate_json_report
 from app.schemas.calibration import CalibrationCompleteInput
 from app.schemas.experiments import ExperimentRunCreate
 from app.schemas.profile import UserProfileCreate
+from app.schemas.session import SessionCreate
 from app.services import (
     calibration_service,
     experiment_service,
@@ -95,3 +98,34 @@ async def test_export_data_dictionary_and_jsonl_shape():
 
 def test_protocols_available():
     assert len(experiment_service.list_protocols()) >= 3
+
+
+async def test_concurrent_next_session_returns_one_pending_session():
+    run = await experiment_service.create_run(ExperimentRunCreate(protocol_id="adaptive_guided_v1"))
+    results = await asyncio.gather(
+        experiment_service.next_session(run.run_id),
+        experiment_service.next_session(run.run_id),
+        return_exceptions=True,
+    )
+    sessions = [item for item in results if not isinstance(item, Exception)]
+    assert len(sessions) == 2
+    assert sessions[0].session_id == sessions[1].session_id
+    stored = await experiment_service.get_run(run.run_id)
+    assert len(stored.session_ids) == 1
+
+
+async def test_completed_run_is_idempotent_and_stops_allocating_sessions():
+    run = await experiment_service.create_run(ExperimentRunCreate(protocol_id="adaptive_guided_v1"))
+    first = await experiment_service.complete_run(run.run_id)
+    second = await experiment_service.complete_run(run.run_id)
+    assert first.completed_at == second.completed_at
+    assert await experiment_service.next_session(run.run_id) is None
+
+
+async def test_attach_rejects_session_from_another_run():
+    run = await experiment_service.create_run(ExperimentRunCreate(protocol_id="adaptive_guided_v1"))
+    session = await session_service.create_session(
+        SessionCreate(safety_disclaimer_acknowledged=True)
+    )
+    with pytest.raises(ValueError, match="different experiment run"):
+        await experiment_service.attach_session(run.run_id, session.session_id)

@@ -32,3 +32,43 @@ async def test_low_quality_calibration_warns():
     )
     assert "baseline_too_short" in profile.warnings
     assert "high_baseline_fatigue" in profile.warnings
+
+
+async def test_calibration_rejects_non_simulated_provider():
+    session = await session_service.create_session(
+        SessionCreate(task_id="corridor_simple", signal_provider_id="lsl.real")
+    )
+    with pytest.raises(Exception, match="only available for simulated.default"):
+        await calibration_service.complete_calibration(
+            session.session_id,
+            session.user_id,
+            CalibrationCompleteInput(focus=5, relaxation=5, vividness=5, fatigue=3),
+        )
+
+
+async def test_calibration_rejects_completed_session():
+    session = await session_service.create_session(
+        SessionCreate(task_id="corridor_simple", safety_disclaimer_acknowledged=True)
+    )
+    await session_service.store_baseline(
+        session.session_id, {"focus": 6, "relaxation": 5, "vividness": 5, "fatigue": 3}
+    )
+    await session_service.start_session(session.session_id)
+    await session_service.stop_session(session.session_id)
+
+    with pytest.raises(Exception, match="Cannot calibrate session in status completed"):
+        await calibration_service.complete_calibration(
+            session.session_id,
+            session.user_id,
+            CalibrationCompleteInput(focus=5, relaxation=5, vividness=5, fatigue=3),
+        )
+
+
+async def test_calibration_rejects_mismatched_mode():
+    session = await session_service.create_session(SessionCreate(task_id="corridor_simple"))
+    with pytest.raises(Exception, match="does not match simulated.default"):
+        await calibration_service.complete_calibration(
+            session.session_id,
+            session.user_id,
+            CalibrationCompleteInput(mode="manual", focus=5, relaxation=5, vividness=5, fatigue=3),
+        )

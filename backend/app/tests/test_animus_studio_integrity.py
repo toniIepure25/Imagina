@@ -30,7 +30,7 @@ async def _create(service: AnimusStudioService) -> dict:
 
 
 async def test_schema_reaches_head_version(service):
-    assert await service.repository.schema_version() == 38
+    assert await service.repository.schema_version() == 42
 
 
 async def test_expected_version_is_optimistic_and_atomic(service):

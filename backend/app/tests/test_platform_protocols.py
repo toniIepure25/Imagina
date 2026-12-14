@@ -308,6 +308,44 @@ async def test_export_contains_design_and_erasure_removes_it(platform: PlatformS
     assert (await platform.export_all_data())["registered_protocols"] == []
 
 
+async def test_export_includes_authored_preparation_protocols(platform: PlatformService):
+    await platform.store.insert_authored_preparation_protocol(
+        {
+            "protocol_id": "authored-export-1",
+            "digest": "digest-export-1",
+            "content_class": "user_authored",
+            "title": "Export check",
+            "protocol_json": "{}",
+            "created_at": "2026-12-07T00:00:00+00:00",
+        }
+    )
+
+    await platform.store.create_preparation_authorization(
+        {
+            "authorization_id": "authorization-export-1",
+            "protocol_id": "authored-export-1",
+            "protocol_version": "v1",
+            "protocol_digest": "digest-export-1",
+            "decision": "approved",
+            "scope": "local_research",
+            "rationale": "export test",
+            "authorized_by": "reviewer-export-1",
+            "review_ids": [],
+            "attestation": True,
+            "decided_at": "2026-12-07T00:00:00+00:00",
+            "recorded_at": "2026-12-07T00:00:00+00:00",
+        }
+    )
+
+    exported = await platform.export_all_data()
+
+    assert exported["counts"]["authored_protocols"] == 1
+    assert exported["authored_protocols"][0]["protocol_id"] == "authored-export-1"
+    assert exported["authored_protocols"][0]["title"] == "Export check"
+    assert exported["counts"]["preparation_authorizations"] == 1
+    assert exported["preparation_authorizations"][0]["authorization_id"] == "authorization-export-1"
+
+
 async def test_api_contract(platform: PlatformService, monkeypatch):
     monkeypatch.setattr(platform_api, "platform_service", platform)
     app = FastAPI()
