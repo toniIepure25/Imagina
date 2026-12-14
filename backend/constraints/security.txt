@@ -1,0 +1,12 @@
+# Minimum patched versions for the 2026-12 Python advisory set.
+# Validated together on Python 3.13 in a disposable virtual environment:
+#   pip install -c constraints/security.txt -e ".[science,dev,neural]"
+#   pip-audit -l  -> 0 vulnerabilities
+# This file constrains transitive dependencies; it does not replace pyproject.toml.
+fastapi>=0.165.1
+starlette>=1.10.0
+cryptography>=51.0.0
+anyio>=4.16.0
+idna>=3.20
+python-dotenv>=1.2.4
+setuptools>=84.2.1

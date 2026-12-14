@@ -2,7 +2,8 @@ FROM python:3.12-slim
 
 WORKDIR /app
 COPY pyproject.toml .
-RUN pip install --no-cache-dir ".[science]"
+COPY constraints ./constraints
+RUN pip install --no-cache-dir -c constraints/security.txt ".[science]"
 COPY . .
 
 EXPOSE 8000

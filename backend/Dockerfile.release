@@ -12,10 +12,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY pyproject.toml ./
+COPY constraints ./constraints
 COPY app ./app
 
 ARG IMAGINA_EXTRAS="[science]"
-RUN pip install --no-cache-dir ".${IMAGINA_EXTRAS}" \
+RUN pip install --no-cache-dir -c constraints/security.txt ".${IMAGINA_EXTRAS}" \
     && useradd --create-home --uid 10001 imagina \
     && mkdir -p /app/data \
     && chown -R imagina:imagina /app
