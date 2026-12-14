@@ -40,6 +40,7 @@ def _summary(obj: Mapping[str, Any]) -> dict[str, Any]:
         "rotation_deg": obj.get("rotation_deg", 0.0),
         "scale": obj.get("scale", 1.0),
         "interaction": obj.get("interaction", ""),
+        "interactive": bool(obj.get("interactive")),
         "authored": bool(obj.get("authored")),
     }
 
@@ -75,6 +76,14 @@ def compare_world_specs(
             ("scale", 1.0),
             ("interaction", ""),
         ):
+            if field == "interaction" and old.get("interactive") != new.get("interactive"):
+                changes.append(
+                    {
+                        "field": "interactive",
+                        "before": bool(old.get("interactive")),
+                        "after": bool(new.get("interactive")),
+                    }
+                )
             if old.get(field, default) != new.get(field, default):
                 changes.append(
                     {
@@ -85,16 +94,26 @@ def compare_world_specs(
                 )
         if changes:
             modified.append({"object_id": key, **_summary(new), "changes": changes})
-    ordering_changed = [
-        key for key in before.keys() & after.keys() if list(before).index(key) != list(after).index(key)
-    ]
+    ordering_changed = sorted(
+        (
+            key
+            for key in before.keys() & after.keys()
+            if list(before).index(key) != list(after).index(key)
+        ),
+        key=lambda key: list(after).index(key),
+    )
     meta_changes = []
     for field in ("name", "time_of_day", "weather"):
         old = (before_meta or {}).get(field, before_world.get(field) if isinstance(before_world, Mapping) else None)
         new = (after_meta or {}).get(field, after_world.get(field) if isinstance(after_world, Mapping) else None)
         if old != new:
             meta_changes.append({"field": field, "before": old, "after": new})
-    changed = bool(added or removed or modified or meta_changes)
+    for field in ("palette", "lighting", "audio"):
+        old = before_world.get(field) if isinstance(before_world, Mapping) else None
+        new = after_world.get(field) if isinstance(after_world, Mapping) else None
+        if old != new:
+            meta_changes.append({"field": field, "before": old, "after": new})
+    changed = bool(added or removed or modified or meta_changes or ordering_changed)
     return {
         "changed": changed,
         "added": sorted(added, key=lambda item: str(item.get("label"))),

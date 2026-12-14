@@ -9,10 +9,11 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import re
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Path
 from pydantic import BaseModel, Field
 
 from app.research.run_service import (
@@ -41,9 +42,17 @@ _EXPORT_ROOT = os.path.join(
 
 _task_registry: dict[str, asyncio.Task] = {}
 
+_STUDY_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
+
+
+def _export_dir(study_id: str) -> str:
+    if not _STUDY_ID_PATTERN.fullmatch(study_id):
+        raise HTTPException(400, "Invalid study_id")
+    return os.path.join(_EXPORT_ROOT, study_id)
+
 
 class StudyCreateRequest(BaseModel):
-    study_id: str = Field(..., min_length=1, max_length=128)
+    study_id: str = Field(..., min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
     participant_count: int = Field(default=6, ge=2, le=60)
     seed: int = Field(default=42)
     trials_per_session: int = Field(default=5, ge=1, le=30)
@@ -252,7 +261,7 @@ async def create_export(run_id: str, allow_overwrite: bool = False):
         if row["status"] not in ("completed", "completed_with_failures"):
             _error("LIFECYCLE_CONFLICT", "Run must be completed before export", 409)
 
-        export_dir = os.path.join(_EXPORT_ROOT, row["study_id"])
+        export_dir = _export_dir(row["study_id"])
         os.makedirs(_EXPORT_ROOT, exist_ok=True)
 
         result = await export_synthetic_dataset(
@@ -271,7 +280,7 @@ async def create_export(run_id: str, allow_overwrite: bool = False):
 
 
 @router.get("/exports/{study_id}")
-async def get_export_status(study_id: str):
+async def get_export_status(study_id: str = Path(pattern=r"^[A-Za-z0-9_-]+$")):
     db = await get_db()
     try:
         row = await (await db.execute(
@@ -281,7 +290,7 @@ async def get_export_status(study_id: str):
         if not row:
             _error("EXPORT_NOT_FOUND", f"No export for study {study_id}", 404)
 
-        export_dir = os.path.join(_EXPORT_ROOT, study_id)
+        export_dir = _export_dir(study_id)
         from app.research.export_service import validate_export
         validation = validate_export(export_dir) if os.path.isdir(export_dir) else {"valid": False}
 
@@ -298,8 +307,8 @@ async def get_export_status(study_id: str):
 
 
 @router.get("/exports/{study_id}/validation")
-async def get_export_validation(study_id: str):
-    export_dir = os.path.join(_EXPORT_ROOT, study_id)
+async def get_export_validation(study_id: str = Path(pattern=r"^[A-Za-z0-9_-]+$")):
+    export_dir = _export_dir(study_id)
     if not os.path.isdir(export_dir):
         _error("EXPORT_NOT_FOUND", f"Export directory for {study_id} not found", 404)
 

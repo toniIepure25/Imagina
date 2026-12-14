@@ -2,10 +2,15 @@
 from __future__ import annotations
 
 import logging
+import shutil
 import sqlite3
+import tempfile
+from pathlib import Path as FilePath
+from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Path, Query, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+from starlette.background import BackgroundTask
 
 from app.core.platform import eidolon
 from app.core.platform.apit import ApitConsent, ApitService, protocol_public, simulate_recovery
@@ -26,11 +31,9 @@ from app.schemas.platform import (
     ApitRegistrationRequest,
     ApitTrialAnswerRequest,
     ApitTrialStartRequest,
-    ApitWithdrawRequest,
     AuthoredPreparationProtocolRequest,
     BranchWorldRequest,
     CustomScenarioRequest,
-    DataDeleteRequest,
     EditWorldAtmosphereRequest,
     EditWorldPropsRequest,
     ImportWorldRequest,
@@ -44,13 +47,16 @@ from app.schemas.platform import (
     SaveWorldRequest,
     SigningKeyRequest,
     StageCompleteRequest,
-    UserEraseRequest,
     WorldPreviewRequest,
 )
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
 
 logger = logging.getLogger(__name__)
+
+ResourceId = Annotated[
+    str, Path(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9_.:-]+$")
+]
 
 
 async def storage_error_handler(request: Request, exc: Exception) -> JSONResponse:
@@ -92,7 +98,7 @@ async def create_authored_preparation_protocol(
 
 @router.get("/preparation/history")
 async def preparation_history(
-    user_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
     limit: int = Query(default=20, ge=1, le=50),
 ):
     return await platform_service.preparation_history(user_id, limit)
@@ -139,7 +145,7 @@ async def data_integrity():
 
 
 @router.get("/data/export/trials.csv")
-async def export_trials_csv(user_id: str = Query(min_length=1, max_length=80)):
+async def export_trials_csv(user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")):
     result = await platform_service.export_trials_csv(user_id)
     return Response(
         content=result["content"],
@@ -154,17 +160,35 @@ async def export_trials_csv(user_id: str = Query(min_length=1, max_length=80)):
 
 @router.get("/data/export")
 async def data_export():
-    return await platform_service.export_all_data()
+    directory = tempfile.mkdtemp(prefix="imagina-export-")
+    target = FilePath(directory) / "imagina-local-export.json"
+    try:
+        await platform_service.export_all_data_to_path(target)
+    except Exception:
+        shutil.rmtree(directory, ignore_errors=True)
+        raise
+    return FileResponse(
+        target,
+        media_type="application/json",
+        filename="imagina-local-export.json",
+        headers={"Cache-Control": "no-store"},
+        background=BackgroundTask(shutil.rmtree, directory, ignore_errors=True),
+    )
 
 
 @router.delete("/data")
-async def delete_all_data(request: DataDeleteRequest):
-    return await platform_service.delete_all_data(request.confirmation)
+async def delete_all_data(
+    confirmation: str = Query(min_length=1, max_length=40)
+):
+    return await platform_service.delete_all_data(confirmation)
 
 
 @router.delete("/data/users/{user_id}")
-async def delete_user_data(user_id: str, request: UserEraseRequest):
-    return await platform_service.delete_user_data(user_id, request.confirmation)
+async def delete_user_data(
+    user_id: str,
+    confirmation: str = Query(min_length=1, max_length=40),
+):
+    return await platform_service.delete_user_data(user_id, confirmation)
 
 
 @router.get("/catalog")
@@ -173,13 +197,17 @@ async def catalog():
 
 
 @router.get("/scenarios")
-async def scenarios(user_id: str | None = Query(default=None, max_length=80)):
+async def scenarios(
+    user_id: str | None = Query(
+        default=None, min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"
+    )
+):
     return await platform_service.list_scenarios(user_id)
 
 
-@router.post("/scenarios/custom")
-async def create_custom_scenario(request: CustomScenarioRequest):
-    return await platform_service.create_custom_scenario(
+@router.post("/scenarios/custom", status_code=201)
+async def create_custom_scenario(request: CustomScenarioRequest, response: Response):
+    created = await platform_service.create_custom_scenario(
         user_id=request.user_id,
         title=request.title,
         summary=request.summary,
@@ -187,11 +215,21 @@ async def create_custom_scenario(request: CustomScenarioRequest):
         character_name=request.character_name,
         stages=[stage.model_dump() for stage in request.stages],
     )
+    response.headers["Location"] = f"/api/platform/scenarios/custom/{created['scenario_id']}"
+    return created
+
+
+@router.get("/scenarios/custom/{scenario_id}")
+async def get_custom_scenario(
+    scenario_id: ResourceId,
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
+):
+    return await platform_service.get_custom_scenario(scenario_id, user_id)
 
 
 @router.delete("/scenarios/custom/{scenario_id}", status_code=204)
 async def delete_custom_scenario(
-    scenario_id: str, user_id: str = Query(min_length=1, max_length=80)
+    scenario_id: ResourceId, user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
 ):
     await platform_service.delete_custom_scenario(scenario_id, user_id)
     return Response(status_code=204)
@@ -218,18 +256,18 @@ async def list_worlds():
 
 
 @router.get("/worlds/library")
-async def world_library(user_id: str = Query(min_length=1, max_length=80)):
+async def world_library(user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")):
     return await platform_service.world_library(user_id)
 
 
 @router.get("/worlds/saved")
-async def saved_worlds(user_id: str = Query(min_length=1, max_length=80)):
+async def saved_worlds(user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")):
     return await platform_service.list_saved_worlds(user_id)
 
 
-@router.post("/worlds/saved")
-async def save_world(request: SaveWorldRequest):
-    return await platform_service.save_world(
+@router.post("/worlds/saved", status_code=201)
+async def save_world(request: SaveWorldRequest, response: Response):
+    saved = await platform_service.save_world(
         user_id=request.user_id,
         name=request.name,
         template_id=request.template_id,
@@ -238,28 +276,32 @@ async def save_world(request: SaveWorldRequest):
         weather=request.weather,
         authored_props=[prop.model_dump() for prop in request.authored_props],
     )
+    response.headers["Location"] = f"/api/platform/worlds/saved/{saved['world_id']}"
+    return saved
 
 
-@router.post("/worlds/import")
-async def import_world(request: ImportWorldRequest):
-    return await platform_service.import_saved_world(
+@router.post("/worlds/import", status_code=201)
+async def import_world(request: ImportWorldRequest, response: Response):
+    saved = await platform_service.import_saved_world(
         request.user_id, request.bundle.model_dump()
     )
+    response.headers["Location"] = f"/api/platform/worlds/saved/{saved['world_id']}"
+    return saved
 
 
 @router.get("/worlds/saved/{world_id}/export")
 async def export_world(
-    world_id: str, user_id: str = Query(min_length=1, max_length=80)
+    world_id: ResourceId, user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
 ):
     return await platform_service.export_saved_world(world_id, user_id)
 
 
 @router.get("/worlds/saved/compare")
 async def compare_world_revisions(
-    user_id: str = Query(min_length=1, max_length=80),
-    from_world_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
+    from_world_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
     from_revision: int = Query(ge=1),
-    to_world_id: str = Query(min_length=1, max_length=80),
+    to_world_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
     to_revision: int = Query(ge=1),
 ):
     return await platform_service.compare_world_revisions(
@@ -272,63 +314,88 @@ async def compare_world_revisions(
 
 @router.get("/worlds/saved/{world_id}/revisions")
 async def world_revisions(
-    world_id: str, user_id: str = Query(min_length=1, max_length=80)
+    world_id: ResourceId,
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
+    limit: int = Query(default=50, ge=1, le=50),
 ):
-    return await platform_service.world_revisions(world_id, user_id)
+    return await platform_service.world_revisions(world_id, user_id, limit=limit)
 
 
 @router.post("/worlds/saved/{world_id}/restore")
 async def restore_world_revision(
-    world_id: str, request: RestoreWorldRevisionRequest
+    world_id: ResourceId, request: RestoreWorldRevisionRequest
 ):
     return await platform_service.restore_world_revision(
         world_id,
         user_id=request.user_id,
         revision=request.revision,
+        expected_updated_at=request.expected_updated_at,
     )
 
 
-@router.post("/worlds/saved/{world_id}/branch")
-async def branch_world(world_id: str, request: BranchWorldRequest):
-    return await platform_service.branch_world(
+@router.post("/worlds/saved/{world_id}/branch", status_code=201)
+async def branch_world(world_id: ResourceId, request: BranchWorldRequest, response: Response):
+    created = await platform_service.branch_world(
         world_id,
         user_id=request.user_id,
         name=request.name,
         time_of_day=request.time_of_day,
         weather=request.weather,
     )
+    response.headers["Location"] = f"/api/platform/worlds/saved/{created['world_id']}"
+    return created
+
+
+@router.get("/worlds/saved/{world_id}")
+async def get_saved_world(
+    world_id: ResourceId,
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
+):
+    return await platform_service.get_saved_world(world_id, user_id)
 
 
 @router.post("/worlds/saved/{world_id}/atmosphere")
-async def update_world_atmosphere(world_id: str, request: EditWorldAtmosphereRequest):
+async def update_world_atmosphere(world_id: ResourceId, request: EditWorldAtmosphereRequest):
     return await platform_service.update_world_atmosphere(
         world_id,
         user_id=request.user_id,
         time_of_day=request.time_of_day,
         weather=request.weather,
+        expected_updated_at=request.expected_updated_at,
     )
 
 
 @router.post("/worlds/saved/{world_id}/props")
-async def update_world_props(world_id: str, request: EditWorldPropsRequest):
+async def update_world_props(world_id: ResourceId, request: EditWorldPropsRequest):
     return await platform_service.update_world_props(
         world_id,
         user_id=request.user_id,
         authored_props=[prop.model_dump() for prop in request.authored_props],
+        expected_updated_at=request.expected_updated_at,
     )
 
 
 @router.patch("/worlds/saved/{world_id}")
 async def rename_world(
-    world_id: str,
+    world_id: ResourceId,
     request: RenameWorldRequest,
-    user_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
 ):
-    return await platform_service.rename_world(world_id, user_id, request.name)
+    return await platform_service.rename_world(
+        world_id,
+        user_id,
+        request.name,
+        expected_updated_at=request.expected_updated_at,
+    )
 
 
 @router.delete("/worlds/saved/{world_id}", status_code=204)
-async def delete_world(world_id: str, user_id: str = Query(min_length=1, max_length=80)):
+async def delete_world(
+    world_id: ResourceId,
+    user_id: str = Query(
+        min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"
+    ),
+):
     await platform_service.delete_world(world_id, user_id)
     return Response(status_code=204)
 
@@ -346,38 +413,43 @@ async def preview_world(request: WorldPreviewRequest):
         raise PlatformInvalid(str(exc)) from exc
 
 
-@router.get("/scenarios")
-async def list_scenarios():
-    return {"scenarios": [eidolon.scenario_public(key) for key in eidolon.SCENARIOS]}
-
-
-@router.post("/sessions")
-async def create_session(request: SessionCreate):
-    return await platform_service.create_session(request)
+@router.post("/sessions", status_code=201)
+async def create_session(request: SessionCreate, response: Response):
+    created = await platform_service.create_session(request)
+    response.headers["Location"] = (
+        f"/api/platform/sessions/{created['session']['session_id']}"
+    )
+    return created
 
 
 @router.get("/sessions")
-async def list_sessions(user_id: str = Query(min_length=1, max_length=80), limit: int = Query(20, ge=1, le=100)):
-    return await platform_service.list_sessions(user_id, limit)
+async def list_sessions(
+    user_id: str = Query(
+        min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"
+    ),
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=10_000),
+):
+    return await platform_service.list_sessions(user_id, limit, offset)
 
 
 @router.get("/sessions/{session_id}")
-async def get_session(session_id: str):
+async def get_session(session_id: ResourceId):
     return await platform_service.snapshot(session_id)
 
 
 @router.get("/sessions/{session_id}/replay")
-async def session_replay(session_id: str):
+async def session_replay(session_id: ResourceId):
     return await platform_service.session_replay(session_id)
 
 
 @router.get("/sessions/{session_id}/audit")
-async def session_audit(session_id: str):
+async def session_audit(session_id: ResourceId):
     return await platform_service.session_audit(session_id)
 
 
 @router.get("/sessions/{session_id}/export/signed")
-async def export_signed_session(session_id: str):
+async def export_signed_session(session_id: ResourceId):
     result = await platform_service.export_signed_session(session_id)
     return JSONResponse(
         content=result,
@@ -388,7 +460,7 @@ async def export_signed_session(session_id: str):
     )
 
 @router.get("/sessions/{session_id}/export/phases.csv")
-async def export_session_phases_csv(session_id: str):
+async def export_session_phases_csv(session_id: ResourceId):
     result = await platform_service.export_session_phases_csv(session_id)
     return Response(
         content=result["content"],
@@ -403,7 +475,7 @@ async def export_session_phases_csv(session_id: str):
 
 
 @router.get("/sessions/{session_id}/export")
-async def export_session(session_id: str, response: Response):
+async def export_session(session_id: ResourceId, response: Response):
     bundle = await platform_service.export_session(session_id)
     response.headers["Content-Disposition"] = (
         f'attachment; filename="imagina-session-{session_id}.json"'
@@ -412,63 +484,63 @@ async def export_session(session_id: str, response: Response):
 
 
 @router.delete("/sessions/{session_id}", status_code=204)
-async def delete_session(session_id: str):
+async def delete_session(session_id: ResourceId):
     await platform_service.delete_session(session_id)
     return Response(status_code=204)
 
 
 @router.post("/sessions/{session_id}/advance")
-async def advance(session_id: str, request: PhaseAdvance = PhaseAdvance()):
+async def advance(session_id: ResourceId, request: PhaseAdvance = PhaseAdvance()):
     return await platform_service.advance(session_id, request)
 
 
 @router.post("/sessions/{session_id}/pause")
-async def pause(session_id: str):
+async def pause(session_id: ResourceId):
     return await platform_service.set_status(session_id, "pause")
 
 
 @router.post("/sessions/{session_id}/resume")
-async def resume(session_id: str):
+async def resume(session_id: ResourceId):
     return await platform_service.set_status(session_id, "resume")
 
 
 @router.post("/sessions/{session_id}/cancel")
-async def cancel(session_id: str):
+async def cancel(session_id: ResourceId):
     return await platform_service.set_status(session_id, "cancel")
 
 
 @router.post("/sessions/{session_id}/trials/next")
-async def next_trial(session_id: str):
+async def next_trial(session_id: ResourceId):
     return await platform_service.next_trial(session_id)
 
 
 @router.post("/sessions/{session_id}/trials/answer")
-async def answer_trial(session_id: str, request: TrainingAnswer):
+async def answer_trial(session_id: ResourceId, request: TrainingAnswer):
     return await platform_service.answer_trial(session_id, request)
 
 
 @router.post("/sessions/{session_id}/reflection")
-async def record_reflection(session_id: str, request: ReflectionIn):
+async def record_reflection(session_id: ResourceId, request: ReflectionIn):
     return await platform_service.record_reflection(session_id, request)
 
 
 @router.post("/sessions/{session_id}/observations")
-async def record_observation(session_id: str, request: ObservationIn):
+async def record_observation(session_id: ResourceId, request: ObservationIn):
     return await platform_service.record_observation(session_id, request)
 
 
 @router.get("/sessions/{session_id}/observations")
-async def list_observations(session_id: str):
+async def list_observations(session_id: ResourceId):
     return await platform_service.observations(session_id)
 
 
 @router.post("/sessions/{session_id}/observations/replay")
-async def record_sensor_replay(session_id: str, request: SensorReplayIn):
+async def record_sensor_replay(session_id: ResourceId, request: SensorReplayIn):
     return await platform_service.record_sensor_replay(session_id, request)
 
 
 @router.post("/sessions/{session_id}/experience/stages")
-async def complete_stage(session_id: str, request: StageCompleteRequest):
+async def complete_stage(session_id: ResourceId, request: StageCompleteRequest):
     return await platform_service.record_experience_stage(
         session_id,
         request.stage_id,
@@ -479,7 +551,7 @@ async def complete_stage(session_id: str, request: StageCompleteRequest):
 
 
 @router.post("/sessions/{session_id}/preparation/steps")
-async def complete_step(session_id: str, request: PreparationStepRequest):
+async def complete_step(session_id: ResourceId, request: PreparationStepRequest):
     return await platform_service.record_preparation_step(
         session_id, request.step_index, request.comfort
     )
@@ -487,23 +559,25 @@ async def complete_step(session_id: str, request: PreparationStepRequest):
 
 @router.get("/sessions/{session_id}/followups/{followup_id}/task")
 async def retention_task(
-    session_id: str, followup_id: str, form: int = Query(default=1, ge=1, le=2)
+    session_id: ResourceId, followup_id: ResourceId, form: int = Query(default=1, ge=1, le=2)
 ):
     return await platform_service.retention_task(session_id, followup_id, form=form)
 
 
 @router.post("/sessions/{session_id}/followups/{followup_id}/answer")
-async def answer_retention(session_id: str, followup_id: str, request: TrainingAnswer):
+async def answer_retention(session_id: ResourceId, followup_id: ResourceId, request: TrainingAnswer):
     return await platform_service.answer_retention(session_id, followup_id, request)
 
 
 @router.post("/sessions/{session_id}/followups/{followup_id}/complete")
-async def complete_followup(session_id: str, followup_id: str, request: ReflectionIn):
+async def complete_followup(session_id: ResourceId, followup_id: ResourceId, request: ReflectionIn):
     return await platform_service.complete_followup(session_id, followup_id, reflection=request)
 
 
 @router.get("/progress/{user_id}")
-async def progress(user_id: str):
+async def progress(
+    user_id: str = Path(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
+):
     return await platform_service.progress(user_id)
 
 
@@ -518,7 +592,7 @@ async def protocol_templates():
 
 
 @router.get("/research/protocols")
-async def list_registered_protocols(user_id: str = Query(min_length=1, max_length=80)):
+async def list_registered_protocols(user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")):
     return await platform_service.list_protocols(user_id)
 
 
@@ -544,7 +618,7 @@ async def attach_protocol_session(registration_id: str, body: ProtocolAttachRequ
 @router.delete("/research/protocols/{registration_id}/sessions/latest")
 async def detach_protocol_session(
     registration_id: str,
-    user_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
 ):
     return await platform_service.detach_protocol_session(registration_id, user_id)
 
@@ -552,7 +626,7 @@ async def detach_protocol_session(
 @router.get("/research/protocols/{registration_id}/analysis")
 async def protocol_analysis(
     registration_id: str,
-    user_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
 ):
     return await platform_service.protocol_analysis(registration_id, user_id)
 
@@ -560,7 +634,7 @@ async def protocol_analysis(
 @router.delete("/research/protocols/{registration_id}")
 async def withdraw_protocol(
     registration_id: str,
-    user_id: str = Query(min_length=1, max_length=80),
+    user_id: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$"),
 ):
     return await platform_service.withdraw_protocol(registration_id, user_id)
 
@@ -597,13 +671,13 @@ async def apit_enroll(request: ApitEnrollRequest):
 
 
 @router.post("/apit/participants/{participant_id}/trials")
-async def apit_start_trial(participant_id: str, request: ApitTrialStartRequest):
+async def apit_start_trial(participant_id: ResourceId, request: ApitTrialStartRequest):
     return await _apit().start_trial(participant_id, request.stage, request.session_id)
 
 
 @router.post("/apit/participants/{participant_id}/trials/{trial_id}/answer")
 async def apit_answer_trial(
-    participant_id: str, trial_id: str, request: ApitTrialAnswerRequest
+    participant_id: ResourceId, trial_id: ResourceId, request: ApitTrialAnswerRequest
 ):
     return await _apit().answer_trial(
         participant_id, trial_id, request.response, request.confidence
@@ -611,12 +685,12 @@ async def apit_answer_trial(
 
 
 @router.post("/apit/participants/{participant_id}/stages/{stage}/complete")
-async def apit_complete_stage(participant_id: str, stage: str):
+async def apit_complete_stage(participant_id: ResourceId, stage: str):
     return await _apit().complete_stage(participant_id, stage)
 
 
 @router.post("/apit/participants/{participant_id}/assessments")
-async def apit_assessment(participant_id: str, request: ApitAssessmentRequest):
+async def apit_assessment(participant_id: ResourceId, request: ApitAssessmentRequest):
     return await _apit().record_assessment(
         participant_id,
         stage=request.stage,
@@ -629,12 +703,15 @@ async def apit_assessment(participant_id: str, request: ApitAssessmentRequest):
 
 
 @router.delete("/apit/participants/{participant_id}")
-async def apit_withdraw(participant_id: str, request: ApitWithdrawRequest):
-    return await _apit().withdraw(participant_id, request.confirmation)
+async def apit_withdraw(
+    participant_id: ResourceId,
+    confirmation: str = Query(min_length=1, max_length=100),
+):
+    return await _apit().withdraw(participant_id, confirmation)
 
 
 @router.get("/apit/participants/{participant_id}")
-async def apit_participant(participant_id: str):
+async def apit_participant(participant_id: ResourceId):
     return await _apit().participant_summary(participant_id)
 
 
@@ -660,9 +737,11 @@ async def signing_key():
     return platform_service.signing_key_info()
 
 
-@router.post("/signing/key", status_code=201)
-async def create_signing_key(request: SigningKeyRequest):
-    return platform_service.create_signing_key(request.replace_existing)
+@router.post("/signing/key")
+async def create_signing_key(request: SigningKeyRequest, response: Response):
+    result = platform_service.create_signing_key(request.replace_existing)
+    response.status_code = 201 if result.get("created") else 200
+    return result
 
 
 @router.get("/apit/export/manifest/signed")

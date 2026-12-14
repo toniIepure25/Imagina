@@ -10,9 +10,12 @@ router = APIRouter(prefix="/api/replay", tags=["replay"])
 @router.post("/demo")
 async def create_demo(data: ReplayRequest | None = None):
     req = data or ReplayRequest()
-    session = await replay_service.create_demo_session(
-        scenario=req.scenario, seed=req.seed, duration_windows=req.duration_windows
-    )
+    try:
+        session = await replay_service.create_demo_session(
+            scenario=req.scenario, seed=req.seed, duration_windows=req.duration_windows
+        )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     return {"session_id": session.session_id, "status": "demo_created"}
 
 

@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 
 from app.core.time import utcnow
@@ -50,6 +51,17 @@ PROTOCOLS = [
         metrics_to_collect=["iqi", "pid", "fatigue", "uncertainty", "catch_trial_flag"],
     ),
 ]
+
+
+_RUN_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+def _run_lock(run_id: str) -> asyncio.Lock:
+    lock = _RUN_LOCKS.get(run_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _RUN_LOCKS[run_id] = lock
+    return lock
 
 
 def list_protocols() -> list[ExperimentProtocol]:
@@ -143,8 +155,13 @@ async def get_run(run_id: str) -> ExperimentRun | None:
 
 
 async def next_session(run_id: str, user_id: str | None = None) -> Session | None:
+    async with _run_lock(run_id):
+        return await _next_session_locked(run_id, user_id)
+
+
+async def _next_session_locked(run_id: str, user_id: str | None = None) -> Session | None:
     run = await get_run(run_id)
-    if not run:
+    if not run or run.status != "running":
         return None
     protocol = get_protocol(run.protocol_id)
     planned = run.planned_sessions or (_planned_sessions(protocol) if protocol else [])
@@ -174,14 +191,29 @@ async def next_session(run_id: str, user_id: str | None = None) -> Session | Non
             safety_disclaimer_acknowledged=True,
         )
     )
-    await attach_session(run_id, session.session_id, completed=False)
+    await _attach_session_locked(run_id, session.session_id, completed=False)
     return session
 
 
 async def attach_session(run_id: str, session_id: str, completed: bool = False) -> ExperimentRun | None:
+    async with _run_lock(run_id):
+        return await _attach_session_locked(run_id, session_id, completed)
+
+
+async def _attach_session_locked(
+    run_id: str, session_id: str, completed: bool = False
+) -> ExperimentRun | None:
     run = await get_run(run_id)
     if not run:
         return None
+    from app.services import session_service
+
+    try:
+        session = await session_service.get_session(session_id)
+    except Exception as exc:
+        raise ValueError("unknown session for this experiment run") from exc
+    if session.experiment_run_id != run_id:
+        raise ValueError("session belongs to a different experiment run")
     if session_id not in run.session_ids:
         run.session_ids.append(session_id)
     if completed and session_id not in run.completed_session_ids:
@@ -214,13 +246,14 @@ async def run_progress(run_id: str) -> dict | None:
 
 
 async def complete_run(run_id: str) -> ExperimentRun | None:
-    run = await get_run(run_id)
-    if not run:
-        return None
-    run.status = "completed"
-    run.completed_at = utcnow()
-    await save_run(run)
-    return run
+    async with _run_lock(run_id):
+        run = await get_run(run_id)
+        if not run or run.status == "completed":
+            return run
+        run.status = "completed"
+        run.completed_at = utcnow()
+        await save_run(run)
+        return run
 
 
 async def run_summary(run_id: str) -> dict | None:

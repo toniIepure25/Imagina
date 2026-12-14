@@ -24,8 +24,10 @@ SCENARIOS = [
 
 class SignalSimulator:
     def __init__(self, seed: int = 42, scenario: str = "improving_user"):
+        if scenario not in SCENARIOS:
+            raise ValueError(f"Unknown scenario: {scenario}")
         self.rng = random.Random(seed)
-        self.scenario = scenario if scenario in SCENARIOS else "improving_user"
+        self.scenario = scenario
         self.window_count = 0
 
     def _clamp(self, v: float, lo: float = 0.0, hi: float = 1.0) -> float:

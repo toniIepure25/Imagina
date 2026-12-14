@@ -2,7 +2,7 @@
 
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Path
 
 from app.datasets.catalog import list_datasets
 from app.datasets.manifest import read_manifest
@@ -30,7 +30,7 @@ async def catalog():
 
 
 @router.get("/{dataset_id}/manifest")
-async def manifest(dataset_id: str):
+async def manifest(dataset_id: str = Path(pattern=r"^[A-Za-z0-9_-]+$")):
     m = read_manifest(dataset_id)
     if m is None:
         return {
@@ -56,7 +56,7 @@ async def manifest(dataset_id: str):
 
 
 @router.get("/{dataset_id}/readiness")
-async def readiness(dataset_id: str):
+async def readiness(dataset_id: str = Path(pattern=r"^[A-Za-z0-9_-]+$")):
     m = read_manifest(dataset_id)
     has_real = m is not None and m.get("real_signal", False)
 
@@ -104,7 +104,7 @@ async def readiness(dataset_id: str):
 
 
 @router.get("/{dataset_id}/latest-eval")
-async def latest_eval(dataset_id: str):
+async def latest_eval(dataset_id: str = Path(pattern=r"^[A-Za-z0-9_-]+$")):
     import json
     base = os.path.dirname(os.path.abspath(__file__))
     eval_path = os.path.join(base, "..", "..", "..", "data", "exports", f"dataset_eval_{dataset_id}.json")

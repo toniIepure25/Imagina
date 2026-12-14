@@ -12,7 +12,9 @@ from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.platform.json_bounds import bounded_json_mapping
 
 
 class SessionPhase(str, Enum):
@@ -122,6 +124,11 @@ class ObservationIn(PlatformModel):
     provenance: dict[str, Any] = Field(default_factory=dict)
     recorded_at: datetime | None = None
 
+    @field_validator("value", "provenance")
+    @classmethod
+    def _bounded_payload(cls, value: dict[str, Any], info) -> dict[str, Any]:
+        return bounded_json_mapping(value, info.field_name)
+
 
 class SensorReplayWindow(PlatformModel):
     start_s: float = Field(ge=0.0, le=86400.0)
@@ -140,6 +147,11 @@ class SensorReplayIn(PlatformModel):
     uncertainty: float | None = Field(default=None, ge=0.0, le=1.0)
     provenance: dict[str, Any] = Field(default_factory=dict)
     windows: list[SensorReplayWindow] = Field(min_length=1, max_length=300)
+
+    @field_validator("provenance")
+    @classmethod
+    def _bounded_provenance(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "provenance")
 
     @model_validator(mode="after")
     def windows_are_ordered(self) -> "SensorReplayIn":
@@ -198,19 +210,36 @@ class SessionCreate(PlatformModel):
     experience: dict[str, Any] = Field(default_factory=dict)
     goal_dimensions: list[str] = Field(default_factory=list, max_length=5)
     difficulty_cap: float | None = Field(default=None, ge=0.2, le=1.0)
-    seed: int = Field(default=20261125, ge=-(2**31), le=2**31 - 1)
+    seed: int = Field(default=20261125, ge=-(2**31), le=2**31 - 1, strict=True)
+
+    @field_validator("experience")
+    @classmethod
+    def _bounded_experience(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "experience")
 
 
 class PhaseAdvance(PlatformModel):
     notes: str = Field(default="", max_length=1000)
     payload: dict[str, Any] = Field(default_factory=dict)
+    request_id: str | None = Field(default=None, min_length=8, max_length=80)
+    from_phase: str | None = Field(default=None, min_length=1, max_length=40)
+
+    @field_validator("payload")
+    @classmethod
+    def _bounded_payload(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "payload")
 
 
 class TrainingAnswer(PlatformModel):
     trial_id: str = Field(min_length=6, max_length=80)
     answer: dict[str, Any]
-    confidence: int = Field(ge=0, le=10)
-    latency_ms: int = Field(default=0, ge=0, le=600000)
+    confidence: int = Field(ge=0, le=10, strict=True)
+    latency_ms: int = Field(default=0, ge=0, le=600000, strict=True)
+
+    @field_validator("answer")
+    @classmethod
+    def _bounded_answer(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "answer")
 
 
 class FollowupComplete(PlatformModel):
@@ -260,6 +289,7 @@ class PolicyDecision:
     evidence_count: int
     uncertainty: float
     coverage: dict[str, int] = field(default_factory=dict)
+    binary_coverage: dict[str, int] = field(default_factory=dict)
 
 
 def utcnow() -> datetime:

@@ -10,19 +10,28 @@ import hashlib
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from pathlib import Path
+from typing import Any, Callable
 
 import aiosqlite
 
+from app.core.platform import hypnos
 from app.storage import database
 
 
+class WorldRevisionConflict(Exception):
+    """The saved world changed after the caller read it."""
+
+
 def _world_digest(name: str, time_of_day: str, weather: str, world: Any) -> str:
+    spec = dict(world) if isinstance(world, dict) else world
+    if isinstance(spec, dict):
+        spec = {key: value for key, value in spec.items() if key != "world_id"}
     payload = {
         "name": name,
         "time_of_day": time_of_day,
         "weather": weather,
-        "world": world,
+        "world": spec,
     }
     return hashlib.sha256(_dump(payload).encode("utf-8")).hexdigest()
 
@@ -44,6 +53,8 @@ def _revision_row(row: Any, *, include_world: bool = True) -> dict[str, Any] | N
             1 for obj in objects if isinstance(obj, dict) and obj.get("authored")
         ),
         "created_at": item["created_at"],
+        "restored_from_revision": item.get("restored_from_revision"),
+        "restored_from_digest": item.get("restored_from_digest"),
     }
     if include_world:
         result["world"] = world
@@ -71,6 +82,50 @@ def _row_dict(row: aiosqlite.Row | None) -> dict[str, Any] | None:
     return dict(row) if row is not None else None
 
 
+_DATA_TABLES: dict[str, str] = {
+    "sessions": "platform_sessions",
+    "events": "platform_events",
+    "observations": "platform_observations",
+    "trials": "platform_trials",
+    "followups": "platform_followups",
+    "apit_enrollments": "platform_apit_enrollments",
+    "apit_withdrawals": "platform_apit_withdrawals",
+    "apit_assessments": "platform_apit_assessments",
+    "apit_trials": "platform_apit_trials",
+    "apit_block_allocations": "platform_apit_block_allocations",
+    "custom_scenarios": "platform_custom_scenarios",
+    "saved_worlds": "platform_worlds",
+    "world_revisions": "platform_world_revisions",
+    "registered_protocols": "platform_protocols",
+    "protocol_sessions": "platform_protocol_sessions",
+    "protocol_reviews": "platform_protocol_reviews",
+    "apit_registrations": "platform_apit_registrations",
+    "authored_protocols": "platform_authored_preparation_protocols",
+    "preparation_authorizations": "platform_preparation_authorizations",
+}
+
+
+async def _table_counts(db: aiosqlite.Connection) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for key, table in _DATA_TABLES.items():
+        cursor = await db.execute(f"SELECT COUNT(*) AS total FROM {table}")
+        row = await cursor.fetchone()
+        counts[key] = int(row["total"])
+    return counts
+
+
+class SessionPhaseConflict(RuntimeError):
+    pass
+
+
+class SessionStatusConflict(RuntimeError):
+    pass
+
+
+class DuplicateEventConflict(RuntimeError):
+    pass
+
+
 class PlatformStore:
     def __init__(self, db_path: str | None = None) -> None:
         self._db_path = db_path
@@ -83,6 +138,7 @@ class PlatformStore:
             db.row_factory = aiosqlite.Row
             await db.execute("PRAGMA foreign_keys = ON")
             await db.execute("PRAGMA busy_timeout = 5000")
+            await db.execute("PRAGMA secure_delete = ON")
             if not self._initialized:
                 async with self._lock:
                     if not self._initialized:
@@ -96,6 +152,89 @@ class PlatformStore:
     async def initialize(self) -> None:
         db = await self._connect()
         await db.close()
+
+    async def backup_to(self, destination: str | Path) -> dict[str, Any]:
+        target = Path(destination).resolve()
+        db = await self._connect()
+        try:
+            cursor = await db.execute("PRAGMA database_list")
+            try:
+                row = await cursor.fetchone()
+            finally:
+                await cursor.close()
+            source = Path(str(row[2])).resolve() if row and row[2] else None
+            if source is None or str(source) == ":memory:" or source == target:
+                raise ValueError("destination must be a different file-backed database")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            temporary = target.with_name(f".{target.name}.{uuid.uuid4().hex}.tmp")
+            literal = "'" + str(temporary).replace("'", "''") + "'"
+            try:
+                vacuum = await db.execute(f"VACUUM INTO {literal}")
+                await vacuum.close()
+            except BaseException:
+                temporary.unlink(missing_ok=True)
+                raise
+            source_counts = await _table_counts(db)
+        finally:
+            await db.close()
+
+        try:
+            verification = await aiosqlite.connect(temporary)
+            verification.row_factory = aiosqlite.Row
+            try:
+                check = await verification.execute("PRAGMA quick_check")
+                try:
+                    integrity = await check.fetchone()
+                finally:
+                    await check.close()
+                count = await verification.execute("SELECT COUNT(*) FROM platform_sessions")
+                try:
+                    sessions = int((await count.fetchone())[0])
+                finally:
+                    await count.close()
+                version = await verification.execute(
+                    "SELECT COALESCE(MAX(version), 0) FROM schema_version"
+                )
+                try:
+                    migration_version = int((await version.fetchone())[0])
+                finally:
+                    await version.close()
+                fk_cursor = await verification.execute("PRAGMA foreign_key_check")
+                try:
+                    foreign_key_errors = len(await fk_cursor.fetchall())
+                finally:
+                    await fk_cursor.close()
+                backup_counts = await _table_counts(verification)
+            finally:
+                await verification.close()
+
+            status = str(integrity[0]).lower() if integrity else "missing"
+            if status != "ok":
+                raise RuntimeError(f"backup integrity check failed: {status}")
+            if foreign_key_errors:
+                raise RuntimeError(
+                    f"backup foreign-key check failed: {foreign_key_errors} violation(s)"
+                )
+            if backup_counts != source_counts:
+                raise RuntimeError("backup table counts do not match the source database")
+            from app.storage.migration_runner import latest_version
+
+            if migration_version != latest_version():
+                raise RuntimeError(
+                    f"backup schema version {migration_version} is not current "
+                    f"{latest_version()}"
+                )
+            temporary.replace(target)
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
+        return {
+            "path": str(target),
+            "integrity": status,
+            "sessions": sessions,
+            "migration_version": migration_version,
+            "table_counts": backup_counts,
+        }
 
     # ------------------------------------------------------------------ sessions
     async def create_session(
@@ -112,15 +251,21 @@ class PlatformStore:
         scenario_id: str | None,
         followup_due_at: str | None,
         created_event: dict[str, Any] | None = None,
+        session_id: str | None = None,
+        initial_trial: dict[str, Any] | None = None,
+        initial_trial_event: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        session_id = _new_id("ps")
+        session_id = session_id or _new_id("ps")
+        last_seq = (1 if created_event else 0) + (1 if initial_trial_event else 0)
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         db = await self._connect()
         try:
             await db.execute(
                 """INSERT INTO platform_sessions
                    (session_id, user_id, workflow_id, goal, phase, status, consent_json,
-                    context_json, world_json, protocol_id, scenario_id, last_seq)
-                   VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)""",
+                    context_json, world_json, protocol_id, scenario_id, last_seq, created_at,
+                    updated_at)
+                   VALUES (?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     session_id,
                     user_id,
@@ -132,7 +277,9 @@ class PlatformStore:
                     None if world is None else _dump(world),
                     protocol_id,
                     scenario_id,
-                    1 if created_event else 0,
+                    last_seq,
+                    timestamp,
+                    timestamp,
                 ),
             )
             if created_event is not None:
@@ -144,6 +291,36 @@ class PlatformStore:
                         str(created_event["type"]),
                         str(created_event["phase"]),
                         _dump(created_event.get("payload") or {}),
+                    ),
+                )
+            if initial_trial is not None:
+                await db.execute(
+                    """INSERT INTO platform_trials
+                       (trial_id, session_id, phase, exercise_id, dimension, difficulty, trial_index,
+                        item_json, answer_json, status, assigned_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'assigned', ?)""",
+                    (
+                        initial_trial["trial_id"],
+                        session_id,
+                        initial_trial["phase"],
+                        initial_trial["exercise_id"],
+                        initial_trial["dimension"],
+                        initial_trial["difficulty"],
+                        initial_trial["trial_index"],
+                        _dump(initial_trial["item"]),
+                        _dump(initial_trial["answer"]),
+                        initial_trial["assigned_at"],
+                    ),
+                )
+            if initial_trial_event is not None:
+                await db.execute(
+                    """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
+                       VALUES (?, 2, ?, ?, ?)""",
+                    (
+                        session_id,
+                        str(initial_trial_event["type"]),
+                        str(initial_trial_event["phase"]),
+                        _dump(initial_trial_event.get("payload") or {}),
                     ),
                 )
             if followup_due_at is not None:
@@ -206,15 +383,17 @@ class PlatformStore:
             "trial_count": trial_count,
         }
 
-    async def list_sessions(self, user_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    async def list_sessions(
+        self, user_id: str, limit: int = 20, offset: int = 0
+    ) -> list[dict[str, Any]]:
         db = await self._connect()
         try:
             cursor = await db.execute(
                 """SELECT session_id, workflow_id, goal, phase, status, created_at, updated_at,
                           completed_at
                    FROM platform_sessions WHERE user_id = ?
-                   ORDER BY created_at DESC LIMIT ?""",
-                (user_id, max(1, min(limit, 100))),
+                   ORDER BY created_at DESC LIMIT ? OFFSET ?""",
+                (user_id, max(1, min(limit, 100)), max(0, offset)),
             )
             rows = [dict(row) for row in await cursor.fetchall()]
         finally:
@@ -226,6 +405,7 @@ class PlatformStore:
         if row is None:
             return None
         item = dict(row)
+        world = _load(item["world_json"], None)
         return {
             "world_id": item["world_id"],
             "user_id": item["user_id"],
@@ -235,7 +415,10 @@ class PlatformStore:
             "time_of_day": item["time_of_day"],
             "weather": item["weather"],
             "parent_world_id": item.get("parent_world_id"),
-            "world": _load(item["world_json"], None),
+            "world": world,
+            "content_digest": _world_digest(
+                item["name"], item["time_of_day"], item["weather"], world
+            ),
             "created_at": item["created_at"],
             "updated_at": item["updated_at"],
         }
@@ -272,6 +455,8 @@ class PlatformStore:
         source: str,
         created_at: str,
         keep: int = 50,
+        restored_from_revision: int | None = None,
+        restored_from_digest: str | None = None,
     ) -> None:
         cursor = await db.execute(
             "SELECT * FROM platform_worlds WHERE world_id = ?", (world_id,)
@@ -288,8 +473,9 @@ class PlatformStore:
         await db.execute(
             """INSERT INTO platform_world_revisions
                (revision_id, world_id, revision, name, time_of_day, weather, world_json,
-                source, content_digest, created_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                source, content_digest, created_at, restored_from_revision,
+                restored_from_digest)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 _new_id("wrev"),
                 world_id,
@@ -306,6 +492,8 @@ class PlatformStore:
                     _load(item["world_json"], None),
                 ),
                 created_at,
+                restored_from_revision,
+                restored_from_digest,
             ),
         )
         if revision > keep:
@@ -316,7 +504,7 @@ class PlatformStore:
             )
 
     async def list_world_revisions(
-        self, world_id: str, limit: int = 20
+        self, world_id: str, limit: int = 50
     ) -> list[dict[str, Any]]:
         db = await self._connect()
         try:
@@ -361,12 +549,13 @@ class PlatformStore:
         parent_world_id: str | None = None,
     ) -> dict[str, Any]:
         db = await self._connect()
+        timestamp = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         try:
             await db.execute(
                 """INSERT INTO platform_worlds
                    (world_id, user_id, name, template_id, seed, time_of_day, weather, world_json,
-                    parent_world_id)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    parent_world_id, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     world_id,
                     user_id,
@@ -377,13 +566,15 @@ class PlatformStore:
                     weather,
                     _dump(world),
                     parent_world_id,
+                    timestamp,
+                    timestamp,
                 ),
             )
             await self._append_world_revision(
                 db,
                 world_id,
                 source="created",
-                created_at=datetime.now(timezone.utc).isoformat(),
+                created_at=timestamp,
             )
             await db.commit()
             cursor = await db.execute(
@@ -398,7 +589,7 @@ class PlatformStore:
         try:
             cursor = await db.execute(
                 """SELECT * FROM platform_worlds WHERE user_id = ?
-                   ORDER BY updated_at DESC LIMIT ?""",
+                   ORDER BY datetime(updated_at) DESC LIMIT ?""",
                 (user_id, max(1, min(limit, 100))),
             )
             return [
@@ -438,9 +629,26 @@ class PlatformStore:
         updated_at: str,
         *,
         source: str = "renamed",
+        expected_updated_at: str | None = None,
     ) -> dict[str, Any] | None:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                "SELECT updated_at FROM platform_worlds WHERE world_id = ?", (world_id,)
+            )
+            existing = await cursor.fetchone()
+            if existing is None:
+                await db.rollback()
+                return None
+            if (
+                expected_updated_at is not None
+                and str(existing["updated_at"]) != expected_updated_at
+            ):
+                await db.rollback()
+                raise WorldRevisionConflict(
+                    "saved world changed after it was read; reload before editing"
+                )
             await db.execute(
                 "UPDATE platform_worlds SET name = ?, updated_at = ? WHERE world_id = ?",
                 (name, updated_at, world_id),
@@ -453,6 +661,11 @@ class PlatformStore:
                 "SELECT * FROM platform_worlds WHERE world_id = ?", (world_id,)
             )
             return self._world_row(await cursor.fetchone())
+        except WorldRevisionConflict:
+            raise
+        except Exception:
+            await db.rollback()
+            raise
         finally:
             await db.close()
 
@@ -465,9 +678,28 @@ class PlatformStore:
         world: dict[str, Any],
         updated_at: str,
         source: str = "edited",
+        expected_updated_at: str | None = None,
+        restored_from_revision: int | None = None,
+        restored_from_digest: str | None = None,
     ) -> dict[str, Any] | None:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                "SELECT updated_at FROM platform_worlds WHERE world_id = ?", (world_id,)
+            )
+            existing = await cursor.fetchone()
+            if existing is None:
+                await db.rollback()
+                return None
+            if (
+                expected_updated_at is not None
+                and str(existing["updated_at"]) != expected_updated_at
+            ):
+                await db.rollback()
+                raise WorldRevisionConflict(
+                    "saved world changed after it was read; reload before editing"
+                )
             await db.execute(
                 """UPDATE platform_worlds
                    SET time_of_day = ?, weather = ?, world_json = ?, updated_at = ?
@@ -475,13 +707,23 @@ class PlatformStore:
                 (time_of_day, weather, _dump(world), updated_at, world_id),
             )
             await self._append_world_revision(
-                db, world_id, source=source, created_at=updated_at
+                db,
+                world_id,
+                source=source,
+                created_at=updated_at,
+                restored_from_revision=restored_from_revision,
+                restored_from_digest=restored_from_digest,
             )
             await db.commit()
             cursor = await db.execute(
                 "SELECT * FROM platform_worlds WHERE world_id = ?", (world_id,)
             )
             return self._world_row(await cursor.fetchone())
+        except WorldRevisionConflict:
+            raise
+        except Exception:
+            await db.rollback()
+            raise
         finally:
             await db.close()
 
@@ -566,6 +808,58 @@ class PlatformStore:
         finally:
             await db.close()
 
+    async def set_session_status(
+        self,
+        session_id: str,
+        *,
+        status: str,
+        event_type: str,
+        phase: str,
+        payload: dict[str, Any] | None = None,
+        expected_status: str | None = None,
+    ) -> None:
+        """Change session status and append its audit event atomically."""
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                "SELECT status FROM platform_sessions WHERE session_id = ?", (session_id,)
+            )
+            row = await cursor.fetchone()
+            if row is None:
+                await db.rollback()
+                raise KeyError(session_id)
+            if expected_status is not None and row["status"] != expected_status:
+                await db.rollback()
+                raise SessionStatusConflict(
+                    f"session status changed concurrently: expected {expected_status}, "
+                    f"found {row['status']}"
+                )
+            await db.execute(
+                """UPDATE platform_sessions
+                   SET status = ?, last_seq = last_seq + 1, updated_at = datetime('now')
+                   WHERE session_id = ? RETURNING last_seq""",
+                (status, session_id),
+            )
+            seq_cursor = await db.execute(
+                "SELECT last_seq FROM platform_sessions WHERE session_id = ?", (session_id,)
+            )
+            seq_row = await seq_cursor.fetchone()
+            if seq_row is None:
+                await db.rollback()
+                raise KeyError(session_id)
+            await db.execute(
+                """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (session_id, int(seq_row["last_seq"]), event_type, phase, _dump(payload or {})),
+            )
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
+        finally:
+            await db.close()
+
     # ------------------------------------------------------------------- events
     async def append_event(
         self, session_id: str, event_type: str, phase: str, payload: dict[str, Any] | None = None
@@ -588,6 +882,52 @@ class PlatformStore:
                 """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
                    VALUES (?, ?, ?, ?, ?)""",
                 (session_id, seq, event_type, phase, _dump(payload or {})),
+            )
+            await db.commit()
+        finally:
+            await db.close()
+        return seq
+
+    async def append_event_once(
+        self,
+        session_id: str,
+        event_type: str,
+        phase: str,
+        payload: dict[str, Any],
+        *,
+        unique_key: str,
+        unique_value: Any,
+    ) -> int:
+        if not unique_key.replace("_", "").isalnum():
+            raise ValueError("unique_key must be a simple payload field")
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                """SELECT 1 FROM platform_events
+                   WHERE session_id = ? AND type = ?
+                     AND json_extract(payload_json, ?) = ?
+                   LIMIT 1""",
+                (session_id, event_type, f"$.{unique_key}", unique_value),
+            )
+            if await cursor.fetchone() is not None:
+                await db.rollback()
+                raise DuplicateEventConflict(f"{event_type} already recorded for {unique_value}")
+            cursor = await db.execute(
+                """UPDATE platform_sessions SET last_seq = last_seq + 1,
+                          updated_at = datetime('now')
+                   WHERE session_id = ? RETURNING last_seq""",
+                (session_id,),
+            )
+            row = await cursor.fetchone()
+            if row is None:
+                await db.rollback()
+                raise KeyError(session_id)
+            seq = int(row["last_seq"])
+            await db.execute(
+                """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (session_id, seq, event_type, phase, _dump(payload)),
             )
             await db.commit()
         finally:
@@ -673,6 +1013,144 @@ class PlatformStore:
             "provenance": provenance,
             "recorded_at": recorded_at,
         }
+
+    async def add_observation_with_event(
+        self,
+        observation: dict[str, Any],
+        *,
+        event_type: str,
+        event_payload: dict[str, Any] | None = None,
+        once_event_type: bool = False,
+    ) -> dict[str, Any]:
+        """Persist an observation and its audit event in one transaction.
+
+        A crash between the observation insert and the event append would leave evidence that
+        cannot be reconciled from the event log. Both rows therefore share one transaction.
+        """
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            if once_event_type:
+                existing = await db.execute(
+                    "SELECT 1 FROM platform_events WHERE session_id = ? AND type = ? LIMIT 1",
+                    (observation["session_id"], event_type),
+                )
+                if await existing.fetchone() is not None:
+                    await db.rollback()
+                    raise DuplicateEventConflict(f"{event_type} was already recorded")
+            await db.execute(
+                """INSERT INTO platform_observations
+                   (observation_id, session_id, phase, kind, modality, source, quality,
+                    authorization, uncertainty, value_json, provenance_json, recorded_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    observation["observation_id"],
+                    observation["session_id"],
+                    observation["phase"],
+                    observation["kind"],
+                    observation["modality"],
+                    observation["source"],
+                    observation["quality"],
+                    observation["authorization"],
+                    observation["uncertainty"],
+                    _dump(observation["value"]),
+                    _dump(observation["provenance"]),
+                    observation["recorded_at"],
+                ),
+            )
+            seq_cursor = await db.execute(
+                """UPDATE platform_sessions
+                   SET last_seq = last_seq + 1, updated_at = datetime('now')
+                   WHERE session_id = ? RETURNING last_seq""",
+                (observation["session_id"],),
+            )
+            seq_row = await seq_cursor.fetchone()
+            if seq_row is None:
+                await db.rollback()
+                raise KeyError(observation["session_id"])
+            await db.execute(
+                """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (
+                    observation["session_id"],
+                    int(seq_row["last_seq"]),
+                    event_type,
+                    observation["phase"],
+                    _dump(event_payload or {}),
+                ),
+            )
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
+        finally:
+            await db.close()
+        return observation
+
+    async def add_observations_with_event(
+        self,
+        observations: list[dict[str, Any]],
+        *,
+        event_type: str,
+        event_payload: dict[str, Any] | None = None,
+    ) -> None:
+        """Persist a replay window batch and one audit event atomically."""
+        if not observations:
+            raise ValueError("at least one observation is required")
+        session_id = observations[0]["session_id"]
+        if any(item["session_id"] != session_id for item in observations):
+            raise ValueError("all observations must belong to one session")
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            for observation in observations:
+                await db.execute(
+                    """INSERT INTO platform_observations
+                       (observation_id, session_id, phase, kind, modality, source, quality,
+                        authorization, uncertainty, value_json, provenance_json, recorded_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        observation["observation_id"],
+                        observation["session_id"],
+                        observation["phase"],
+                        observation["kind"],
+                        observation["modality"],
+                        observation["source"],
+                        observation["quality"],
+                        observation["authorization"],
+                        observation["uncertainty"],
+                        _dump(observation["value"]),
+                        _dump(observation["provenance"]),
+                        observation["recorded_at"],
+                    ),
+                )
+            seq_cursor = await db.execute(
+                """UPDATE platform_sessions
+                   SET last_seq = last_seq + 1, updated_at = datetime('now')
+                   WHERE session_id = ? RETURNING last_seq""",
+                (session_id,),
+            )
+            seq_row = await seq_cursor.fetchone()
+            if seq_row is None:
+                await db.rollback()
+                raise KeyError(session_id)
+            await db.execute(
+                """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (
+                    session_id,
+                    int(seq_row["last_seq"]),
+                    event_type,
+                    observations[0]["phase"],
+                    _dump(event_payload or {}),
+                ),
+            )
+            await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
+        finally:
+            await db.close()
 
     async def list_observations(
         self, session_id: str, phase: str | None = None
@@ -800,18 +1278,25 @@ class PlatformStore:
         events: list[dict[str, Any]],
         trial: dict[str, Any] | None = None,
         observation: dict[str, Any] | None = None,
+        expected_phase: str | None = None,
     ) -> None:
         """Commit a phase change, its events, and an optional new trial together."""
         db = await self._connect()
         try:
             await db.execute("BEGIN IMMEDIATE")
             cursor = await db.execute(
-                "SELECT last_seq FROM platform_sessions WHERE session_id = ?", (session_id,)
+                "SELECT phase, last_seq FROM platform_sessions WHERE session_id = ?", (session_id,)
             )
             row = await cursor.fetchone()
             if row is None:
                 await db.rollback()
                 raise KeyError(session_id)
+            if expected_phase is not None and row["phase"] != expected_phase:
+                await db.rollback()
+                raise SessionPhaseConflict(
+                    f"session phase changed concurrently: expected {expected_phase}, "
+                    f"found {row['phase']}"
+                )
             seq = int(row["last_seq"])
             for event in events:
                 seq += 1
@@ -938,33 +1423,46 @@ class PlatformStore:
                         observation["recorded_at"],
                     ),
                 )
-            seq_row = await db.execute(
-                "SELECT last_seq FROM platform_sessions WHERE session_id = ?",
-                (observation["session_id"] if observation else next_trial["session_id"],),
-            )
-            session_row = await seq_row.fetchone()
-            if session_row is None:
+            session_ids: set[str] = set()
+            if observation is not None:
+                session_ids.add(str(observation["session_id"]))
+            if next_trial is not None:
+                session_ids.add(str(next_trial["session_id"]))
+            for event in events or []:
+                session_ids.add(str(event["session_id"]))
+            if not session_ids:
                 await db.rollback()
                 raise KeyError("session")
-            seq = int(session_row["last_seq"])
+            sequences: dict[str, int] = {}
+            for session_id in sorted(session_ids):
+                seq_row = await db.execute(
+                    "SELECT last_seq FROM platform_sessions WHERE session_id = ?",
+                    (session_id,),
+                )
+                session_row = await seq_row.fetchone()
+                if session_row is None:
+                    await db.rollback()
+                    raise KeyError("session")
+                sequences[session_id] = int(session_row["last_seq"])
             for event in events or []:
-                seq += 1
+                event_session = str(event["session_id"])
+                sequences[event_session] += 1
                 await db.execute(
                     """INSERT INTO platform_events (session_id, seq, type, phase, payload_json)
                        VALUES (?, ?, ?, ?, ?)""",
                     (
-                        event["session_id"],
-                        seq,
+                        event_session,
+                        sequences[event_session],
                         str(event["type"]),
                         str(event["phase"]),
                         _dump(event.get("payload") or {}),
                     ),
                 )
-            if events:
+            for session_id, seq in sequences.items():
                 await db.execute(
                     "UPDATE platform_sessions SET last_seq = ?, updated_at = datetime('now') "
                     "WHERE session_id = ?",
-                    (seq, events[0]["session_id"]),
+                    (seq, session_id),
                 )
             if next_trial is not None:
                 await db.execute(
@@ -1110,13 +1608,35 @@ class PlatformStore:
             for row in rows
         ]
 
+    async def list_all_world_revisions(self) -> list[dict[str, Any]]:
+        db = await self._connect()
+        try:
+            cursor = await db.execute(
+                "SELECT * FROM platform_world_revisions ORDER BY world_id, revision"
+            )
+            return [_revision_row(row) for row in await cursor.fetchall()]
+        finally:
+            await db.close()
+
     async def delete_session(self, session_id: str) -> bool:
         db = await self._connect()
         try:
+            await db.execute(
+                "DELETE FROM platform_protocol_sessions WHERE session_id = ?", (session_id,)
+            )
+            await db.execute(
+                "UPDATE platform_apit_assessments SET session_id = NULL WHERE session_id = ?",
+                (session_id,),
+            )
+            await db.execute(
+                "UPDATE platform_apit_trials SET session_id = NULL WHERE session_id = ?",
+                (session_id,),
+            )
             cursor = await db.execute(
                 "DELETE FROM platform_sessions WHERE session_id = ?", (session_id,)
             )
             await db.commit()
+            await db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             return cursor.rowcount > 0
         finally:
             await db.close()
@@ -1131,6 +1651,49 @@ class PlatformStore:
             )
             row = await cursor.fetchone()
             return int(row[0]) if row else 0
+        finally:
+            await db.close()
+
+    async def count_allocation_slots(self, experiment_id: str) -> int:
+        db = await self._connect()
+        try:
+            cursor = await db.execute(
+                """SELECT
+                       (SELECT COUNT(*) FROM platform_apit_enrollments WHERE experiment_id = ?)
+                     + (SELECT COUNT(*) FROM platform_apit_withdrawals WHERE experiment_id = ?)""",
+                (experiment_id, experiment_id),
+            )
+            row = await cursor.fetchone()
+            return int(row[0]) if row else 0
+        finally:
+            await db.close()
+
+    async def add_apit_withdrawal(
+        self,
+        *,
+        experiment_id: str,
+        protocol_version: str,
+        block_index: int,
+        block_position: int,
+        withdrawn_at: str,
+    ) -> None:
+        db = await self._connect()
+        try:
+            await db.execute(
+                """INSERT INTO platform_apit_withdrawals
+                   (withdrawal_id, experiment_id, protocol_version, block_index,
+                    block_position, withdrawn_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    _new_id("apitwd"),
+                    experiment_id,
+                    protocol_version,
+                    block_index,
+                    block_position,
+                    withdrawn_at,
+                ),
+            )
+            await db.commit()
         finally:
             await db.close()
 
@@ -1224,6 +1787,217 @@ class PlatformStore:
             raise RuntimeError("stored block allocation is invalid")
         return [str(item) for item in order]
 
+    async def count_apit_withdrawals(
+        self, experiment_id: str, protocol_version: str | None = None
+    ) -> int:
+        db = await self._connect()
+        try:
+            if protocol_version is None:
+                cursor = await db.execute(
+                    "SELECT COUNT(*) FROM platform_apit_withdrawals WHERE experiment_id = ?",
+                    (experiment_id,),
+                )
+            else:
+                cursor = await db.execute(
+                    """SELECT COUNT(*) FROM platform_apit_withdrawals
+                       WHERE experiment_id = ? AND protocol_version = ?""",
+                    (experiment_id, protocol_version),
+                )
+            row = await cursor.fetchone()
+            return int(row[0]) if row else 0
+        finally:
+            await db.close()
+
+    async def list_apit_withdrawals(self, experiment_id: str) -> list[dict[str, Any]]:
+        db = await self._connect()
+        try:
+            cursor = await db.execute(
+                """SELECT withdrawal_id, experiment_id, protocol_version, block_index,
+                          block_position, withdrawn_at
+                   FROM platform_apit_withdrawals
+                   WHERE experiment_id = ?
+                   ORDER BY withdrawn_at, withdrawal_id""",
+                (experiment_id,),
+            )
+            rows = await cursor.fetchall()
+        finally:
+            await db.close()
+        return [
+            {
+                "withdrawal_id": row["withdrawal_id"],
+                "experiment_id": row["experiment_id"],
+                "protocol_version": row["protocol_version"],
+                "block_index": row["block_index"],
+                "block_position": row["block_position"],
+                "withdrawn_at": row["withdrawn_at"],
+            }
+            for row in rows
+        ]
+
+    async def withdraw_apit_participant(
+        self,
+        participant_id: str,
+        withdrawn_at: str,
+        *,
+        experiment_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                """SELECT experiment_id, protocol_version, block_index, block_position
+                   FROM platform_apit_enrollments
+                   WHERE participant_id = ?
+                     AND (? IS NULL OR experiment_id = ?)""",
+                (participant_id, experiment_id, experiment_id),
+            )
+            enrollment = await cursor.fetchone()
+            if enrollment is None:
+                await db.rollback()
+                return None
+            counts: dict[str, int] = {}
+            for key, table in (
+                ("enrollment", "platform_apit_enrollments"),
+                ("assessments", "platform_apit_assessments"),
+                ("trials", "platform_apit_trials"),
+            ):
+                cursor = await db.execute(
+                    f"SELECT COUNT(*) AS total FROM {table} WHERE participant_id = ?",
+                    (participant_id,),
+                )
+                row = await cursor.fetchone()
+                counts[key] = int(row["total"])
+            await db.execute(
+                """INSERT INTO platform_apit_withdrawals
+                   (withdrawal_id, experiment_id, protocol_version, block_index,
+                    block_position, withdrawn_at)
+                   VALUES (?, ?, ?, ?, ?, ?)""",
+                (
+                    _new_id("apitwd"),
+                    enrollment["experiment_id"],
+                    enrollment["protocol_version"],
+                    int(enrollment["block_index"]),
+                    int(enrollment["block_position"]),
+                    withdrawn_at,
+                ),
+            )
+            for table in (
+                "platform_apit_trials",
+                "platform_apit_assessments",
+                "platform_apit_enrollments",
+            ):
+                await db.execute(f"DELETE FROM {table} WHERE participant_id = ?", (participant_id,))
+            await db.commit()
+            await db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            return {
+                "counts": counts,
+                "deleted": sum(counts.values()) > 0,
+                "withdrawn_at": withdrawn_at,
+            }
+        except BaseException:
+            await db.rollback()
+            raise
+        finally:
+            await db.close()
+
+    async def create_block_enrollment(
+        self,
+        *,
+        participant_id: str,
+        experiment_id: str,
+        protocol_version: str,
+        block_size: int,
+        order_factory: Callable[[int], list[str]],
+        consented_at: str,
+        expectation: int | None = None,
+        expectancy_prompt_version: str | None = None,
+        allocation_method: str = "sealed_block_v1",
+    ) -> dict[str, Any] | None:
+        db = await self._connect()
+        try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                "SELECT 1 FROM platform_apit_enrollments WHERE participant_id = ?",
+                (participant_id,),
+            )
+            if await cursor.fetchone() is not None:
+                await db.rollback()
+                return None
+            cursor = await db.execute(
+                """SELECT
+                       (SELECT COUNT(*) FROM platform_apit_enrollments
+                        WHERE experiment_id = ? AND protocol_version = ?)
+                     + (SELECT COUNT(*) FROM platform_apit_withdrawals
+                        WHERE experiment_id = ? AND protocol_version = ?)""",
+                (experiment_id, protocol_version, experiment_id, protocol_version),
+            )
+            row = await cursor.fetchone()
+            count = int(row[0]) if row else 0
+            block_index, block_position = divmod(count, block_size)
+            cursor = await db.execute(
+                """SELECT order_json FROM platform_apit_block_allocations
+                   WHERE experiment_id = ? AND protocol_version = ? AND block_index = ?""",
+                (experiment_id, protocol_version, block_index),
+            )
+            row = await cursor.fetchone()
+            if row is None:
+                order = [str(item) for item in order_factory(block_index)]
+                await db.execute(
+                    """INSERT INTO platform_apit_block_allocations
+                       (experiment_id, protocol_version, block_index, order_json, created_at)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (
+                        experiment_id,
+                        protocol_version,
+                        block_index,
+                        json.dumps(order),
+                        consented_at,
+                    ),
+                )
+            else:
+                order = [str(item) for item in json.loads(row[0])]
+            if len(order) != block_size:
+                await db.rollback()
+                raise RuntimeError("stored block allocation does not match the block size")
+            condition = order[block_position]
+            await db.execute(
+                """INSERT INTO platform_apit_enrollments
+                   (participant_id, experiment_id, protocol_version, condition, block_index,
+                    block_position, consented_at, expectancy, expectancy_prompt_version,
+                    allocation_method)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    participant_id,
+                    experiment_id,
+                    protocol_version,
+                    condition,
+                    block_index,
+                    block_position,
+                    consented_at,
+                    expectation,
+                    expectancy_prompt_version,
+                    allocation_method,
+                ),
+            )
+            await db.commit()
+            return {
+                "participant_id": participant_id,
+                "experiment_id": experiment_id,
+                "protocol_version": protocol_version,
+                "condition": condition,
+                "block_index": block_index,
+                "block_position": block_position,
+                "consented_at": consented_at,
+                "expectancy": expectation,
+                "expectancy_prompt_version": expectancy_prompt_version,
+                "allocation_method": allocation_method,
+            }
+        except Exception:
+            await db.rollback()
+            raise
+        finally:
+            await db.close()
+
     async def list_block_allocations(self, experiment_id: str) -> list[dict[str, Any]]:
         db = await self._connect()
         try:
@@ -1258,6 +2032,21 @@ class PlatformStore:
             await db.close()
         return dict(row) if row else None
 
+    async def get_experiment_enrollment(
+        self, experiment_id: str, participant_id: str
+    ) -> dict[str, Any] | None:
+        db = await self._connect()
+        try:
+            cursor = await db.execute(
+                """SELECT * FROM platform_apit_enrollments
+                   WHERE experiment_id = ? AND participant_id = ?""",
+                (experiment_id, participant_id),
+            )
+            row = await cursor.fetchone()
+        finally:
+            await db.close()
+        return dict(row) if row else None
+
     async def add_apit_assessment(
         self,
         *,
@@ -1271,9 +2060,18 @@ class PlatformStore:
         session_id: str | None,
         metadata: dict[str, Any],
         recorded_at: str,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                """SELECT 1 FROM platform_apit_assessments
+                   WHERE participant_id = ? AND stage = ?""",
+                (participant_id, stage),
+            )
+            if await cursor.fetchone() is not None:
+                await db.rollback()
+                return None
             await db.execute(
                 """INSERT INTO platform_apit_assessments
                    (assessment_id, participant_id, stage, exercise_id, dimension, score,
@@ -1293,6 +2091,9 @@ class PlatformStore:
                 ),
             )
             await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
         finally:
             await db.close()
         return {
@@ -1350,6 +2151,14 @@ class PlatformStore:
     async def delete_apit_participant(self, participant_id: str) -> dict[str, int]:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                """SELECT experiment_id, protocol_version, block_index, block_position
+                   FROM platform_apit_enrollments
+                   WHERE participant_id = ?""",
+                (participant_id,),
+            )
+            enrollment = await cursor.fetchone()
             counts: dict[str, int] = {}
             for key, table in (
                 ("enrollment", "platform_apit_enrollments"),
@@ -1362,6 +2171,21 @@ class PlatformStore:
                 )
                 row = await cursor.fetchone()
                 counts[key] = int(row["total"])
+            if enrollment is not None:
+                await db.execute(
+                    """INSERT INTO platform_apit_withdrawals
+                       (withdrawal_id, experiment_id, protocol_version, block_index,
+                        block_position, withdrawn_at)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (
+                        _new_id("apitwd"),
+                        enrollment["experiment_id"],
+                        enrollment["protocol_version"],
+                        int(enrollment["block_index"]),
+                        int(enrollment["block_position"]),
+                        datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+                    ),
+                )
             await db.execute(
                 "DELETE FROM platform_apit_trials WHERE participant_id = ?", (participant_id,)
             )
@@ -1375,6 +2199,9 @@ class PlatformStore:
             )
             await db.commit()
             return counts
+        except BaseException:
+            await db.rollback()
+            raise
         finally:
             await db.close()
 
@@ -1392,9 +2219,18 @@ class PlatformStore:
         answer: dict[str, Any],
         assigned_at: str,
         session_id: str | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            cursor = await db.execute(
+                """SELECT 1 FROM platform_apit_trials
+                   WHERE participant_id = ? AND stage = ? AND trial_index = ?""",
+                (participant_id, stage, trial_index),
+            )
+            if await cursor.fetchone() is not None:
+                await db.rollback()
+                return None
             await db.execute(
                 """INSERT INTO platform_apit_trials
                    (trial_id, participant_id, stage, exercise_id, dimension, trial_index,
@@ -1414,6 +2250,9 @@ class PlatformStore:
                 ),
             )
             await db.commit()
+        except Exception:
+            await db.rollback()
+            raise
         finally:
             await db.close()
         return {
@@ -1484,19 +2323,25 @@ class PlatformStore:
         self,
         trial_id: str,
         *,
+        participant_id: str,
+        stage: str,
         response: dict[str, Any],
         score: float,
         correct: bool,
         confidence: float | None,
         answered_at: str,
-    ) -> None:
+    ) -> bool:
         db = await self._connect()
         try:
-            await db.execute(
+            cursor = await db.execute(
                 """UPDATE platform_apit_trials
                    SET response_json = ?, score = ?, correct = ?, confidence = ?,
                        status = 'answered', answered_at = ?
-                   WHERE trial_id = ? AND status = 'assigned'""",
+                   WHERE trial_id = ? AND status = 'assigned'
+                     AND NOT EXISTS (
+                         SELECT 1 FROM platform_apit_assessments
+                         WHERE participant_id = ? AND stage = ?
+                     )""",
                 (
                     _dump(response),
                     score,
@@ -1504,9 +2349,12 @@ class PlatformStore:
                     confidence,
                     answered_at,
                     trial_id,
+                    participant_id,
+                    stage,
                 ),
             )
             await db.commit()
+            return cursor.rowcount > 0
         finally:
             await db.close()
 
@@ -1556,7 +2404,7 @@ class PlatformStore:
         try:
             cursor = await db.execute(
                 """SELECT t.trial_id, t.session_id, t.phase, t.exercise_id, t.dimension, t.difficulty,
-                          t.score, t.confidence, t.latency_ms, t.answered_at
+                          t.score, t.correct, t.confidence, t.latency_ms, t.answered_at
                    FROM platform_trials t
                    JOIN platform_sessions s ON s.session_id = t.session_id
                    WHERE s.user_id = ? AND t.status = 'answered'
@@ -1593,8 +2441,8 @@ class PlatformStore:
             row = await cursor.fetchone()
             return int(row[0]) if row else 0
 
-        async def samples(query: str) -> list[str]:
-            cursor = await db.execute(query)
+        async def samples(query: str, values: tuple[Any, ...] = ()) -> list[str]:
+            cursor = await db.execute(query, values)
             return [str(row[0]) for row in await cursor.fetchall()]
 
         try:
@@ -1608,9 +2456,25 @@ class PlatformStore:
                 "assessments": await scalar("SELECT COUNT(*) FROM platform_apit_assessments"),
                 "apit_trials": await scalar("SELECT COUNT(*) FROM platform_apit_trials"),
                 "worlds": await scalar("SELECT COUNT(*) FROM platform_worlds"),
+                "world_revisions": await scalar(
+                    "SELECT COUNT(*) FROM platform_world_revisions"
+                ),
+                "protocol_sessions": await scalar(
+                    "SELECT COUNT(*) FROM platform_protocol_sessions"
+                ),
                 "registrations": await scalar("SELECT COUNT(*) FROM platform_apit_registrations"),
+                "block_allocations": await scalar(
+                    "SELECT COUNT(*) FROM platform_apit_block_allocations"
+                ),
+                "withdrawals": await scalar("SELECT COUNT(*) FROM platform_apit_withdrawals"),
+                "protocol_reviews": await scalar(
+                    "SELECT COUNT(*) FROM platform_protocol_reviews"
+                ),
                 "authored_protocols": await scalar(
                     "SELECT COUNT(*) FROM platform_authored_preparation_protocols"
+                ),
+                "preparation_authorizations": await scalar(
+                    "SELECT COUNT(*) FROM platform_preparation_authorizations"
                 ),
             }
             foreign_keys = [
@@ -1656,6 +2520,43 @@ class PlatformStore:
                     "LEFT JOIN platform_apit_enrollments e ON e.participant_id = t.participant_id "
                     "WHERE e.participant_id IS NULL",
                 ),
+                (
+                    "orphan_apit_trial_sessions",
+                    "APIT trials naming a missing platform session",
+                    "SELECT t.trial_id FROM platform_apit_trials t "
+                    "LEFT JOIN platform_sessions s ON s.session_id = t.session_id "
+                    "WHERE t.session_id IS NOT NULL AND s.session_id IS NULL",
+                ),
+                (
+                    "orphan_apit_assessment_sessions",
+                    "APIT assessments naming a missing platform session",
+                    "SELECT a.assessment_id FROM platform_apit_assessments a "
+                    "LEFT JOIN platform_sessions s ON s.session_id = a.session_id "
+                    "WHERE a.session_id IS NOT NULL AND s.session_id IS NULL",
+                ),
+                (
+                    "orphan_protocol_sessions",
+                    "Attached protocol sessions without a platform session",
+                    "SELECT ps.session_id FROM platform_protocol_sessions ps "
+                    "LEFT JOIN platform_sessions s ON s.session_id = ps.session_id "
+                    "WHERE s.session_id IS NULL",
+                ),
+                (
+                    "orphan_protocol_links",
+                    "Attached protocol sessions without a registered design",
+                    "SELECT ps.registration_id FROM platform_protocol_sessions ps "
+                    "LEFT JOIN platform_protocols p "
+                    "ON p.registration_id = ps.registration_id "
+                    "AND p.user_id = ps.user_id "
+                    "WHERE p.registration_id IS NULL",
+                ),
+                (
+                    "orphan_world_revisions",
+                    "World revisions without a saved world",
+                    "SELECT r.revision_id FROM platform_world_revisions r "
+                    "LEFT JOIN platform_worlds w ON w.world_id = r.world_id "
+                    "WHERE w.world_id IS NULL",
+                ),
             )
             issues = []
             for code, label, query in checks:
@@ -1671,10 +2572,140 @@ class PlatformStore:
                             "sample_ids": await samples(query + " LIMIT 10"),
                         }
                     )
+            builtin_protocols = tuple(sorted(str(key) for key in hypnos.PROTOCOLS))
+            protocol_marks = ",".join("?" for _ in builtin_protocols)
+            orphan_queries = (
+                (
+                    "orphan_preparation_authorizations",
+                    "Preparation authorizations without a known protocol",
+                    "authorization_id",
+                    f"""SELECT a.authorization_id
+                        FROM platform_preparation_authorizations a
+                        LEFT JOIN platform_authored_preparation_protocols p
+                          ON p.protocol_id = a.protocol_id
+                        WHERE p.protocol_id IS NULL
+                          AND a.protocol_id NOT IN ({protocol_marks})""",
+                ),
+                (
+                    "orphan_protocol_reviews",
+                    "Protocol reviews without a known protocol",
+                    "review_id",
+                    f"""SELECT r.review_id
+                        FROM platform_protocol_reviews r
+                        LEFT JOIN platform_authored_preparation_protocols p
+                          ON p.protocol_id = r.protocol_id
+                        WHERE p.protocol_id IS NULL
+                          AND r.protocol_id NOT IN ({protocol_marks})""",
+                ),
+            )
+            for code, label, id_column, query in orphan_queries:
+                count = await scalar("SELECT COUNT(*) FROM (" + query + ")", builtin_protocols)
+                if count:
+                    cursor = await db.execute(query + " LIMIT 10", builtin_protocols)
+                    issues.append(
+                        {
+                            "code": code,
+                            "label": label,
+                            "count": count,
+                            "sample_ids": [str(row[0]) for row in await cursor.fetchall()],
+                        }
+                    )
+            cursor = await db.execute(
+                """SELECT participant_id, experiment_id, protocol_version,
+                          block_index, block_position, condition, allocation_method
+                   FROM platform_apit_enrollments"""
+            )
+            enrollments = await cursor.fetchall()
+            cursor = await db.execute(
+                """SELECT experiment_id, protocol_version, block_index, order_json
+                   FROM platform_apit_block_allocations"""
+            )
+            allocations = {
+                (str(row[0]), str(row[1]), int(row[2])): row[3]
+                for row in await cursor.fetchall()
+            }
+            allocation_mismatches: list[str] = []
+            for row in enrollments:
+                if str(row[6] or "derived_block_v1") != "sealed_block_v1":
+                    continue
+                key = (str(row[1]), str(row[2]), int(row[3]))
+                try:
+                    order = [str(item) for item in json.loads(allocations.get(key, "[]"))]
+                except (TypeError, ValueError):
+                    order = []
+                position = int(row[4])
+                if position < 0 or position >= len(order) or order[position] != str(row[5]):
+                    allocation_mismatches.append(str(row[0]))
+            from app.core.platform.apit import CONDITIONS
+
+            expected_conditions = set(CONDITIONS)
+            invalid_allocations: list[str] = []
+            for (experiment_id, version, block_index), raw in allocations.items():
+                try:
+                    order = [str(item) for item in json.loads(raw)]
+                except (TypeError, ValueError):
+                    order = []
+                if (
+                    len(order) != len(expected_conditions)
+                    or set(order) != expected_conditions
+                    or len(set(order)) != len(order)
+                ):
+                    invalid_allocations.append(
+                        f"{experiment_id}/{version}/{block_index}"
+                    )
+            if invalid_allocations:
+                issues.append(
+                    {
+                        "code": "apit_allocation_order",
+                        "label": "APIT block allocations that are not a complete condition permutation",
+                        "count": len(invalid_allocations),
+                        "sample_ids": invalid_allocations[:10],
+                    }
+                )
+            if allocation_mismatches:
+                issues.append(
+                    {
+                        "code": "apit_allocation_mismatch",
+                        "label": "APIT conditions that do not match the sealed allocation",
+                        "count": len(allocation_mismatches),
+                        "sample_ids": allocation_mismatches[:10],
+                    }
+                )
+            cursor = await db.execute(
+                """SELECT withdrawal_id, experiment_id, protocol_version,
+                          block_index, block_position
+                   FROM platform_apit_withdrawals"""
+            )
+            invalid_withdrawals: list[str] = []
+            for row in await cursor.fetchall():
+                key = (str(row[1]), str(row[2]), int(row[3]))
+                if key not in allocations:
+                    continue
+                try:
+                    order = [str(item) for item in json.loads(allocations[key])]
+                except (TypeError, ValueError):
+                    order = []
+                position = int(row[4])
+                if position < 0 or position >= len(order):
+                    invalid_withdrawals.append(str(row[0]))
+            if invalid_withdrawals:
+                issues.append(
+                    {
+                        "code": "apit_withdrawal_slot",
+                        "label": "APIT withdrawals whose slot is outside the sealed allocation",
+                        "count": len(invalid_withdrawals),
+                        "sample_ids": invalid_withdrawals[:10],
+                    }
+                )
+            from app.core.platform.contracts import SessionPhase
+
+            known_phases = tuple(item.value for item in SessionPhase)
+            phase_marks = ",".join("?" for _ in known_phases)
+            invalid_phase_query = (
+                "FROM platform_sessions WHERE phase NOT IN (" + phase_marks + ")"
+            )
             invalid_phases = await scalar(
-                "SELECT COUNT(*) FROM platform_sessions WHERE phase NOT IN "
-                "('intake','baseline','preparation','experience','training','reflection',"
-                "'followup','complete')"
+                "SELECT COUNT(*) " + invalid_phase_query, known_phases
             )
             if invalid_phases:
                 issues.append(
@@ -1683,9 +2714,8 @@ class PlatformStore:
                         "label": "Sessions with an unrecognized phase",
                         "count": invalid_phases,
                         "sample_ids": await samples(
-                            "SELECT session_id FROM platform_sessions WHERE phase NOT IN "
-                            "('intake','baseline','preparation','experience','training','reflection',"
-                            "'followup','complete') LIMIT 10"
+                            "SELECT session_id " + invalid_phase_query + " LIMIT 10",
+                            known_phases,
                         ),
                     }
                 )
@@ -1747,8 +2777,9 @@ class PlatformStore:
         try:
             await db.execute("BEGIN IMMEDIATE")
             cursor = await db.execute(
-                "SELECT payload_json, status FROM platform_followups WHERE followup_id = ?",
-                (followup_id,),
+                """SELECT payload_json, status FROM platform_followups
+                   WHERE followup_id = ? AND session_id = ?""",
+                (followup_id, session_id),
             )
             row = await cursor.fetchone()
             if row is None:
@@ -1855,6 +2886,7 @@ class PlatformStore:
                     "due_at": row["due_at"],
                     "completed_at": row["completed_at"],
                     "reflection": _load(row["payload_json"], {}),
+                    "early": bool(_load(row["payload_json"], {}).get("early")),
                 }
                 for row in await cursor.fetchall()
             ]
@@ -1866,7 +2898,8 @@ class PlatformStore:
         query = """SELECT f.*, s.user_id, s.workflow_id, s.goal
                    FROM platform_followups f
                    JOIN platform_sessions s ON s.session_id = f.session_id
-                   WHERE f.status = 'scheduled' AND f.due_at <= ?"""
+                   WHERE f.status = 'scheduled' AND f.due_at <= ?
+                     AND s.status != 'cancelled'"""
         values: list[Any] = [now]
         if user_id:
             query += " AND s.user_id = ?"
@@ -1938,6 +2971,18 @@ class PlatformStore:
                 (user_id,),
             )
             return [self._custom_scenario_row(row) for row in await cursor.fetchall()]
+        finally:
+            await db.close()
+
+    async def count_sessions_for_scenario(self, scenario_id: str) -> int:
+        db = await self._connect()
+        try:
+            cursor = await db.execute(
+                "SELECT COUNT(*) FROM platform_sessions WHERE scenario_id = ?",
+                (scenario_id,),
+            )
+            row = await cursor.fetchone()
+            return int(row[0]) if row else 0
         finally:
             await db.close()
 
@@ -2148,11 +3193,12 @@ class PlatformStore:
     async def create_apit_registration(self, record: dict[str, Any]) -> dict[str, Any]:
         db = await self._connect()
         try:
-            await db.execute(
+            cursor = await db.execute(
                 """INSERT INTO platform_apit_registrations (
                     registration_id, experiment_id, protocol_version, protocol_digest,
                     plan_version, plan_json, plan_digest, note, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT DO NOTHING""",
                 (
                     record["registration_id"],
                     record["experiment_id"],
@@ -2166,7 +3212,7 @@ class PlatformStore:
                 ),
             )
             await db.commit()
-            return record
+            return record if cursor.rowcount > 0 else None
         finally:
             await db.close()
 
@@ -2197,30 +3243,9 @@ class PlatformStore:
             await db.close()
 
     async def data_counts(self) -> dict[str, int]:
-        tables = {
-            "sessions": "platform_sessions",
-            "events": "platform_events",
-            "observations": "platform_observations",
-            "trials": "platform_trials",
-            "followups": "platform_followups",
-            "apit_enrollments": "platform_apit_enrollments",
-            "apit_assessments": "platform_apit_assessments",
-            "apit_trials": "platform_apit_trials",
-            "custom_scenarios": "platform_custom_scenarios",
-            "saved_worlds": "platform_worlds",
-            "registered_protocols": "platform_protocols",
-            "protocol_sessions": "platform_protocol_sessions",
-            "protocol_reviews": "platform_protocol_reviews",
-            "apit_registrations": "platform_apit_registrations",
-        }
         db = await self._connect()
         try:
-            counts: dict[str, int] = {}
-            for key, table in tables.items():
-                cursor = await db.execute(f"SELECT COUNT(*) AS total FROM {table}")
-                row = await cursor.fetchone()
-                counts[key] = int(row["total"])
-            return counts
+            return await _table_counts(db)
         finally:
             await db.close()
 
@@ -2396,6 +3421,7 @@ class PlatformStore:
     async def delete_user_data(self, user_id: str) -> dict[str, int]:
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
             counts: dict[str, int] = {}
             for key, table, column in (
                 ("sessions", "platform_sessions", "user_id"),
@@ -2425,8 +3451,31 @@ class PlatformStore:
                 )
                 row = await cursor.fetchone()
                 counts[key] = int(row["total"])
+            cursor = await db.execute(
+                """SELECT COUNT(*) AS total FROM platform_world_revisions
+                   WHERE world_id IN (
+                       SELECT world_id FROM platform_worlds WHERE user_id = ?
+                   )""",
+                (user_id,),
+            )
+            row = await cursor.fetchone()
+            counts["world_revisions"] = int(row["total"])
+            cursor = await db.execute(
+                """SELECT COUNT(*) AS total FROM platform_preparation_authorizations
+                   WHERE authorized_by = ?""",
+                (user_id,),
+            )
+            row = await cursor.fetchone()
+            counts["preparation_authorizations"] = int(row["total"])
             await db.execute(
                 "DELETE FROM platform_custom_scenarios WHERE user_id = ?", (user_id,)
+            )
+            await db.execute(
+                """DELETE FROM platform_world_revisions
+                   WHERE world_id IN (
+                       SELECT world_id FROM platform_worlds WHERE user_id = ?
+                   )""",
+                (user_id,),
             )
             await db.execute("DELETE FROM platform_worlds WHERE user_id = ?", (user_id,))
             await db.execute(
@@ -2436,26 +3485,60 @@ class PlatformStore:
             await db.execute(
                 "DELETE FROM platform_protocol_reviews WHERE reviewer_id = ?", (user_id,)
             )
+            await db.execute(
+                "DELETE FROM platform_preparation_authorizations WHERE authorized_by = ?",
+                (user_id,),
+            )
+            await db.execute(
+                """UPDATE platform_apit_assessments SET session_id = NULL
+                   WHERE session_id IN (
+                       SELECT session_id FROM platform_sessions WHERE user_id = ?
+                   )""",
+                (user_id,),
+            )
+            await db.execute(
+                """UPDATE platform_apit_trials SET session_id = NULL
+                   WHERE session_id IN (
+                       SELECT session_id FROM platform_sessions WHERE user_id = ?
+                   )""",
+                (user_id,),
+            )
             await db.execute("DELETE FROM platform_sessions WHERE user_id = ?", (user_id,))
             await db.commit()
+            await db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             return counts
+        except BaseException:
+            await db.rollback()
+            raise
         finally:
             await db.close()
 
     async def delete_all_data(self) -> dict[str, int]:
-        deleted = await self.data_counts()
         db = await self._connect()
         try:
+            await db.execute("BEGIN IMMEDIATE")
+            deleted = await _table_counts(db)
+            await db.execute("DELETE FROM platform_preparation_authorizations")
+            await db.execute("DELETE FROM platform_authored_preparation_protocols")
+            await db.execute("DELETE FROM platform_apit_block_allocations")
+            await db.execute("DELETE FROM platform_apit_trials")
+            await db.execute("DELETE FROM platform_apit_assessments")
             await db.execute("DELETE FROM platform_apit_enrollments")
+            await db.execute("DELETE FROM platform_apit_withdrawals")
             await db.execute("DELETE FROM platform_custom_scenarios")
             await db.execute("DELETE FROM platform_protocol_sessions")
             await db.execute("DELETE FROM platform_protocols")
             await db.execute("DELETE FROM platform_protocol_reviews")
             await db.execute("DELETE FROM platform_apit_registrations")
+            await db.execute("DELETE FROM platform_world_revisions")
             await db.execute("DELETE FROM platform_worlds")
             await db.execute("DELETE FROM platform_sessions")
             await db.commit()
+            await db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
             return deleted
+        except BaseException:
+            await db.rollback()
+            raise
         finally:
             await db.close()
 

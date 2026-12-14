@@ -4,10 +4,13 @@ import uuid
 from app.core.errors import SessionNotFoundError, SessionStateError
 from app.core.time import utcnow
 from app.schemas.session import Session, SessionCreate
+from app.services.signal_simulator import SCENARIOS
 from app.storage import event_store, repository
 
 
 async def create_session(data: SessionCreate) -> Session:
+    if data.scenario is not None and data.scenario not in SCENARIOS:
+        raise SessionStateError(f"Unknown scenario: {data.scenario}")
     session = Session(
         session_id=str(uuid.uuid4()),
         user_id=data.user_id or str(uuid.uuid4()),
@@ -39,27 +42,35 @@ async def start_session(session_id: str) -> Session:
     session = await get_session(session_id)
     if session.status not in ("created", "calibrating"):
         raise SessionStateError(f"Cannot start session in status {session.status}")
+    if not session.safety_disclaimer_acknowledged:
+        raise SessionStateError("Safety disclaimer must be acknowledged before starting session")
     if not await get_baseline(session_id):
         raise SessionStateError("Baseline is required before starting session")
     from app.signals import get_provider
-    provider = get_provider(session.signal_provider_id or "simulated.default")
-    if provider is not None:
-        meta = provider.metadata()
-        if meta.get("window_collection_implemented") is False:
-            raise SessionStateError(
-                f"Provider {session.signal_provider_id} does not support window collection."
-            )
-        if meta.get("session_start_allowed") is False:
-            raise SessionStateError(
-                meta.get("disabled_reason", f"Provider {session.signal_provider_id} cannot run live sessions.")
-            )
-        health = provider.health()
-        if health.get("session_start_allowed") is False:
-            raise SessionStateError(
-                health.get("disabled_reason", f"Provider {session.signal_provider_id} is not currently available.")
-            )
+    provider_id = session.signal_provider_id or "simulated.default"
+    provider = get_provider(provider_id)
+    if provider is None:
+        raise SessionStateError(f"Signal provider {provider_id} is not registered.")
+    meta = provider.metadata()
+    if meta.get("window_collection_implemented") is False:
+        raise SessionStateError(
+            f"Provider {provider_id} does not support window collection."
+        )
+    if meta.get("session_start_allowed") is False:
+        raise SessionStateError(
+            meta.get("disabled_reason", f"Provider {provider_id} cannot run live sessions.")
+        )
+    health = provider.health()
+    if health.get("session_start_allowed") is False:
+        raise SessionStateError(
+            health.get("disabled_reason", f"Provider {provider_id} is not currently available.")
+        )
     now = utcnow()
-    await repository.update_session_status(session_id, "running", started_at=now)
+    updated = await repository.update_session_status(
+        session_id, "running", started_at=now, expected_status=("created", "calibrating")
+    )
+    if not updated:
+        raise SessionStateError("Session start conflicted with a concurrent transition")
     await event_store.append_event(session_id, "session_started", {"started_at": now.isoformat()})
     session.status = "running"
     session.started_at = now
@@ -75,7 +86,12 @@ async def complete_session(session_id: str, reason: str = "user_stop") -> Sessio
     if session.status not in ("running", "paused", "calibrating"):
         raise SessionStateError(f"Cannot stop session in status {session.status}")
     now = utcnow()
-    await repository.update_session_status(session_id, "completed", ended_at=now)
+    updated = await repository.update_session_status(
+        session_id, "completed", ended_at=now,
+        expected_status=("running", "paused", "calibrating"),
+    )
+    if not updated:
+        raise SessionStateError("Session stop conflicted with a concurrent transition")
     await event_store.append_event(session_id, "session_stopped", {"ended_at": now.isoformat(), "reason": reason})
     session.status = "completed"
     session.ended_at = now
@@ -98,14 +114,22 @@ async def complete_session(session_id: str, reason: str = "user_stop") -> Sessio
 
 
 async def store_baseline(session_id: str, baseline: dict) -> None:
-    await get_session(session_id)
+    session = await get_session(session_id)
+    if session.status not in ("created", "calibrating"):
+        raise SessionStateError(f"Cannot set baseline in status {session.status}")
     await repository.set_baseline(session_id, baseline)
-    await repository.update_session_status(session_id, "calibrating")
+    updated = await repository.update_session_status(
+        session_id, "calibrating", expected_status=("created", "calibrating")
+    )
+    if not updated:
+        raise SessionStateError("Baseline write conflicted with a concurrent transition")
     await event_store.append_event(session_id, "baseline_set", baseline)
 
 
 async def store_self_report(session_id: str, report: dict) -> None:
-    await get_session(session_id)
+    session = await get_session(session_id)
+    if session.status not in ("calibrating", "running", "paused"):
+        raise SessionStateError(f"Cannot submit self-report in status {session.status}")
     await event_store.append_event(session_id, "self_report", report)
 
 

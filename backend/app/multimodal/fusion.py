@@ -10,7 +10,9 @@ from __future__ import annotations
 import hashlib
 import json
 import pickle
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -138,6 +140,22 @@ class LateFusion(_Base):
         return np.nanstd(p, axis=0) if lg.size else np.zeros(len(ds.y))
 
 
+_TORCH_THREAD_LOCK = threading.Lock()
+
+
+@contextmanager
+def _single_torch_thread():
+    import torch
+
+    with _TORCH_THREAD_LOCK:
+        previous = torch.get_num_threads()
+        torch.set_num_threads(1)
+        try:
+            yield
+        finally:
+            torch.set_num_threads(previous)
+
+
 class IntermediateFusion(_Base):
     name = "intermediate"
 
@@ -182,28 +200,29 @@ class IntermediateFusion(_Base):
     def fit(self, ds: MultimodalDataset) -> IntermediateFusion:
         import torch
 
-        torch.manual_seed(self.seed)
-        self.classes_ = np.unique(ds.y)
-        xs, qs = self._tensors(ds, fit=True)
-        y = torch.tensor(np.searchsorted(self.classes_, ds.y), dtype=torch.long)
-        self.net_ = self._build([x.shape[1] for x in xs])
-        opt = torch.optim.Adam(self.net_.parameters(), lr=self.lr, weight_decay=1e-3)
-        g = torch.Generator().manual_seed(self.seed)
-        self.net_.train()
-        for _ in range(self.epochs):
-            perm = torch.randperm(len(y), generator=g)
-            for i in range(0, len(y), 64):
-                b = perm[i:i + 64]
-                q = qs[b].clone()
-                drop = torch.rand(q.shape, generator=g) < self.modality_dropout
-                keep_one = q.argmax(dim=1)
-                drop[torch.arange(len(b)), keep_one] = False
-                q[drop] = 0.0
-                opt.zero_grad()
-                loss = torch.nn.functional.cross_entropy(self.net_([x[b] for x in xs], q), y[b])
-                loss.backward()
-                opt.step()
-        return self
+        with _single_torch_thread():
+            torch.manual_seed(self.seed)
+            self.classes_ = np.unique(ds.y)
+            xs, qs = self._tensors(ds, fit=True)
+            y = torch.tensor(np.searchsorted(self.classes_, ds.y), dtype=torch.long)
+            self.net_ = self._build([x.shape[1] for x in xs])
+            opt = torch.optim.Adam(self.net_.parameters(), lr=self.lr, weight_decay=1e-3)
+            g = torch.Generator().manual_seed(self.seed)
+            self.net_.train()
+            for _ in range(self.epochs):
+                perm = torch.randperm(len(y), generator=g)
+                for i in range(0, len(y), 64):
+                    b = perm[i:i + 64]
+                    q = qs[b].clone()
+                    drop = torch.rand(q.shape, generator=g) < self.modality_dropout
+                    keep_one = q.argmax(dim=1)
+                    drop[torch.arange(len(b)), keep_one] = False
+                    q[drop] = 0.0
+                    opt.zero_grad()
+                    loss = torch.nn.functional.cross_entropy(self.net_([x[b] for x in xs], q), y[b])
+                    loss.backward()
+                    opt.step()
+            return self
 
     def predict_proba(self, ds):
         import torch

@@ -1072,13 +1072,13 @@ async def get_replay_summary(session_id: str):
 
 # ─── V23 Protocol Studio & Benchmark ────────────────────────────
 
-@router.get("/protocols/builtin")
+@router.get("/protocol-studio/protocols/builtin")
 async def get_builtin_protocols():
     from app.core.imagery.protocol_library import get_builtin_protocol_library
     return get_builtin_protocol_library()
 
 
-@router.get("/protocols/builtin/{template_id}")
+@router.get("/protocol-studio/protocols/builtin/{template_id}")
 async def get_builtin_protocol(template_id: str):
     from app.core.imagery.protocol_library import get_builtin_protocol
     r = get_builtin_protocol(template_id)
@@ -1087,7 +1087,7 @@ async def get_builtin_protocol(template_id: str):
     return r
 
 
-@router.post("/protocols/builtin/{user_id}/instantiate/{template_id}")
+@router.post("/protocol-studio/protocols/builtin/{user_id}/instantiate/{template_id}")
 async def instantiate_protocol(user_id: str, template_id: str):
     from app.core.imagery.protocol_library import instantiate_builtin_protocol
     r = instantiate_builtin_protocol(user_id, template_id)
@@ -1096,13 +1096,13 @@ async def instantiate_protocol(user_id: str, template_id: str):
     return r
 
 
-@router.post("/protocols/{user_id}")
+@router.post("/protocol-studio/protocols/{user_id}")
 async def create_imagery_protocol_route(user_id: str, payload: dict):
     from app.core.imagery.protocol_studio import create_imagery_protocol
     return create_imagery_protocol(user_id, payload)
 
 
-@router.get("/protocols/{protocol_id}")
+@router.get("/protocol-studio/protocols/{protocol_id}")
 async def get_imagery_protocol_route(protocol_id: str):
     from app.core.imagery.protocol_studio import get_imagery_protocol
     p = get_imagery_protocol(protocol_id)
@@ -1111,19 +1111,19 @@ async def get_imagery_protocol_route(protocol_id: str):
     return p
 
 
-@router.get("/protocols/user/{user_id}")
+@router.get("/protocol-studio/protocols/user/{user_id}")
 async def list_user_protocols(user_id: str):
     from app.core.imagery.protocol_studio import list_imagery_protocols
     return {"protocols": list_imagery_protocols(user_id)}
 
 
-@router.delete("/protocols/{protocol_id}")
+@router.delete("/protocol-studio/protocols/{protocol_id}")
 async def delete_imagery_protocol_route(protocol_id: str):
     from app.core.imagery.protocol_studio import delete_imagery_protocol
     return delete_imagery_protocol(protocol_id)
 
 
-@router.post("/protocol-runs/{user_id}/start/{protocol_id}")
+@router.post("/protocol-studio/protocol-runs/{user_id}/start/{protocol_id}")
 async def start_run(user_id: str, protocol_id: str):
     from app.core.imagery.protocol_studio import start_protocol_run
     r = start_protocol_run(user_id, protocol_id)
@@ -1132,7 +1132,7 @@ async def start_run(user_id: str, protocol_id: str):
     return r
 
 
-@router.get("/protocol-runs/{run_id}")
+@router.get("/protocol-studio/protocol-runs/{run_id}")
 async def get_run(run_id: str):
     from app.core.imagery.protocol_studio import get_protocol_run
     r = get_protocol_run(run_id)
@@ -1141,13 +1141,13 @@ async def get_run(run_id: str):
     return r
 
 
-@router.get("/protocol-runs/user/{user_id}")
+@router.get("/protocol-studio/protocol-runs/user/{user_id}")
 async def list_runs(user_id: str):
     from app.core.imagery.protocol_studio import list_protocol_runs
     return {"runs": list_protocol_runs(user_id)}
 
 
-@router.get("/protocol-runs/user/{user_id}/active")
+@router.get("/protocol-studio/protocol-runs/user/{user_id}/active")
 async def get_active_run(user_id: str):
     from app.core.imagery.protocol_studio import get_active_protocol_run
     r = get_active_protocol_run(user_id)
@@ -1156,7 +1156,7 @@ async def get_active_run(user_id: str):
     return r
 
 
-@router.post("/protocol-runs/{run_id}/start-next-block")
+@router.post("/protocol-studio/protocol-runs/{run_id}/start-next-block")
 async def start_block(run_id: str):
     from app.core.imagery.protocol_studio import start_next_protocol_block
     r = start_next_protocol_block(run_id)
@@ -1165,7 +1165,7 @@ async def start_block(run_id: str):
     return r
 
 
-@router.post("/protocol-runs/{run_id}/complete-block/{session_id}")
+@router.post("/protocol-studio/protocol-runs/{run_id}/complete-block/{session_id}")
 async def complete_block(run_id: str, session_id: str):
     from app.core.imagery.protocol_studio import complete_protocol_block
     r = complete_protocol_block(run_id, session_id)
@@ -1174,31 +1174,31 @@ async def complete_block(run_id: str, session_id: str):
     return r
 
 
-@router.post("/protocol-runs/{run_id}/pause")
+@router.post("/protocol-studio/protocol-runs/{run_id}/pause")
 async def pause_run(run_id: str):
     from app.core.imagery.protocol_studio import pause_protocol_run
     return pause_protocol_run(run_id)
 
 
-@router.post("/protocol-runs/{run_id}/resume")
+@router.post("/protocol-studio/protocol-runs/{run_id}/resume")
 async def resume_run(run_id: str):
     from app.core.imagery.protocol_studio import resume_protocol_run
     return resume_protocol_run(run_id)
 
 
-@router.post("/protocol-runs/{run_id}/complete")
+@router.post("/protocol-studio/protocol-runs/{run_id}/complete")
 async def complete_imagery_run(run_id: str):
     from app.core.imagery.protocol_studio import complete_protocol_run
     return complete_protocol_run(run_id)
 
 
-@router.post("/protocol-runs/{run_id}/abort")
+@router.post("/protocol-studio/protocol-runs/{run_id}/abort")
 async def abort_run(run_id: str, payload: dict = None):
     from app.core.imagery.protocol_studio import abort_protocol_run
     return abort_protocol_run(run_id, (payload or {}).get("reason", ""))
 
 
-@router.get("/protocol-runs/{run_id}/benchmark")
+@router.get("/protocol-studio/protocol-runs/{run_id}/benchmark")
 async def get_benchmark(run_id: str):
     from app.core.imagery.protocol_studio import analyze_protocol_run
     return analyze_protocol_run(run_id)
@@ -2128,3 +2128,16 @@ async def get_capstone_boundaries():
     from app.core.imagery.capstone_demo import SAFETY
     return {"capstone_boundary": SAFETY["capstone_boundary"],
             "raw_eeg_export_default": SAFETY["raw_eeg_export_default"], **SAFETY}
+
+
+def _route_specificity(route):
+    segments = [segment for segment in route.path.split("/") if segment]
+    return (
+        -sum(1 for segment in segments if not segment.startswith("{")),
+        -len(segments),
+        route.path,
+    )
+
+
+router.routes.sort(key=_route_specificity)
+

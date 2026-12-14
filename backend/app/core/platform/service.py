@@ -13,8 +13,11 @@ import hashlib
 import io
 import json
 import math
+import shutil
+import sqlite3
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Mapping
 
 from app.core.platform import (
@@ -52,7 +55,16 @@ from app.core.platform.errors import (
     PlatformNotFound,
 )
 from app.core.platform.sensor_quality import assess_replay_windows
-from app.core.platform.store import PlatformStore, platform_store, retention_due
+from app.core.platform.store import (
+    DuplicateEventConflict,
+    PlatformStore,
+    SessionPhaseConflict,
+    SessionStatusConflict,
+    WorldRevisionConflict,
+    _world_digest,
+    platform_store,
+    retention_due,
+)
 from app.core.platform.tasks import DIMENSIONS, EXERCISES, EXERCISES_BY_ID, generate_item, score_item
 from app.core.platform.workflows import WORKFLOWS, get_workflow, workflow_public
 from app.research.ledger import OPERATING_CEILING
@@ -62,6 +74,19 @@ CLAIM_STATEMENT = (
     "non-clinical guided preparation. It does not decode thoughts or dreams, does not measure "
     "hypnotic depth, and does not establish imagery enhancement."
 )
+
+
+def _followup_is_early(followup: dict[str, Any], at: datetime | None = None) -> bool:
+    due = followup.get("due_at")
+    if not due:
+        return False
+    try:
+        due_at = datetime.fromisoformat(str(due).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if due_at.tzinfo is None:
+        due_at = due_at.replace(tzinfo=timezone.utc)
+    return (at or utcnow()) < due_at
 
 PROHIBITED_CLAIMS = (
     "mind reading",
@@ -95,6 +120,34 @@ _REPLAY_KINDS = {
 }
 
 
+def _public_trial_record(record: dict[str, Any] | None) -> dict[str, Any] | None:
+    if record is None:
+        return None
+    return {key: value for key, value in record.items() if key not in {"answer", "response"}}
+
+
+def _project_stat(
+    base: adaptive.DimensionStat,
+    *,
+    score: float,
+    correct: bool,
+    confidence: int,
+) -> adaptive.DimensionStat:
+    normalized_confidence = max(0.0, min(1.0, float(confidence) / 10.0))
+    return adaptive.DimensionStat(
+        dimension=base.dimension,
+        n=base.n + 1,
+        successes=base.successes + (1.0 if correct else 0.0),
+        scores=(*base.scores, score),
+        confidences=(*base.confidences, normalized_confidence),
+        binary_n=base.beta_n + 1,
+        calibration=(
+            *base.calibration_pairs,
+            (normalized_confidence, 1.0 if correct else 0.0),
+        ),
+    )
+
+
 def _seed_for(session_id: str, index: int, exercise_id: str) -> int:
     digest = hashlib.sha256(f"{session_id}:{index}:{exercise_id}".encode()).hexdigest()
     return int(digest[:8], 16)
@@ -122,6 +175,14 @@ def integrity_digest(payload: dict[str, Any]) -> str:
         _canonical_value(payload), sort_keys=True, separators=(",", ":"), ensure_ascii=False
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+_LOCAL_EXPORT_SCOPE = (
+    "Platform sessions, events, observations, trials, follow-ups, APIT records, saved worlds and "
+    "revisions, custom scenarios, registered and authored protocols, protocol reviews, and "
+    "preparation authorizations. Legacy ANIMUS Studio, research, neural and multimodal tables are "
+    "not included; use the encrypted database backup for a whole-database copy."
+)
 
 
 def _with_integrity(payload: dict[str, Any]) -> dict[str, Any]:
@@ -294,8 +355,17 @@ class PlatformService:
             raise PlatformNotFound(f"unknown session: {session_id}")
         return session
 
+    @staticmethod
+    def _require_active(session: dict[str, Any], action: str) -> None:
+        if session["status"] != SessionStatus.ACTIVE.value:
+            raise PlatformConflict(f"session must be active to {action}")
+
     async def _stats(self, user_id: str) -> dict[str, adaptive.DimensionStat]:
-        return adaptive.stats_from_trials(await self.store.user_trials(user_id))
+        return adaptive.stats_from_trials(
+            trial
+            for trial in await self.store.user_trials(user_id)
+            if trial.get("phase") in _OPEN_TRIAL_PHASES
+        )
 
     async def _completed_stages(self, session_id: str) -> list[str]:
         events = await self.store.list_events(session_id)
@@ -397,23 +467,30 @@ class PlatformService:
             "evidence_count": decision.evidence_count,
             "uncertainty": decision.uncertainty,
             "coverage": decision.coverage,
+            "binary_coverage": decision.binary_coverage,
         }
         return trial, event, policy
 
     async def _assign_trial(self, session: dict[str, Any], spec: Any | None = None) -> dict[str, Any]:
         trial, event, policy = await self._prepare_trial(session, spec)
-        stored = await self.store.assign_trial(
-            session["session_id"],
-            phase=trial["phase"],
-            exercise_id=trial["exercise_id"],
-            dimension=trial["dimension"],
-            difficulty=trial["difficulty"],
-            trial_index=trial["trial_index"],
-            item=trial["item"],
-            answer=trial["answer"],
-            assigned_at=trial["assigned_at"],
-            trial_id=trial["trial_id"],
-        )
+        try:
+            stored = await self.store.assign_trial(
+                session["session_id"],
+                phase=trial["phase"],
+                exercise_id=trial["exercise_id"],
+                dimension=trial["dimension"],
+                difficulty=trial["difficulty"],
+                trial_index=trial["trial_index"],
+                item=trial["item"],
+                answer=trial["answer"],
+                assigned_at=trial["assigned_at"],
+                trial_id=trial["trial_id"],
+            )
+        except sqlite3.IntegrityError as exc:
+            existing = await self.store.get_open_trial(session["session_id"])
+            if existing is None or existing["trial_index"] != trial["trial_index"]:
+                raise PlatformConflict("trial assignment changed concurrently") from exc
+            return existing
         await self.store.append_event(
             session["session_id"],
             event["type"],
@@ -468,7 +545,16 @@ class PlatformService:
         return protocols
 
     async def protocol_catalogue(self) -> list[dict[str, Any]]:
-        return hypnos.list_protocols(await self._authored_protocols())
+        protocols = hypnos.list_protocols(await self._authored_protocols())
+        for protocol in protocols:
+            if not protocol.get("requires_expert_authorization"):
+                continue
+            state = await self.preparation_authorization(protocol["protocol_id"])
+            protocol["authorization_state"] = state["authorization_state"]
+            protocol["enabled"] = bool(protocol["enabled"]) and (
+                state["authorization_state"] == "authorized"
+            )
+        return protocols
 
     async def create_authored_preparation_protocol(
         self, payload: dict[str, Any]
@@ -591,8 +677,17 @@ class PlatformService:
         latest = next(
             (item for item in decisions if item["protocol_digest"] == digest), None
         )
+        missing_review_count = 0
         if latest is not None:
             latest = self._describe_decision(latest)
+            known_review_ids = {review["review_id"] for review in reviews}
+            missing_review_ids = set(latest.get("review_ids") or []) - known_review_ids
+            missing_review_count = len(missing_review_ids)
+            latest["missing_review_count"] = missing_review_count
+            latest["evidence_missing"] = bool(missing_review_ids)
+        authorization_state = self._authorization_state(latest)
+        if blocking and authorization_state == "authorized":
+            authorization_state = "blocked_by_review"
         return {
             "protocol_id": protocol_id,
             "protocol_version": protocol["version"],
@@ -604,11 +699,14 @@ class PlatformService:
             "blocking_reviews": len(blocking),
             "eligible": len(reviewer_ids) >= 2 and not blocking,
             "latest_decision": latest,
-            "authorization_state": self._authorization_state(latest),
+            "authorization_state": authorization_state,
+            "missing_review_count": missing_review_count,
             "note": (
                 "Eligibility requires two distinct reviewer approvals for this exact digest "
-                "and no rejected or needs-changes review. A decision is a local attestation, "
-                "not identity verification, ethics approval, or clinical authorization."
+                "and no rejected or needs-changes review. A decision whose recorded reviews "
+                "have been erased is reported as evidence_missing and no longer enables the "
+                "protocol. A decision is a local attestation, not identity verification, "
+                "ethics approval, or clinical authorization."
             ),
         }
 
@@ -684,6 +782,8 @@ class PlatformService:
             and not (latest.get("signature_verification") or {}).get("valid")
         ):
             return "invalid_signature"
+        if latest["decision"] == "authorized" and latest.get("evidence_missing"):
+            return "evidence_missing"
         return str(latest["decision"])
 
     def _describe_decision(self, record: dict[str, Any]) -> dict[str, Any]:
@@ -821,6 +921,17 @@ class PlatformService:
     async def record_protocol_review(
         self, protocol_id: str, payload: dict[str, Any]
     ) -> dict[str, Any]:
+        lock_key = "protocol-review:{}:{}:{}".format(
+            protocol_id,
+            payload.get("protocol_digest", ""),
+            payload.get("reviewer_id", ""),
+        )
+        async with self._lock(lock_key):
+            return await self._record_protocol_review(protocol_id, payload)
+
+    async def _record_protocol_review(
+        self, protocol_id: str, payload: dict[str, Any]
+    ) -> dict[str, Any]:
         authored = await self._authored_protocols()
         protocol = hypnos.PROTOCOLS.get(protocol_id) or authored.get(protocol_id)
         if protocol is None:
@@ -840,6 +951,38 @@ class PlatformService:
             raise PlatformInvalid("reviewed_at must be an ISO-8601 date or timestamp") from exc
         if reviewed_at.date() > utcnow().date():
             raise PlatformInvalid("reviewed_at cannot be in the future")
+        authored_at = protocol.get("authored_at")
+        if authored_at:
+            try:
+                authored_date = datetime.fromisoformat(
+                    str(authored_at).replace("Z", "+00:00")
+                ).date()
+            except ValueError:
+                authored_date = None
+            if authored_date is not None and reviewed_at.date() < authored_date:
+                raise PlatformInvalid("reviewed_at cannot precede the protocol content")
+        existing = [
+            review
+            for review in await self.store.list_protocol_reviews(protocol_id)
+            if review["protocol_digest"] == digest
+            and review["reviewer_id"] == payload["reviewer_id"]
+            and review["reviewed_at"] == str(payload["reviewed_at"])
+        ]
+        if existing:
+            review = existing[0]
+            for field in ("reviewer_role", "decision", "scope", "conditions", "conflicts"):
+                if review[field] != payload[field]:
+                    raise PlatformConflict(
+                        "an identical reviewer, digest, and date already exist with different content"
+                    )
+            return {
+                "review": review,
+                "protocol_id": protocol_id,
+                "authorization": protocol["authorization"],
+                "authorization_changed": False,
+                "idempotent_replay": True,
+                "note": "This review was already recorded; the existing row is returned.",
+            }
         record = {
             "review_id": f"pr_{uuid.uuid4().hex[:12]}",
             "protocol_id": protocol_id,
@@ -866,6 +1009,14 @@ class PlatformService:
             ),
         }
 
+    async def get_custom_scenario(self, scenario_id: str, user_id: str) -> dict[str, Any]:
+        row = await self.store.get_custom_scenario(scenario_id)
+        if row is None:
+            raise PlatformNotFound("custom scenario not found")
+        if row["user_id"] != user_id:
+            raise PlatformForbidden("scenario belongs to a different pseudonym")
+        return row
+
     async def delete_custom_scenario(self, scenario_id: str, user_id: str) -> None:
         if scenario_id in eidolon.SCENARIOS:
             raise PlatformForbidden("built-in scenarios cannot be deleted")
@@ -874,6 +1025,10 @@ class PlatformService:
             raise PlatformNotFound("scenario not found")
         if row["user_id"] != user_id:
             raise PlatformForbidden("scenario belongs to a different pseudonym")
+        if await self.store.count_sessions_for_scenario(scenario_id):
+            raise PlatformConflict(
+                "scenario is referenced by a session; delete or export those sessions first"
+            )
         if not await self.store.delete_custom_scenario(scenario_id, user_id):
             raise PlatformNotFound("scenario not found")
 
@@ -885,12 +1040,16 @@ class PlatformService:
             "custom": [self._custom_scenario_public(row) for row in custom],
         }
 
-    async def _resolve_scenario(self, scenario_id: str) -> dict[str, Any]:
+    async def _resolve_scenario(
+        self, scenario_id: str, user_id: str | None = None
+    ) -> dict[str, Any]:
         if scenario_id in eidolon.SCENARIOS:
             return eidolon.scenario_public(scenario_id)
         row = await self.store.get_custom_scenario(scenario_id)
         if row is None:
             raise PlatformInvalid(f"unknown scenario: {scenario_id}")
+        if user_id is not None and row["user_id"] != user_id:
+            raise PlatformForbidden("custom scenario belongs to a different pseudonym")
         return self._custom_scenario_public(row)
 
     @staticmethod
@@ -948,7 +1107,7 @@ class PlatformService:
             if spec.phase is SessionPhase.EXPERIENCE:
                 requested_scenario = request.experience.get("scenario_id")
                 scenario_id = str(requested_scenario or spec.config.get("scenario_id"))
-                scenario = await self._resolve_scenario(scenario_id)
+                scenario = await self._resolve_scenario(scenario_id, request.user_id)
                 if saved_world:
                     world = saved_world["world"]
                 else:
@@ -962,7 +1121,10 @@ class PlatformService:
                         value = request.experience.get(key)
                         if value:
                             world_params[key] = value
-                    world = eidolon.generate_world(template, effective_seed, world_params)
+                    try:
+                        world = eidolon.generate_world(template, effective_seed, world_params)
+                    except ValueError as exc:
+                        raise PlatformInvalid(str(exc)) from exc
             if spec.phase is SessionPhase.PREPARATION:
                 protocol_id = str(
                     request.experience.get("protocol_id") or spec.config.get("protocol_id")
@@ -973,6 +1135,10 @@ class PlatformService:
                     raise PlatformInvalid(f"unknown protocol: {protocol_id}") from exc
                 except hypnos.ProtocolDisabled as exc:
                     raise CapabilityDisabled(exc.reason) from exc
+                if not await self._preparation_authorized(protocol_id):
+                    raise CapabilityDisabled(
+                        "this protocol requires an expert authorization decision for its current content"
+                    )
                 requested_comfort = request.experience.get("comfort_before")
                 if requested_comfort is not None:
                     if (
@@ -981,9 +1147,17 @@ class PlatformService:
                         or not 0 <= requested_comfort <= 10
                     ):
                         raise PlatformInvalid("comfort_before must be an integer from 0 to 10")
+                    if requested_comfort < 4:
+                        raise PlatformForbidden(
+                            "comfort_before is below the guided-preparation threshold; "
+                            "rest or choose a shorter session"
+                        )
                     comfort_before = requested_comfort
 
-        due = retention_due(workflow.followup_hours, created_at)
+        has_followup_phase = any(
+            spec.phase is SessionPhase.FOLLOWUP for spec in workflow.phases
+        )
+        due = retention_due(workflow.followup_hours, created_at) if has_followup_phase else None
         rehearsal_difficulty = str(
             request.experience.get("rehearsal_difficulty", "standard")
         )
@@ -991,21 +1165,41 @@ class PlatformService:
             raise PlatformInvalid(
                 f"unknown rehearsal difficulty: {rehearsal_difficulty}"
             )
+        session_id = f"ps_{uuid.uuid4().hex}"
+        context = {
+            "experience": dict(request.experience),
+            "seed": effective_seed,
+            "saved_world_id": saved_world["world_id"] if saved_world else None,
+            "saved_world_content_digest": (
+                saved_world["content_digest"] if saved_world else None
+            ),
+            "saved_world_updated_at": (
+                saved_world["updated_at"] if saved_world else None
+            ),
+            "goal_dimensions": effective_goals,
+            "user_goal_dimensions": selected_goals,
+            "difficulty_cap": request.difficulty_cap,
+            "rehearsal_difficulty": rehearsal_difficulty,
+        }
+        initial_trial: dict[str, Any] | None = None
+        initial_trial_event: dict[str, Any] | None = None
+        if first.phase is SessionPhase.BASELINE or first.phase is SessionPhase.TRAINING:
+            provisional = {
+                "session_id": session_id,
+                "user_id": request.user_id,
+                "workflow_id": workflow.workflow_id,
+                "phase": first.phase.value,
+                "status": SessionStatus.ACTIVE.value,
+                "context": context,
+            }
+            initial_trial, initial_trial_event, _ = await self._prepare_trial(provisional, first)
         session = await self.store.create_session(
             user_id=request.user_id,
             workflow_id=workflow.workflow_id,
             goal=request.goal,
             phase=first.phase.value,
             consent=consent.model_dump(),
-            context={
-                "experience": dict(request.experience),
-                "seed": effective_seed,
-                "saved_world_id": saved_world["world_id"] if saved_world else None,
-                "goal_dimensions": effective_goals,
-                "user_goal_dimensions": selected_goals,
-                "difficulty_cap": request.difficulty_cap,
-                "rehearsal_difficulty": rehearsal_difficulty,
-            },
+            context=context,
             world=world,
             protocol_id=protocol_id,
             scenario_id=scenario_id,
@@ -1018,14 +1212,31 @@ class PlatformService:
                     "goal": request.goal,
                     "engines": sorted({spec.engine.value for spec in workflow.phases}),
                     "saved_world_id": saved_world["world_id"] if saved_world else None,
+                    "saved_world_content_digest": (
+                        saved_world["content_digest"] if saved_world else None
+                    ),
+                    "saved_world_updated_at": (
+                        saved_world["updated_at"] if saved_world else None
+                    ),
                 },
             },
+            session_id=session_id,
+            initial_trial=initial_trial,
+            initial_trial_event=initial_trial_event,
         )
         try:
+            preparation_phase = next(
+                (
+                    spec.phase.value
+                    for spec in workflow.phases
+                    if spec.phase is SessionPhase.PREPARATION
+                ),
+                first.phase.value,
+            )
             if comfort_before is not None:
                 await self.store.add_observation(
                     session["session_id"],
-                    first.phase.value,
+                    preparation_phase,
                     kind=ObservationKind.SELF_REPORT.value,
                     modality=ObservationModality.SUBJECTIVE.value,
                     source="preparation.comfort_check",
@@ -1036,8 +1247,6 @@ class PlatformService:
                     provenance={"instrument": "comfort-single-item", "validated": False},
                     recorded_at=iso(created_at),
                 )
-            if first.phase is SessionPhase.BASELINE or first.phase is SessionPhase.TRAINING:
-                await self._assign_trial(session, first)
         except Exception:
             try:
                 await self.store.delete_session(session["session_id"])
@@ -1060,7 +1269,9 @@ class PlatformService:
             if event["type"] == "experience.stage_completed"
         ]
         scenario = (
-            await self._resolve_scenario(session["scenario_id"]) if session["scenario_id"] else None
+            await self._resolve_scenario(session["scenario_id"], session["user_id"])
+            if session["scenario_id"]
+            else None
         )
         character_turns = [
             {
@@ -1095,10 +1306,19 @@ class PlatformService:
                 protocol = hypnos.get_protocol(
                     session["protocol_id"], await self._authored_protocols()
                 )
-                preparation = {
-                    "protocol": protocol,
-                    "completed_steps": completed_steps,
-                }
+                if protocol.get("requires_expert_authorization") and not await self._preparation_authorized(
+                    session["protocol_id"]
+                ):
+                    preparation = {
+                        "protocol": None,
+                        "disabled": True,
+                        "reason": "authorization is no longer valid for this protocol content",
+                    }
+                else:
+                    preparation = {
+                        "protocol": protocol,
+                        "completed_steps": completed_steps,
+                    }
             except hypnos.ProtocolDisabled:
                 preparation = {"protocol": None, "disabled": True}
         rehearsal_difficulty = str(
@@ -1164,7 +1384,17 @@ class PlatformService:
         time_of_day: str,
         weather: str,
         authored_props: list[Mapping[str, Any]] | None = None,
+        expected_digest: str | None = None,
     ) -> dict[str, Any]:
+        if not isinstance(user_id, str) or not user_id.strip() or len(user_id) > 80:
+            raise PlatformInvalid("user_id must be a 1-80 character pseudonym")
+        clean_name = name.strip() if isinstance(name, str) else ""
+        if not clean_name or len(clean_name) > 80:
+            raise PlatformInvalid("world name must be 1-80 characters")
+        time_of_day = time_of_day.strip() if isinstance(time_of_day, str) else ""
+        weather = weather.strip() if isinstance(weather, str) else ""
+        if not 1 <= len(time_of_day) <= 32 or not 1 <= len(weather) <= 32:
+            raise PlatformInvalid("time_of_day and weather must be 1-32 characters")
         try:
             world = eidolon.generate_world(
                 template_id, seed, {"time_of_day": time_of_day, "weather": weather}
@@ -1173,6 +1403,10 @@ class PlatformService:
                 world = eidolon.with_authored_props(world, authored_props)
         except ValueError as exc:
             raise PlatformInvalid(str(exc)) from exc
+        world["world_id"] = f"world-{uuid.uuid4().hex}"
+        digest = _world_digest(clean_name, time_of_day, weather, world)
+        if expected_digest is not None and digest != expected_digest:
+            raise PlatformInvalid("world bundle content digest does not match its recipe")
         return await self.store.create_world(
             world_id=str(uuid.uuid4()),
             user_id=user_id,
@@ -1184,6 +1418,14 @@ class PlatformService:
             world=world,
         )
 
+    async def get_saved_world(self, world_id: str, user_id: str) -> dict[str, Any]:
+        world = await self.store.get_world(world_id)
+        if world is None:
+            raise PlatformNotFound("saved world not found")
+        if world["user_id"] != user_id:
+            raise PlatformForbidden("saved world belongs to another pseudonym")
+        return world
+
     async def list_saved_worlds(self, user_id: str) -> dict[str, Any]:
         return {"user_id": user_id, "worlds": await self.store.list_saved_worlds(user_id)}
 
@@ -1193,9 +1435,13 @@ class PlatformService:
             raise PlatformNotFound("saved world not found")
         if world["user_id"] != user_id:
             raise PlatformForbidden("saved world belongs to another pseudonym")
+        revisions = await self.store.list_world_revisions(world_id, limit=1)
         return {
             "schema_version": "imagina-world-bundle-v1",
             "exported_at": iso(utcnow()),
+            "revision": revisions[0]["revision"] if revisions else None,
+            "content_digest": world["content_digest"],
+            "updated_at": world["updated_at"],
             "world": {
                 "name": world["name"],
                 "template_id": world["template_id"],
@@ -1242,6 +1488,11 @@ class PlatformService:
         authored = world.get("authored_props", [])
         if not isinstance(authored, list) or len(authored) > 8:
             raise PlatformInvalid("world.authored_props must be a list of at most 8 props")
+        expected_digest = bundle.get("content_digest")
+        if expected_digest is not None and (
+            not isinstance(expected_digest, str) or len(expected_digest) != 64
+        ):
+            raise PlatformInvalid("world bundle content_digest must be a SHA-256 hex digest")
         return await self.save_world(
             user_id=user_id,
             name=name.strip(),
@@ -1250,6 +1501,7 @@ class PlatformService:
             time_of_day=time_of_day.strip(),
             weather=weather.strip(),
             authored_props=authored,
+            expected_digest=expected_digest,
         )
 
     def protocol_templates(self) -> dict[str, Any]:
@@ -1346,6 +1598,12 @@ class PlatformService:
     async def attach_protocol_session(
         self, registration_id: str, user_id: str, session_id: str
     ) -> dict[str, Any]:
+        async with self._lock(session_id):
+            return await self._attach_protocol_session(registration_id, user_id, session_id)
+
+    async def _attach_protocol_session(
+        self, registration_id: str, user_id: str, session_id: str
+    ) -> dict[str, Any]:
         registration = await self.store.get_protocol(registration_id, user_id)
         if registration is None:
             raise PlatformNotFound("registered protocol not found for this pseudonym")
@@ -1427,6 +1685,13 @@ class PlatformService:
             raise PlatformNotFound("world not found")
         if parent["user_id"] != user_id:
             raise PlatformForbidden("world belongs to a different pseudonym")
+        clean_name = name.strip() if isinstance(name, str) else ""
+        if not clean_name or len(clean_name) > 80:
+            raise PlatformInvalid("world name must be 1-80 characters")
+        time_of_day = time_of_day.strip() if isinstance(time_of_day, str) else ""
+        weather = weather.strip() if isinstance(weather, str) else ""
+        if not 1 <= len(time_of_day) <= 32 or not 1 <= len(weather) <= 32:
+            raise PlatformInvalid("time_of_day and weather must be 1-32 characters")
         try:
             world = eidolon.generate_world(
                 parent["template_id"],
@@ -1438,10 +1703,11 @@ class PlatformService:
                 world = eidolon.with_authored_props(world, props)
         except ValueError as exc:
             raise PlatformInvalid(str(exc)) from exc
+        world["world_id"] = f"world-{uuid.uuid4().hex}"
         return await self.store.create_world(
             world_id=str(uuid.uuid4()),
             user_id=user_id,
-            name=name.strip(),
+            name=clean_name,
             template_id=parent["template_id"],
             seed=parent["seed"],
             time_of_day=time_of_day,
@@ -1450,20 +1716,26 @@ class PlatformService:
             parent_world_id=world_id,
         )
 
-    async def world_revisions(self, world_id: str, user_id: str) -> dict[str, Any]:
+    async def world_revisions(
+        self, world_id: str, user_id: str, limit: int = 50
+    ) -> dict[str, Any]:
         world = await self.store.get_world(world_id)
         if world is None:
             raise PlatformNotFound("world not found")
         if world["user_id"] != user_id:
             raise PlatformForbidden("world belongs to a different pseudonym")
+        revisions = await self.store.list_world_revisions(world_id, limit=limit)
         return {
             "world_id": world_id,
             "current": {
                 "name": world["name"],
                 "time_of_day": world["time_of_day"],
                 "weather": world["weather"],
+                "revision": revisions[0]["revision"] if revisions else None,
+                "updated_at": world["updated_at"],
+                "content_digest": world["content_digest"],
             },
-            "revisions": await self.store.list_world_revisions(world_id),
+            "revisions": revisions,
         }
 
     async def compare_world_revisions(
@@ -1518,8 +1790,19 @@ class PlatformService:
             ),
             "cross_world": from_world_id != to_world_id,
         }
+    async def _update_world_checked(self, *args: Any, **kwargs: Any) -> dict[str, Any] | None:
+        try:
+            return await self.store.update_world(*args, **kwargs)
+        except WorldRevisionConflict as exc:
+            raise PlatformConflict(str(exc)) from exc
+
     async def restore_world_revision(
-        self, world_id: str, *, user_id: str, revision: int
+        self,
+        world_id: str,
+        *,
+        user_id: str,
+        revision: int,
+        expected_updated_at: str | None = None,
     ) -> dict[str, Any]:
         world = await self.store.get_world(world_id)
         if world is None:
@@ -1529,20 +1812,36 @@ class PlatformService:
         snapshot = await self.store.get_world_revision(world_id, revision)
         if snapshot is None:
             raise PlatformNotFound("world revision not found")
+        if expected_updated_at is None:
+            latest = await self.store.list_world_revisions(world_id, limit=1)
+            if latest and latest[0]["revision"] != revision:
+                raise PlatformConflict(
+                    "restoring an older revision requires expected_updated_at"
+                )
+            expected_updated_at = world["updated_at"]
+        if world["updated_at"] != expected_updated_at:
+            raise PlatformConflict("saved world changed after it was read; reload before editing")
         spec = snapshot.get("world")
         if not isinstance(spec, dict):
             raise PlatformInvalid("stored revision has no usable world specification")
-        updated = await self.store.update_world(
+        updated = await self._update_world_checked(
             world_id,
             time_of_day=snapshot["time_of_day"],
             weather=snapshot["weather"],
             world=spec,
             updated_at=iso(utcnow()),
             source=f"restored:{revision}",
+            expected_updated_at=expected_updated_at,
+            restored_from_revision=revision,
+            restored_from_digest=snapshot["content_digest"],
         )
         if updated is None:
             raise PlatformNotFound("world not found")
-        return {"world": updated, "restored_from_revision": revision}
+        return {
+            "world": updated,
+            "restored_from_revision": revision,
+            "restored_from_digest": snapshot["content_digest"],
+        }
 
     async def update_world_atmosphere(
         self,
@@ -1551,12 +1850,15 @@ class PlatformService:
         user_id: str,
         time_of_day: str,
         weather: str,
+        expected_updated_at: str | None = None,
     ) -> dict[str, Any]:
         world = await self.store.get_world(world_id)
         if world is None:
             raise PlatformNotFound("world not found")
         if world["user_id"] != user_id:
             raise PlatformForbidden("world belongs to a different pseudonym")
+        if expected_updated_at is not None and world["updated_at"] != expected_updated_at:
+            raise PlatformConflict("saved world changed after it was read; reload before editing")
         try:
             spec = eidolon.generate_world(
                 world["template_id"],
@@ -1566,14 +1868,16 @@ class PlatformService:
             props = eidolon.authored_props(world["world"])
             if props:
                 spec = eidolon.with_authored_props(spec, props)
+            spec["world_id"] = world["world"].get("world_id", spec["world_id"])
         except ValueError as exc:
             raise PlatformInvalid(str(exc)) from exc
-        updated = await self.store.update_world(
+        updated = await self._update_world_checked(
             world_id,
             time_of_day=time_of_day,
             weather=weather,
             world=spec,
             updated_at=iso(utcnow()),
+            expected_updated_at=expected_updated_at,
         )
         if updated is None:
             raise PlatformNotFound("world not found")
@@ -1585,12 +1889,15 @@ class PlatformService:
         *,
         user_id: str,
         authored_props: list[dict[str, Any]],
+        expected_updated_at: str | None = None,
     ) -> dict[str, Any]:
         world = await self.store.get_world(world_id)
         if world is None:
             raise PlatformNotFound("world not found")
         if world["user_id"] != user_id:
             raise PlatformForbidden("world belongs to a different pseudonym")
+        if expected_updated_at is not None and world["updated_at"] != expected_updated_at:
+            raise PlatformConflict("saved world changed after it was read; reload before editing")
         try:
             spec = eidolon.generate_world(
                 world["template_id"],
@@ -1599,26 +1906,47 @@ class PlatformService:
             )
             if authored_props:
                 spec = eidolon.with_authored_props(spec, authored_props)
+            spec["world_id"] = world["world"].get("world_id", spec["world_id"])
         except ValueError as exc:
             raise PlatformInvalid(str(exc)) from exc
-        updated = await self.store.update_world(
+        updated = await self._update_world_checked(
             world_id,
             time_of_day=world["time_of_day"],
             weather=world["weather"],
             world=spec,
             updated_at=iso(utcnow()),
+            expected_updated_at=expected_updated_at,
         )
         if updated is None:
             raise PlatformNotFound("world not found")
         return updated
 
-    async def rename_world(self, world_id: str, user_id: str, name: str) -> dict[str, Any]:
+    async def rename_world(
+        self,
+        world_id: str,
+        user_id: str,
+        name: str,
+        expected_updated_at: str | None = None,
+    ) -> dict[str, Any]:
         world = await self.store.get_world(world_id)
         if world is None:
             raise PlatformNotFound("world not found")
         if world["user_id"] != user_id:
             raise PlatformForbidden("world belongs to a different pseudonym")
-        updated = await self.store.rename_world(world_id, name.strip(), iso(utcnow()))
+        if expected_updated_at is not None and world["updated_at"] != expected_updated_at:
+            raise PlatformConflict("saved world changed after it was read; reload before editing")
+        clean_name = name.strip() if isinstance(name, str) else ""
+        if not clean_name or len(clean_name) > 80:
+            raise PlatformInvalid("world name must be 1-80 characters")
+        try:
+            updated = await self.store.rename_world(
+                world_id,
+                clean_name,
+                iso(utcnow()),
+                expected_updated_at=expected_updated_at,
+            )
+        except WorldRevisionConflict as exc:
+            raise PlatformConflict(str(exc)) from exc
         if updated is None:
             raise PlatformNotFound("world not found")
         return updated
@@ -1638,10 +1966,14 @@ class PlatformService:
             "worlds": await self.store.list_world_sessions(user_id),
         }
 
-    async def list_sessions(self, user_id: str, limit: int = 20) -> dict[str, Any]:
+    async def list_sessions(
+        self, user_id: str, limit: int = 20, offset: int = 0
+    ) -> dict[str, Any]:
         return {
             "user_id": user_id,
-            "sessions": await self.store.list_sessions(user_id, limit),
+            "limit": limit,
+            "offset": offset,
+            "sessions": await self.store.list_sessions(user_id, limit, offset),
             "followups_due": await self.store.due_followups(user_id),
         }
 
@@ -1654,6 +1986,8 @@ class PlatformService:
                 raise PlatformConflict("no trials are available in this phase")
             open_trial = await self.store.get_open_trial(session_id)
             if open_trial is not None:
+                if open_trial["phase"] != session["phase"]:
+                    raise PlatformConflict("an open trial belongs to a different phase")
                 return open_trial
             spec = self._phase_spec(session["workflow_id"], session["phase"])
             config = spec.config if spec is not None else {}
@@ -1677,6 +2011,8 @@ class PlatformService:
             trial = await self.store.get_trial(request.trial_id)
             if trial is None or trial["session_id"] != session_id:
                 raise PlatformNotFound("unknown trial for this session")
+            if trial["phase"] != session["phase"]:
+                raise PlatformConflict("trial belongs to a different session phase")
             if trial["status"] != "assigned":
                 raise PlatformConflict("trial was already answered")
             score, correct, feedback = score_item(
@@ -1699,12 +2035,11 @@ class PlatformService:
                 base = stats.get(trial["dimension"], adaptive.DimensionStat(trial["dimension"]))
                 projected = {
                     **stats,
-                    trial["dimension"]: adaptive.DimensionStat(
-                        trial["dimension"],
-                        base.n + 1,
-                        base.successes + score,
-                        (*base.scores, score),
-                        (*base.confidences, float(request.confidence)),
+                    trial["dimension"]: _project_stat(
+                        base,
+                        score=score,
+                        correct=correct,
+                        confidence=request.confidence,
                     ),
                 }
                 next_trial_record, assignment_event, policy = await self._prepare_trial(
@@ -1769,16 +2104,21 @@ class PlatformService:
                 raise PlatformConflict("answered trial could not be read back")
             stats = await self._stats(session["user_id"])
             stat = stats.get(trial["dimension"], adaptive.DimensionStat(trial["dimension"]))
+            public_next = _public_trial_record(next_trial_record)
             return {
-                "trial": updated,
+                "trial": _public_trial_record(updated),
                 "feedback": feedback,
                 "score": score,
                 "correct": correct,
                 "confidence": request.confidence,
-                "next_difficulty": adaptive.next_difficulty(stat, score),
-                "next_trial": (
-                    {**next_trial_record, "policy": policy}
+                "next_difficulty": (
+                    float(next_trial_record["difficulty"])
                     if next_trial_record is not None
+                    else adaptive.next_difficulty(stat)
+                ),
+                "next_trial": (
+                    {**public_next, "policy": policy}
+                    if public_next is not None
                     else None
                 ),
                 "phase_complete": len(answered) + 1 >= target,
@@ -1802,56 +2142,67 @@ class PlatformService:
         }
 
     async def record_reflection(self, session_id: str, reflection: ReflectionIn) -> dict[str, Any]:
-        session = await self._require_session(session_id)
-        pending = self._reflection_observation(session, reflection)
-        observation = await self.store.add_observation(
-            session_id,
-            session["phase"],
-            kind=pending["kind"],
-            modality=pending["modality"],
-            source=pending["source"],
-            quality=pending["quality"],
-            authorization=pending["authorization"],
-            uncertainty=pending["uncertainty"],
-            value=pending["value"],
-            provenance=pending["provenance"],
-            recorded_at=pending["recorded_at"],
-        )
-        await self.store.append_event(
-            session_id,
-            "reflection.recorded",
-            session["phase"],
-            {"vividness": reflection.vividness, "comfort": reflection.comfort},
-        )
-        return {"observation": observation}
+        async with self._lock(session_id):
+            session = await self._require_session(session_id)
+            self._require_active(session, "record a reflection")
+            if session["phase"] != SessionPhase.REFLECTION.value:
+                raise PlatformConflict("reflection can only be recorded in the reflection phase")
+            pending = self._reflection_observation(session, reflection)
+            try:
+                observation = await self.store.add_observation_with_event(
+                    pending,
+                    event_type="reflection.recorded",
+                    event_payload={
+                        "vividness": reflection.vividness,
+                        "comfort": reflection.comfort,
+                    },
+                    once_event_type=True,
+                )
+            except DuplicateEventConflict as exc:
+                raise PlatformConflict("reflection was already recorded") from exc
+            return {"observation": observation}
     async def record_observation(self, session_id: str, payload: ObservationIn) -> dict[str, Any]:
-        session = await self._require_session(session_id)
-        self._validate_observation(payload)
-        recorded_at = payload.recorded_at or utcnow()
-        observation = await self.store.add_observation(
-            session_id,
-            session["phase"],
-            kind=payload.kind.value,
-            modality=payload.modality.value,
-            source=payload.source,
-            quality=payload.quality,
-            authorization=payload.authorization.value,
-            uncertainty=payload.uncertainty,
-            value=payload.value,
-            provenance=payload.provenance,
-            recorded_at=iso(recorded_at),
-        )
-        await self.store.append_event(
-            session_id,
-            "observation.recorded",
-            session["phase"],
-            {
-                "observation_id": observation["observation_id"],
-                "kind": observation["kind"],
-                "authorization": observation["authorization"],
-            },
-        )
-        return {"observation": observation}
+        async with self._lock(session_id):
+            session = await self._require_session(session_id)
+            self._require_active(session, "record an observation")
+            self._require_sensor_consent(session, payload.modality)
+            self._validate_observation(payload)
+            recorded_at = payload.recorded_at or utcnow()
+            pending = {
+                "observation_id": f"obs_{uuid.uuid4().hex}",
+                "session_id": session_id,
+                "phase": session["phase"],
+                "kind": payload.kind.value,
+                "modality": payload.modality.value,
+                "source": payload.source,
+                "quality": payload.quality,
+                "authorization": payload.authorization.value,
+                "uncertainty": payload.uncertainty,
+                "value": payload.value,
+                "provenance": payload.provenance,
+                "recorded_at": iso(recorded_at),
+            }
+            observation = await self.store.add_observation_with_event(
+                pending,
+                event_type="observation.recorded",
+                event_payload={
+                    "observation_id": pending["observation_id"],
+                    "kind": pending["kind"],
+                    "authorization": pending["authorization"],
+                },
+            )
+            return {"observation": observation}
+
+    @staticmethod
+    def _require_sensor_consent(
+        session: dict[str, Any], modality: ObservationModality
+    ) -> None:
+        if modality in SENSITIVE_MODALITIES and not (session.get("consent") or {}).get(
+            "optional_sensors"
+        ):
+            raise PlatformForbidden(
+                "sensor data requires optional_sensors consent for this session"
+            )
 
     def _validate_observation(self, payload: ObservationIn) -> None:
         required = _KIND_AUTH.get(payload.kind)
@@ -1874,87 +2225,94 @@ class PlatformService:
     async def record_sensor_replay(
         self, session_id: str, payload: SensorReplayIn
     ) -> dict[str, Any]:
-        session = await self._require_session(session_id)
-        if payload.authorization not in {
-            Authorization.RESEARCH_LOCAL,
-            Authorization.SIMULATED,
-        }:
-            raise PlatformInvalid(
-                "sensor replay requires authorization=research_local or authorization=simulated"
+        async with self._lock(session_id):
+            session = await self._require_session(session_id)
+            self._require_active(session, "record a sensor replay")
+            self._require_sensor_consent(session, payload.modality)
+            if payload.authorization not in {
+                Authorization.RESEARCH_LOCAL,
+                Authorization.SIMULATED,
+            }:
+                raise PlatformInvalid(
+                    "sensor replay requires authorization=research_local or authorization=simulated"
+                )
+            if "simulated" in payload.source.lower() and payload.authorization is not Authorization.SIMULATED:
+                raise PlatformInvalid("simulated sources must use authorization=simulated")
+            kind = _REPLAY_KINDS.get(payload.modality)
+            if kind is None:
+                raise PlatformInvalid(
+                    "sensor replay supports oculomotor, cardiac, respiratory, electrophysiology, "
+                    "or haemodynamic modalities"
+                )
+            for index, window in enumerate(payload.windows):
+                if not all(math.isfinite(value) for value in window.features.values()):
+                    raise PlatformInvalid(f"window {index} contains a non-finite feature")
+            quality_report = assess_replay_windows(
+                [
+                    {
+                        "start_s": window.start_s,
+                        "end_s": window.end_s,
+                        "quality": window.quality,
+                        "features": window.features,
+                    }
+                    for window in payload.windows
+                ]
             )
-        kind = _REPLAY_KINDS.get(payload.modality)
-        if kind is None:
-            raise PlatformInvalid(
-                "sensor replay supports oculomotor, cardiac, respiratory, electrophysiology, "
-                "or haemodynamic modalities"
-            )
-        for index, window in enumerate(payload.windows):
-            if not all(math.isfinite(value) for value in window.features.values()):
-                raise PlatformInvalid(f"window {index} contains a non-finite feature")
-        quality_report = assess_replay_windows(
-            [
+            recorded_at = iso(utcnow())
+            observations = [
                 {
-                    "start_s": window.start_s,
-                    "end_s": window.end_s,
+                    "observation_id": f"obs_{uuid.uuid4().hex}",
+                    "session_id": session_id,
+                    "phase": session["phase"],
+                    "kind": kind.value,
+                    "modality": payload.modality.value,
+                    "source": payload.source,
                     "quality": window.quality,
-                    "features": window.features,
+                    "authorization": payload.authorization.value,
+                    "uncertainty": payload.uncertainty,
+                    "value": {
+                        "features": window.features,
+                        "window_start_s": window.start_s,
+                        "window_end_s": window.end_s,
+                    },
+                    "provenance": {
+                        **payload.provenance,
+                        "replay_schema": payload.schema_version,
+                        "sample_rate_hz": payload.sample_rate_hz,
+                        "units": payload.units,
+                        "window_index": index,
+                    },
+                    "recorded_at": recorded_at,
                 }
-                for window in payload.windows
+                for index, window in enumerate(payload.windows)
             ]
-        )
-        recorded_at = iso(utcnow())
-        for index, window in enumerate(payload.windows):
-            await self.store.add_observation(
-                session_id,
-                session["phase"],
-                kind=kind.value,
-                modality=payload.modality.value,
-                source=payload.source,
-                quality=window.quality,
-                authorization=payload.authorization.value,
-                uncertainty=payload.uncertainty,
-                value={
-                    "features": window.features,
-                    "window_start_s": window.start_s,
-                    "window_end_s": window.end_s,
+            await self.store.add_observations_with_event(
+                observations,
+                event_type="observation.replay_recorded",
+                event_payload={
+                    "kind": kind.value,
+                    "modality": payload.modality.value,
+                    "source": payload.source,
+                    "authorization": payload.authorization.value,
+                    "windows": len(payload.windows),
                 },
-                provenance={
-                    **payload.provenance,
-                    "replay_schema": payload.schema_version,
-                    "sample_rate_hz": payload.sample_rate_hz,
-                    "units": payload.units,
-                    "window_index": index,
-                },
-                recorded_at=recorded_at,
             )
-        await self.store.append_event(
-            session_id,
-            "observation.replay_recorded",
-            session["phase"],
-            {
+            qualities = [window.quality for window in payload.windows]
+            return {
+                "session_id": session_id,
+                "recorded": len(payload.windows),
                 "kind": kind.value,
                 "modality": payload.modality.value,
-                "source": payload.source,
                 "authorization": payload.authorization.value,
-                "windows": len(payload.windows),
-            },
-        )
-        qualities = [window.quality for window in payload.windows]
-        return {
-            "session_id": session_id,
-            "recorded": len(payload.windows),
-            "kind": kind.value,
-            "modality": payload.modality.value,
-            "authorization": payload.authorization.value,
-            "mean_quality": round(sum(qualities) / len(qualities), 4),
-            "window_start_s": payload.windows[0].start_s,
-            "window_end_s": payload.windows[-1].end_s,
-            "quality_report": quality_report,
-            "note": (
-                "Offline replay windows recorded for local research inspection. They are not "
-                "live device data, are not validated neural measures, and do not alter progress."
-            ),
-        }
+                "mean_quality": round(sum(qualities) / len(qualities), 4),
+                "window_start_s": payload.windows[0].start_s,
+                "window_end_s": payload.windows[-1].end_s,
+                "quality_report": quality_report,
+                "note": (
+                    "Offline replay windows recorded for local research inspection. They are not "
+                    "live device data, are not validated neural measures, and do not alter progress."
+                ),
+            }
 
     async def observations(self, session_id: str) -> dict[str, Any]:
         await self._require_session(session_id)
@@ -1979,12 +2337,15 @@ class PlatformService:
     ) -> dict[str, Any]:
         async with self._lock(session_id):
             session = await self._require_session(session_id)
+            self._require_active(session, "complete an experience stage")
             if session["phase"] != SessionPhase.EXPERIENCE.value:
                 raise PlatformConflict("the session is not in the experience phase")
             if not session["scenario_id"]:
                 raise PlatformInvalid("session has no scenario")
             completed = await self._completed_stages(session_id)
-            scenario = await self._resolve_scenario(session["scenario_id"])
+            scenario = await self._resolve_scenario(
+                session["scenario_id"], session["user_id"]
+            )
             order = [stage["stage_id"] for stage in scenario["stages"]]
             if stage_id not in order:
                 raise PlatformInvalid(f"unknown stage: {stage_id}")
@@ -2005,18 +2366,23 @@ class PlatformService:
                     raise PlatformInvalid("this stage has no decision points")
                 if decision not in allowed:
                     raise PlatformInvalid("decision is not an option for this stage")
-            await self.store.append_event(
-                session_id,
-                "experience.stage_completed",
-                session["phase"],
-                {
-                    "stage_id": stage_id,
-                    "decision": decision,
-                    "reaction": reaction,
-                    "note": note[:500],
-                    "elapsed_seconds": elapsed_seconds,
-                },
-            )
+            try:
+                await self.store.append_event_once(
+                    session_id,
+                    "experience.stage_completed",
+                    session["phase"],
+                    {
+                        "stage_id": stage_id,
+                        "decision": decision,
+                        "reaction": reaction,
+                        "note": note[:500],
+                        "elapsed_seconds": elapsed_seconds,
+                    },
+                    unique_key="stage_id",
+                    unique_value=stage_id,
+                )
+            except DuplicateEventConflict as exc:
+                raise PlatformConflict("stage already completed") from exc
             progress = eidolon.validate_scenario_progress(
                 session["scenario_id"], scenario, completed + [stage_id]
             )
@@ -2028,6 +2394,7 @@ class PlatformService:
     ) -> dict[str, Any]:
         async with self._lock(session_id):
             session = await self._require_session(session_id)
+            self._require_active(session, "complete a preparation step")
             if session["phase"] != SessionPhase.PREPARATION.value:
                 raise PlatformConflict("the session is not in the preparation phase")
             if not session["protocol_id"]:
@@ -2038,6 +2405,10 @@ class PlatformService:
                 )
             except hypnos.ProtocolDisabled as exc:
                 raise CapabilityDisabled(exc.reason) from exc
+            if not await self._preparation_authorized(session["protocol_id"]):
+                raise CapabilityDisabled(
+                    "this protocol requires an expert authorization decision for its current content"
+                )
             steps = [step["index"] for step in protocol["steps"]]
             completed = await self._completed_steps(session_id)
             if step_index not in steps:
@@ -2047,12 +2418,17 @@ class PlatformService:
             expected = steps[len(completed)]
             if step_index != expected:
                 raise PlatformConflict(f"next step is {expected}")
-            await self.store.append_event(
-                session_id,
-                "preparation.step_completed",
-                session["phase"],
-                {"step_index": step_index, "comfort": comfort},
-            )
+            try:
+                await self.store.append_event_once(
+                    session_id,
+                    "preparation.step_completed",
+                    session["phase"],
+                    {"step_index": step_index, "comfort": comfort},
+                    unique_key="step_index",
+                    unique_value=step_index,
+                )
+            except DuplicateEventConflict as exc:
+                raise PlatformConflict("step already completed") from exc
             return {
                 "protocol_id": session["protocol_id"],
                 "completed_steps": completed + [step_index],
@@ -2063,8 +2439,33 @@ class PlatformService:
     async def advance(self, session_id: str, request: PhaseAdvance) -> dict[str, Any]:
         async with self._lock(session_id):
             session = await self._require_session(session_id)
+            request_digest = None
+            if request.request_id:
+                request_digest = hashlib.sha256(
+                    json.dumps(
+                        {"notes": request.notes, "payload": request.payload},
+                        sort_keys=True,
+                        separators=(",", ":"),
+                        default=str,
+                    ).encode("utf-8")
+                ).hexdigest()
+                for event in await self.store.list_events(session_id):
+                    if (
+                        event["type"] == "session.phase_changed"
+                        and event["payload"].get("request_id") == request.request_id
+                    ):
+                        recorded = event["payload"].get("request_digest")
+                        if recorded is not None and recorded != request_digest:
+                            raise PlatformConflict(
+                                "request_id was already used for a different transition"
+                            )
+                        return await self.snapshot(session_id)
             if session["status"] != SessionStatus.ACTIVE.value:
                 raise PlatformConflict("session is not active")
+            if request.from_phase is not None and request.from_phase != session["phase"]:
+                raise PlatformConflict(
+                    "session phase changed concurrently; refresh before advancing"
+                )
             workflow = get_workflow(session["workflow_id"])
             index = next(
                 (i for i, spec in enumerate(workflow.phases) if spec.phase.value == session["phase"]),
@@ -2102,18 +2503,35 @@ class PlatformService:
                 {
                     "type": "session.phase_changed",
                     "phase": target_phase,
-                    "payload": {"from": spec.phase.value, "to": target_phase},
+                    "payload": {
+                        "from": spec.phase.value,
+                        "to": target_phase,
+                        **(
+                            {
+                                "request_id": request.request_id,
+                                "request_digest": request_digest,
+                            }
+                            if request.request_id
+                            else {}
+                        ),
+                    },
                 }
             )
-            await self.store.transition_session(
-                session_id,
-                phase=target_phase,
-                status=target_status,
-                completed_at=completed_at,
-                events=events,
-                trial=trial,
-                observation=observation,
-            )
+            try:
+                await self.store.transition_session(
+                    session_id,
+                    phase=target_phase,
+                    status=target_status,
+                    completed_at=completed_at,
+                    events=events,
+                    trial=trial,
+                    observation=observation,
+                    expected_phase=spec.phase.value,
+                )
+            except SessionPhaseConflict as exc:
+                raise PlatformConflict(
+                    "session phase changed concurrently; reload and retry"
+                ) from exc
             return await self.snapshot(session_id)
 
     async def _check_phase_complete(
@@ -2127,8 +2545,12 @@ class PlatformService:
                 for trial in await self.store.list_trials(session["session_id"])
                 if trial["status"] == "answered" and trial["phase"] == session["phase"]
             ]
-            if not answered:
-                raise PlatformConflict("answer at least one trial before advancing")
+            target = int(spec.config.get("trials", 1))
+            if len(answered) < target:
+                raise PlatformConflict(
+                    f"complete {target} trial(s) before advancing; "
+                    f"{len(answered)} answered in this phase"
+                )
             return [], None
         if phase is SessionPhase.PREPARATION:
             if payload.get("skipped"):
@@ -2158,13 +2580,21 @@ class PlatformService:
                 )
             except hypnos.ProtocolDisabled as exc:
                 raise CapabilityDisabled(exc.reason) from exc
+            if not await self._preparation_authorized(session["protocol_id"]):
+                raise CapabilityDisabled(
+                    "this protocol requires an expert authorization decision for its current content"
+                )
             completed = await self._completed_steps(session["session_id"])
             result = hypnos.verify_playback_complete(protocol, completed)
             if not result["complete"]:
                 raise PlatformConflict("complete or stop the preparation before advancing")
             comfort_after = payload.get("comfort_after")
             if comfort_after is not None:
-                if not isinstance(comfort_after, int) or not 0 <= comfort_after <= 10:
+                if (
+                    isinstance(comfort_after, bool)
+                    or not isinstance(comfort_after, int)
+                    or not 0 <= comfort_after <= 10
+                ):
                     raise PlatformInvalid("comfort_after must be an integer from 0 to 10")
                 observation = self._comfort_observation(session, comfort_after)
             else:
@@ -2183,7 +2613,9 @@ class PlatformService:
                         "payload": {"reason": reason[:300]},
                     }
                 ], None
-            scenario = await self._resolve_scenario(str(session["scenario_id"]))
+            scenario = await self._resolve_scenario(
+                str(session["scenario_id"]), session["user_id"]
+            )
             result = eidolon.validate_scenario_progress(
                 str(session["scenario_id"]), scenario, completed
             )
@@ -2240,20 +2672,30 @@ class PlatformService:
             if action == "pause":
                 if session["status"] != SessionStatus.ACTIVE.value:
                     raise PlatformConflict("only an active session can be paused")
-                await self.store.update_session(session_id, status=SessionStatus.PAUSED.value)
+                target_status = SessionStatus.PAUSED.value
             elif action == "resume":
                 if session["status"] != SessionStatus.PAUSED.value:
                     raise PlatformConflict("only a paused session can be resumed")
-                await self.store.update_session(session_id, status=SessionStatus.ACTIVE.value)
+                target_status = SessionStatus.ACTIVE.value
             elif action == "cancel":
                 if session["status"] in {SessionStatus.COMPLETED.value, SessionStatus.CANCELLED.value}:
                     raise PlatformConflict("session is already terminal")
-                await self.store.update_session(session_id, status=SessionStatus.CANCELLED.value)
+                target_status = SessionStatus.CANCELLED.value
             else:
                 raise PlatformInvalid(f"unknown action: {action}")
-            await self.store.append_event(
-                session_id, f"session.{action}", session["phase"], {"from": session["status"]}
-            )
+            try:
+                await self.store.set_session_status(
+                    session_id,
+                    status=target_status,
+                    event_type=f"session.{action}",
+                    phase=session["phase"],
+                    payload={"from": session["status"], "to": target_status},
+                    expected_status=session["status"],
+                )
+            except SessionStatusConflict as exc:
+                raise PlatformConflict(
+                    "session status changed concurrently; reload and retry"
+                ) from exc
             return await self.snapshot(session_id)
 
     async def retention_task(
@@ -2262,7 +2704,10 @@ class PlatformService:
         if form not in (1, 2):
             raise PlatformInvalid("retention form must be 1 or 2")
         async with self._lock(session_id):
-            await self._require_session(session_id)
+            session = await self._require_session(session_id)
+            self._require_active(session, "start a retention check")
+            if session["phase"] != SessionPhase.FOLLOWUP.value:
+                raise PlatformConflict("retention checks are only available in the follow-up phase")
             followups = await self.store.list_followups(session_id)
             followup = next((item for item in followups if item["followup_id"] == followup_id), None)
             if followup is None:
@@ -2297,17 +2742,41 @@ class PlatformService:
                 difficulty,
                 _seed_for(session_id, 9_999 + form, seed_label),
             )
-            trial = await self.store.assign_trial(
-                session_id,
-                phase=SessionPhase.FOLLOWUP.value,
-                exercise_id="scene-recall-v1",
-                dimension="scene_reconstruction",
-                difficulty=difficulty,
-                trial_index=9_999 + form,
-                item=public_item,
-                answer=answer,
-                assigned_at=iso(utcnow()),
-            )
+            try:
+                trial = await self.store.assign_trial(
+                    session_id,
+                    phase=SessionPhase.FOLLOWUP.value,
+                    exercise_id="scene-recall-v1",
+                    dimension="scene_reconstruction",
+                    difficulty=difficulty,
+                    trial_index=9_999 + form,
+                    item=public_item,
+                    answer=answer,
+                    assigned_at=iso(utcnow()),
+                )
+            except sqlite3.IntegrityError as exc:
+                existing = [
+                    item
+                    for item in await self.store.list_trials(session_id)
+                    if item["phase"] == SessionPhase.FOLLOWUP.value
+                    and item["trial_index"] == 9_999 + form
+                ]
+                if not existing:
+                    raise PlatformConflict("retention trial changed concurrently") from exc
+                trial = await self.store.get_trial(existing[-1]["trial_id"])
+                if trial is None:
+                    raise PlatformNotFound("retention trial not found") from exc
+                return {
+                    "trial_id": trial["trial_id"],
+                    "exercise_id": trial["exercise_id"],
+                    "dimension": trial["dimension"],
+                    "status": trial["status"],
+                    "task": trial["item"],
+                    "instructions": EXERCISES_BY_ID["scene-recall-v1"].instructions,
+                    "score": trial["score"],
+                    "form": form,
+                    "form_count": 2,
+                }
             await self.store.append_event(
                 session_id,
                 "followup.retention_assigned",
@@ -2335,7 +2804,10 @@ class PlatformService:
         self, session_id: str, followup_id: str, request: TrainingAnswer
     ) -> dict[str, Any]:
         async with self._lock(session_id):
-            await self._require_session(session_id)
+            session = await self._require_session(session_id)
+            self._require_active(session, "answer a retention check")
+            if session["phase"] != SessionPhase.FOLLOWUP.value:
+                raise PlatformConflict("retention checks are only available in the follow-up phase")
             followups = await self.store.list_followups(session_id)
             followup = next((item for item in followups if item["followup_id"] == followup_id), None)
             if followup is None:
@@ -2355,6 +2827,7 @@ class PlatformService:
                 trial["exercise_id"], trial["answer"], request.answer
             )
             answered_at = iso(utcnow())
+            early = _followup_is_early(followup, utcnow())
             form_scores: dict[str, float] = {}
             for item in await self.store.list_trials(session_id):
                 if (
@@ -2370,6 +2843,8 @@ class PlatformService:
                 "objective_scores": form_scores,
                 "objective_exercise": trial["exercise_id"],
                 "objective_dimension": trial["dimension"],
+                "early": early,
+                "due_at": followup["due_at"],
             }
             if "1" in form_scores:
                 payload["objective_score"] = form_scores["1"]
@@ -2410,8 +2885,14 @@ class PlatformService:
                     "followup_id": followup_id,
                     "held_out": True,
                     "form": trial["trial_index"] - 9_999,
+                    "early": early,
+                    "due_at": followup["due_at"],
                 },
-                "provenance": {"scorer": "hyperion-v1", "occasion": "delayed_retention"},
+                "provenance": {
+                    "scorer": "hyperion-v1",
+                    "occasion": "delayed_retention",
+                    "timing": "early" if early else "due",
+                },
                 "recorded_at": answered_at,
             }
             try:
@@ -2435,6 +2916,7 @@ class PlatformService:
                                 "score": score,
                                 "correct": correct,
                                 "form": trial["trial_index"] - 9_999,
+                                "early": early,
                             },
                         }
                     ],
@@ -2449,6 +2931,7 @@ class PlatformService:
                 "feedback": feedback,
                 "held_out": True,
                 "form": trial["trial_index"] - 9_999,
+                "early": early,
                 "parallel_form": payload.get("parallel_form"),
             }
 
@@ -2456,7 +2939,10 @@ class PlatformService:
         self, session_id: str, followup_id: str, reflection: ReflectionIn
     ) -> dict[str, Any]:
         async with self._lock(session_id):
-            await self._require_session(session_id)
+            session = await self._require_session(session_id)
+            self._require_active(session, "complete a follow-up")
+            if session["phase"] != SessionPhase.FOLLOWUP.value:
+                raise PlatformConflict("follow-ups can only be completed in the follow-up phase")
             followups = await self.store.list_followups(session_id)
             followup = next((item for item in followups if item["followup_id"] == followup_id), None)
             if followup is None:
@@ -2464,6 +2950,7 @@ class PlatformService:
             if followup["status"] == "completed":
                 raise PlatformConflict("follow-up already completed")
             completed_at = iso(utcnow())
+            early = _followup_is_early(followup, utcnow())
             observation = {
                 "observation_id": f"obs_{uuid.uuid4().hex}",
                 "session_id": session_id,
@@ -2474,8 +2961,17 @@ class PlatformService:
                 "quality": 1.0,
                 "authorization": Authorization.SELF_REPORT.value,
                 "uncertainty": None,
-                "value": {**reflection.model_dump(), "followup_id": followup_id},
-                "provenance": {"instrument": "imagina-reflection-v1", "occasion": "retention"},
+                "value": {
+                    **reflection.model_dump(),
+                    "followup_id": followup_id,
+                    "early": early,
+                    "due_at": followup["due_at"],
+                },
+                "provenance": {
+                    "instrument": "imagina-reflection-v1",
+                    "occasion": "retention",
+                    "timing": "early" if early else "due",
+                },
                 "recorded_at": completed_at,
             }
             try:
@@ -2485,13 +2981,19 @@ class PlatformService:
                     payload={
                         "vividness": reflection.vividness,
                         "control": reflection.control,
+                        "early": early,
+                        "due_at": followup["due_at"],
                     },
                     completed_at=completed_at,
                     observation=observation,
                     event={
                         "type": "followup.completed",
                         "phase": SessionPhase.COMPLETE.value,
-                        "payload": {"followup_id": followup_id},
+                        "payload": {
+                            "followup_id": followup_id,
+                            "early": early,
+                            "due_at": followup["due_at"],
+                        },
                     },
                 )
             except ValueError as exc:
@@ -2579,11 +3081,12 @@ class PlatformService:
             raise PlatformConflict("no signing key exists")
         return signing.sign_manifest(bundle)
     async def delete_session(self, session_id: str) -> dict[str, Any]:
-        await self._require_session(session_id)
-        deleted = await self.store.delete_session(session_id)
-        if not deleted:
-            raise PlatformNotFound(f"session {session_id} was not deleted")
-        return {"deleted": True, "session_id": session_id}
+        async with self._lock(session_id):
+            await self._require_session(session_id)
+            deleted = await self.store.delete_session(session_id)
+            if not deleted:
+                raise PlatformNotFound(f"session {session_id} was not deleted")
+            return {"deleted": True, "session_id": session_id}
 
     async def data_summary(self) -> dict[str, Any]:
         return {
@@ -2620,7 +3123,7 @@ class PlatformService:
         def cell(value: Any) -> Any:
             if value is None:
                 return ""
-            if isinstance(value, str) and value[:1] in {"=", "+", "-", "@"}:
+            if isinstance(value, str) and value[:1] in {"=", "+", "-", "@", "\t", "\r"}:
                 return "'" + value
             return value
 
@@ -2758,25 +3261,139 @@ class PlatformService:
         apit_export = await apit.ApitService(self.store).export()
         scenarios = await self.store.list_all_custom_scenarios()
         saved_worlds = await self.store.list_all_saved_worlds()
+        world_revisions = await self.store.list_all_world_revisions()
         registered_protocols = await self.store.list_all_protocols()
         protocol_sessions = await self.store.list_all_protocol_sessions()
         protocol_reviews = await self.store.list_protocol_reviews()
+        authored_protocols = await self.store.list_authored_preparation_protocols()
+        preparation_authorizations = await self.store.list_preparation_authorizations()
         return _with_integrity(
             {
                 "schema_version": "imagina-local-export-v1",
                 "exported_at": iso(utcnow()),
                 "claim_ceiling": OPERATING_CEILING,
                 "storage": "local_sqlite",
+                "scope": _LOCAL_EXPORT_SCOPE,
                 "counts": await self.store.data_counts(),
                 "sessions": sessions,
                 "apit": apit_export,
                 "custom_scenarios": scenarios,
                 "saved_worlds": saved_worlds,
+                "world_revisions": world_revisions,
                 "registered_protocols": registered_protocols,
                 "protocol_sessions": protocol_sessions,
                 "protocol_reviews": protocol_reviews,
+                "authored_protocols": authored_protocols,
+                "preparation_authorizations": preparation_authorizations,
             }
         )
+
+    async def export_all_data_to_path(self, path: str | Path) -> dict[str, Any]:
+        """Write the local export as a stream-friendly file with bounded per-section memory.
+
+        The JSON is semantically identical to ``export_all_data`` and carries the same integrity
+        digest. Sessions are serialized one at a time so peak memory does not scale with the whole
+        database; the canonical digest is computed incrementally over the same values.
+        """
+        target = Path(path)
+        work = target.with_name(f"{target.name}.sections")
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
+        try:
+            session_ids = await self.store.list_all_session_ids()
+            exported_at = iso(utcnow())
+            values: dict[str, Any] = {
+                "schema_version": "imagina-local-export-v1",
+                "exported_at": exported_at,
+                "claim_ceiling": OPERATING_CEILING,
+                "storage": "local_sqlite",
+                "scope": _LOCAL_EXPORT_SCOPE,
+                "counts": await self.store.data_counts(),
+                "apit": await apit.ApitService(self.store).export(),
+                "custom_scenarios": await self.store.list_all_custom_scenarios(),
+                "saved_worlds": await self.store.list_all_saved_worlds(),
+                "world_revisions": await self.store.list_all_world_revisions(),
+                "registered_protocols": await self.store.list_all_protocols(),
+                "protocol_sessions": await self.store.list_all_protocol_sessions(),
+                "protocol_reviews": await self.store.list_protocol_reviews(),
+                "authored_protocols": await self.store.list_authored_preparation_protocols(),
+                "preparation_authorizations": await self.store.list_preparation_authorizations(),
+            }
+            keys = sorted([*values, "sessions"])
+            hasher = hashlib.sha256()
+            hasher.update(b"{")
+            first = True
+            for key in keys:
+                if not first:
+                    hasher.update(b",")
+                first = False
+                hasher.update(json.dumps(key).encode("utf-8"))
+                hasher.update(b":")
+                out_path = work / f"{key}.json"
+                if key == "sessions":
+                    with out_path.open("wb") as handle:
+                        handle.write(b"[")
+                        hasher.update(b"[")
+                        for index, session_id in enumerate(session_ids):
+                            item = await self.export_session(session_id)
+                            raw = json.dumps(
+                                item, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+                            ).encode("utf-8")
+                            canonical = json.dumps(
+                                _canonical_value(item),
+                                sort_keys=True,
+                                separators=(",", ":"),
+                                ensure_ascii=False,
+                            ).encode("utf-8")
+                            if index:
+                                handle.write(b",")
+                                hasher.update(b",")
+                            handle.write(raw)
+                            hasher.update(canonical)
+                        handle.write(b"]")
+                        hasher.update(b"]")
+                else:
+                    value = values[key]
+                    raw = json.dumps(
+                        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+                    ).encode("utf-8")
+                    out_path.write_bytes(raw)
+                    hasher.update(
+                        json.dumps(
+                            _canonical_value(value),
+                            sort_keys=True,
+                            separators=(",", ":"),
+                            ensure_ascii=False,
+                        ).encode("utf-8")
+                    )
+            hasher.update(b"}")
+            digest = hasher.hexdigest()
+            integrity = {
+                "algorithm": "sha256",
+                "digest": digest,
+                "scope": "every field except integrity; numbers normalized before hashing",
+                "verification": "python scripts/verify_export.py <export.json>",
+                "note": "A checksum for corruption detection, not a signature or trusted timestamp.",
+            }
+            with target.open("wb") as out:
+                out.write(b"{")
+                for index, key in enumerate(keys):
+                    if index:
+                        out.write(b",")
+                    out.write(json.dumps(key).encode("utf-8"))
+                    out.write(b":")
+                    with (work / f"{key}.json").open("rb") as section:
+                        shutil.copyfileobj(section, out, length=1024 * 1024)
+                out.write(b',"integrity":')
+                out.write(
+                    json.dumps(
+                        integrity, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+                    ).encode("utf-8")
+                )
+                out.write(b"}")
+            return {"path": str(target), "digest": digest, "session_count": len(session_ids)}
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
 
     async def delete_user_data(self, user_id: str, confirmation: str) -> dict[str, Any]:
         if confirmation != "ERASE USER":
@@ -2791,7 +3408,8 @@ class PlatformService:
             "scope": (
                 "platform sessions and their events, observations, trials, and follow-ups; "
                 "saved worlds; authored scenarios; registered N-of-1 designs and their session "
-                "attachments; protocol reviews recorded under this pseudonym. "
+                "attachments; protocol reviews and preparation authorization decisions recorded "
+                "under this pseudonym; saved-world revision history. "
                 "APIT enrolments use a separate participant identifier and are not removed by this action."
             ),
         }
@@ -2802,7 +3420,17 @@ class PlatformService:
                 "type DELETE LOCAL DATA exactly to erase all local platform records"
             )
         deleted = await self.store.delete_all_data()
-        return {"deleted": True, "counts": deleted}
+        return {
+            "deleted": True,
+            "counts": deleted,
+            "scope": (
+                "all platform sessions, events, observations, trials, follow-ups, saved worlds "
+                "and revisions, scenarios, registered N-of-1 designs and attachments, registered "
+                "preparation protocols, authored preparation protocols, protocol reviews, "
+                "preparation authorizations, and APIT records. Legacy ANIMUS Studio and research "
+                "tables outside the platform schema are not included."
+            ),
+        }
 
     async def session_audit(self, session_id: str) -> dict[str, Any]:
         session = await self._require_session(session_id)
@@ -2860,7 +3488,10 @@ class PlatformService:
 
     async def progress(self, user_id: str) -> dict[str, Any]:
         trials = await self.store.user_trials(user_id)
-        stats = adaptive.stats_from_trials(trials)
+        adaptive_trials = [
+            trial for trial in trials if trial.get("phase") in _OPEN_TRIAL_PHASES
+        ]
+        stats = adaptive.stats_from_trials(adaptive_trials)
         report = adaptive.progress_report(stats, OPERATING_CEILING)
         sessions = await self.store.list_sessions(user_id, 50)
         due = await self.store.due_followups(user_id)
@@ -2870,7 +3501,7 @@ class PlatformService:
                 "user_id": user_id,
                 "sessions": sessions,
                 "followups_due": due,
-                "practice_plan": adaptive.practice_plan(trials, sessions),
+                "practice_plan": adaptive.practice_plan(adaptive_trials, sessions),
                 "phase_contrast": phase_contrast.phase_contrast(trials),
                 "retention": await self.store.completed_followups(user_id),
                 "first_trial_at": answered[-1]["answered_at"] if answered else None,

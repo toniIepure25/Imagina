@@ -16,11 +16,80 @@ from app.core.platform.contracts import PolicyDecision
 from app.core.platform.tasks import DIMENSIONS, EXERCISES_BY_ID, expected_chance
 
 POLICY_VERSION = "adaptive-v1"
+OPERATIONAL_DIFFICULTY_MAX = 0.9
 SPACING_VERSION = "spacing-v1"
 SPACING_INTERVALS_DAYS = (1, 2, 4, 7)
 MIN_COVERAGE = 2
 PRIOR_ALPHA = 0.5
 PRIOR_BETA = 0.5
+
+
+def _betacf(a: float, b: float, x: float) -> float:
+    max_iterations = 200
+    epsilon = 3e-14
+    tiny = 1e-30
+    qab = a + b
+    qap = a + 1.0
+    qam = a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < tiny:
+        d = tiny
+    d = 1.0 / d
+    h = d
+    for m in range(1, max_iterations + 1):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) < epsilon:
+            break
+    return h
+
+
+def _reg_incomplete_beta(a: float, b: float, x: float) -> float:
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    log_front = (
+        math.lgamma(a + b)
+        - math.lgamma(a)
+        - math.lgamma(b)
+        + a * math.log(x)
+        + b * math.log1p(-x)
+    )
+    front = math.exp(log_front)
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _betacf(a, b, x) / a
+    return 1.0 - front * _betacf(b, a, 1.0 - x) / b
+
+
+def _beta_quantile(a: float, b: float, probability: float) -> float:
+    low, high = 0.0, 1.0
+    for _ in range(100):
+        middle = (low + high) / 2.0
+        if _reg_incomplete_beta(a, b, middle) < probability:
+            low = middle
+        else:
+            high = middle
+    return (low + high) / 2.0
 
 
 @dataclass(frozen=True)
@@ -30,25 +99,48 @@ class DimensionStat:
     successes: float = 0.0
     scores: tuple[float, ...] = ()
     confidences: tuple[float, ...] = ()
+    binary_n: int | None = None
+    calibration: tuple[tuple[float, float], ...] = ()
+
+    @property
+    def beta_n(self) -> int:
+        return self.n if self.binary_n is None else self.binary_n
+
+    @property
+    def calibration_pairs(self) -> tuple[tuple[float, float], ...]:
+        if self.calibration:
+            return self.calibration
+        if self.confidences and len(self.confidences) == len(self.scores):
+            return tuple(zip(self.confidences, self.scores))
+        return ()
 
     @property
     def mean(self) -> float | None:
-        return (self.successes / self.n) if self.n else None
+        if not self.n:
+            return None
+        if self.scores:
+            return sum(self.scores) / self.n
+        return self.successes / self.n
 
     @property
     def beta_mean(self) -> float:
-        return (self.successes + PRIOR_ALPHA) / (self.n + PRIOR_ALPHA + PRIOR_BETA)
+        return (self.successes + PRIOR_ALPHA) / (self.beta_n + PRIOR_ALPHA + PRIOR_BETA)
 
     @property
     def beta_sd(self) -> float:
-        total = self.n + PRIOR_ALPHA + PRIOR_BETA
+        total = self.beta_n + PRIOR_ALPHA + PRIOR_BETA
         mean = self.beta_mean
         return math.sqrt(mean * (1 - mean) / (total + 1))
 
-    def interval(self, z: float = 1.96) -> tuple[float, float]:
-        mean = self.beta_mean
-        half = z * self.beta_sd
-        return (max(0.0, mean - half), min(1.0, mean + half))
+    def interval(self) -> tuple[float, float]:
+        """Clopper-Pearson exact 95% interval for the binary correctness rate."""
+        total = self.beta_n
+        if total <= 0:
+            return (0.0, 1.0)
+        successes = min(total, max(0, int(round(self.successes))))
+        low = 0.0 if successes == 0 else _beta_quantile(successes, total - successes + 1, 0.025)
+        high = 1.0 if successes == total else _beta_quantile(successes + 1, total - successes, 0.975)
+        return (round(low, 4), round(high, 4))
 
 
 def stats_from_trials(
@@ -63,20 +155,28 @@ def stats_from_trials(
         if score is None:
             continue
         buckets[dimension].append(dict(trial))
+    for rows in buckets.values():
+        rows.sort(key=lambda row: str(row.get("answered_at") or ""))
     result: dict[str, DimensionStat] = {}
     for dimension, rows in buckets.items():
         scores = tuple(max(0.0, min(1.0, float(row["score"]))) for row in rows)
-        confidences = tuple(
-            float(row["confidence"]) / 10.0
+        binary = tuple(bool(row["correct"]) for row in rows if row.get("correct") is not None)
+        calibration = tuple(
+            (
+                max(0.0, min(1.0, float(row["confidence"]) / 10.0)),
+                1.0 if bool(row["correct"]) else 0.0,
+            )
             for row in rows
-            if row.get("confidence") is not None
+            if row.get("confidence") is not None and row.get("correct") is not None
         )
         result[dimension] = DimensionStat(
             dimension=dimension,
             n=len(scores),
-            successes=sum(scores),
+            successes=float(sum(binary)),
             scores=scores,
-            confidences=confidences,
+            confidences=tuple(pair[0] for pair in calibration),
+            binary_n=len(binary),
+            calibration=calibration,
         )
     return result
 
@@ -95,13 +195,23 @@ def choose_next(
         raise ValueError("no eligible dimensions")
 
     coverage = {d: stats.get(d, DimensionStat(d)).n for d in candidates}
-    undercovered = [d for d in candidates if coverage[d] < MIN_COVERAGE]
+    binary_coverage = {d: stats.get(d, DimensionStat(d)).beta_n for d in candidates}
+    undercovered = [d for d in candidates if binary_coverage[d] < MIN_COVERAGE]
 
     if undercovered:
-        chosen = min(undercovered, key=lambda d: (coverage[d], -stats.get(d, DimensionStat(d)).beta_sd, d))
+        def floor_key(dimension: str) -> tuple[int, int, float, str]:
+            goal_rank = 0 if dimension in goal_dimensions else 1
+            return (
+                goal_rank,
+                binary_coverage[dimension],
+                -stats.get(dimension, DimensionStat(dimension)).beta_sd,
+                dimension,
+            )
+
+        chosen = min(undercovered, key=floor_key)
         rationale = (
-            f"Coverage floor: {chosen} has {coverage[chosen]} of {MIN_COVERAGE} minimum "
-            "observations, so it is sampled before optimizing goal fit."
+            f"Coverage floor: {chosen} has {binary_coverage[chosen]} of {MIN_COVERAGE} minimum "
+            "binary observations, so it is sampled before optimizing goal fit."
         )
     else:
         def weight(dimension: str) -> float:
@@ -111,7 +221,7 @@ def choose_next(
             candidates,
             key=lambda d: (
                 weight(d) * stats.get(d, DimensionStat(d)).beta_sd,
-                -coverage[d],
+                -binary_coverage[d],
                 d,
             ),
         )
@@ -121,7 +231,11 @@ def choose_next(
         )
 
     stat = stats.get(chosen, DimensionStat(chosen))
-    difficulty = min(difficulty_cap, max(0.05, 0.85 * stat.beta_mean + 0.05))
+    difficulty = min(
+        difficulty_cap,
+        OPERATIONAL_DIFFICULTY_MAX,
+        max(0.05, 0.85 * stat.beta_mean + 0.05),
+    )
     return PolicyDecision(
         exercise_id=exercise_for[chosen],
         dimension=chosen,
@@ -130,6 +244,7 @@ def choose_next(
         evidence_count=stat.n,
         uncertainty=round(stat.beta_sd, 4),
         coverage=coverage,
+        binary_coverage=binary_coverage,
     )
 
 
@@ -141,7 +256,9 @@ def next_difficulty(stat: DimensionStat, last_score: float | None = None) -> flo
             base = min(1.0, base + 0.08)
         elif last_score <= 0.4:
             base = max(0.0, base - 0.08)
-    return round(min(1.0, max(0.05, 0.85 * base + 0.05)), 4)
+    return round(
+        min(OPERATIONAL_DIFFICULTY_MAX, max(0.05, 0.85 * base + 0.05)), 4
+    )
 
 
 def _parse_timestamp(value: Any) -> datetime | None:
@@ -283,6 +400,11 @@ def progress_report(
     dimensions: list[dict[str, Any]] = []
     for dimension in DIMENSIONS:
         stat = stats.get(dimension, DimensionStat(dimension))
+        exercise_id = next(
+            (f.exercise_id for f in EXERCISES_BY_ID.values() if f.dimension == dimension),
+            "",
+        )
+        chance_level = expected_chance(exercise_id)
         low, high = stat.interval()
         trend = None
         if stat.n >= 4:
@@ -290,27 +412,37 @@ def progress_report(
             early = sum(stat.scores[:half]) / half
             late = sum(stat.scores[-half:]) / half
             trend = round(late - early, 4)
+        pairs = stat.calibration_pairs
         brier = None
-        if stat.confidences and len(stat.confidences) == len(stat.scores):
-            brier = round(
-                sum((c - s) ** 2 for c, s in zip(stat.confidences, stat.scores))
-                / len(stat.scores),
-                4,
-            )
+        if pairs:
+            brier = round(sum((c - s) ** 2 for c, s in pairs) / len(pairs), 4)
         dimensions.append(
             {
                 "dimension": dimension,
                 "observations": stat.n,
+                "binary_observations": stat.beta_n,
                 "mean_score": None if stat.mean is None else round(stat.mean, 4),
                 "posterior_mean": round(stat.beta_mean, 4),
                 "interval_95": [round(low, 4), round(high, 4)],
+                "interval_method": "clopper_pearson_exact",
+                "interval_interpretation": (
+                    "descriptive only; assumes independent Bernoulli trials and ignores adaptive "
+                    "selection and item dependence"
+                ),
                 "uncertainty": round(stat.beta_sd, 4),
                 "trend_recent_minus_early": trend,
                 "brier": brier,
-                "chance_level": expected_chance(
-                    next((f.exercise_id for f in EXERCISES_BY_ID.values() if f.dimension == dimension), "")
+                "brier_observations": len(pairs),
+                "chance_level": chance_level,
+                "chance_level_note": (
+                    None
+                    if chance_level is not None
+                    else "No single chance level is defined; the blind floor depends on item size "
+                    "and guessing strategy."
                 ),
-                "status": "insufficient_data" if stat.n < 2 else "descriptive_only",
+                "status": "insufficient_data"
+                if stat.n < 2 or stat.beta_n < 2
+                else "descriptive_only",
             }
         )
     return {

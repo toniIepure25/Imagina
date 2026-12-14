@@ -81,29 +81,37 @@ def within_session_contrast(
     phase_a: str = "baseline",
     phase_b: str = "training",
 ) -> dict[str, Any]:
-    by_session: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    by_session: dict[str, dict[str, dict[str, list[float]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(list))
+    )
     for trial in _answered(trials):
         phase = str(trial.get("phase") or "")
         if phase not in {phase_a, phase_b}:
             continue
         session_id = trial.get("session_id")
-        if not session_id:
+        exercise_id = trial.get("exercise_id")
+        if not session_id or not exercise_id:
             continue
-        by_session[str(session_id)][phase].append(float(trial["score"]))
+        by_session[str(session_id)][phase][str(exercise_id)].append(float(trial["score"]))
     pairs = []
     for session_id, phases in by_session.items():
-        if phase_a not in phases or phase_b not in phases:
+        a_by_exercise = phases.get(phase_a) or {}
+        b_by_exercise = phases.get(phase_b) or {}
+        common = sorted(set(a_by_exercise) & set(b_by_exercise))
+        if not common:
             continue
-        a = mean(phases[phase_a])
-        b = mean(phases[phase_b])
+        exercise_id = max(common, key=lambda item: len(a_by_exercise[item]))
+        a = mean(a_by_exercise[exercise_id])
+        b = mean(b_by_exercise[exercise_id])
         pairs.append(
             {
                 "session_id": session_id,
+                "exercise_id": exercise_id,
                 "phase_a_mean": round(a, 4),
                 "phase_b_mean": round(b, 4),
                 "difference_b_minus_a": round(b - a, 4),
-                "phase_a_n": len(phases[phase_a]),
-                "phase_b_n": len(phases[phase_b]),
+                "phase_a_n": len(a_by_exercise[exercise_id]),
+                "phase_b_n": len(b_by_exercise[exercise_id]),
             }
         )
     differences = [pair["difference_b_minus_a"] for pair in pairs]
@@ -124,11 +132,14 @@ def within_session_contrast(
         "sessions": pairs,
         "status": "descriptive_only" if eligible else "insufficient_data",
         "note": (
-            "Paired within-session difference between mean scores, computed only for sessions "
-            "with both phases. Fixed order and different items make this unsuitable as an effect "
-            "estimate."
+            "Paired within-session difference between mean scores on the same exercise family in "
+            "both phases. Fixed order and differing item difficulty still make this unsuitable as "
+            "an effect estimate."
         ),
-        "warnings": list(WARNINGS),
+        "warnings": [
+            "Contrasts are restricted to a shared exercise family to avoid composition artifacts.",
+            *WARNINGS,
+        ],
     }
 
 

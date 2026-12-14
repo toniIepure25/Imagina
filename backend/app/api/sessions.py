@@ -11,7 +11,10 @@ router = APIRouter(prefix="/api/sessions", tags=["sessions"])
 
 @router.post("", response_model=Session)
 async def create(data: SessionCreate):
-    return await session_service.create_session(data)
+    try:
+        return await session_service.create_session(data)
+    except SessionStateError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/{session_id}", response_model=Session)

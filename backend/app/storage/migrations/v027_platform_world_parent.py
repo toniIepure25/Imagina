@@ -16,6 +16,12 @@ STATEMENTS = [
 
 
 async def upgrade(db) -> None:
-    for statement in STATEMENTS:
-        await db.execute(statement)
+    cursor = await db.execute("PRAGMA table_info(platform_worlds)")
+    columns = {row[1] for row in await cursor.fetchall()}
+    if "parent_world_id" not in columns:
+        await db.execute("ALTER TABLE platform_worlds ADD COLUMN parent_world_id TEXT")
+    await db.execute(
+        """CREATE INDEX IF NOT EXISTS idx_platform_worlds_parent
+           ON platform_worlds(parent_world_id)"""
+    )
     await db.commit()

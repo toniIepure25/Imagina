@@ -19,6 +19,10 @@ from app.websocket.manager import ws_manager
 _replay_states: dict[str, dict] = {}
 
 
+def is_replay_running(session_id: str) -> bool:
+    return bool(_replay_states.get(session_id, {}).get("running"))
+
+
 async def create_demo_session(
     scenario: str = "improving_user",
     seed: int = 42,
@@ -76,8 +80,16 @@ async def create_demo_session(
 
 async def replay_to_websocket(session_id: str, speed: float = 1.0):
     """Stream stored events to a connected WebSocket client."""
-    _replay_states[session_id] = {"running": True, "paused": False}
-    events = await event_store.list_events(session_id)
+    if is_replay_running(session_id):
+        return
+    replay_state = {"running": True, "paused": False}
+    _replay_states[session_id] = replay_state
+    try:
+        events = await event_store.list_events(session_id)
+    except Exception:
+        if _replay_states.get(session_id) is replay_state:
+            _replay_states.pop(session_id, None)
+        raise
 
     replay_types = {
         "feature_vector", "state_estimate", "pid_update", "iqi_update",
@@ -101,7 +113,8 @@ async def replay_to_websocket(session_id: str, speed: float = 1.0):
             await ws_manager.send(session_id, ev.event_type, ev.payload)
             await asyncio.sleep(0.5 / speed)
     finally:
-        _replay_states.pop(session_id, None)
+        if _replay_states.get(session_id) is replay_state:
+            _replay_states.pop(session_id, None)
 
 
 def pause_replay(session_id: str):

@@ -291,6 +291,38 @@ GENERATION_PROVIDERS: tuple[dict[str, Any], ...] = (
 )
 
 
+_TIME_ATMOSPHERE = {
+    "dawn": ("#e8b9a0", 0.55),
+    "day": ("#a9c7e8", 1.0),
+    "evening": ("#5b4a6b", 0.62),
+    "night": ("#0a1020", 0.3),
+}
+_WEATHER_ATMOSPHERE = {
+    "clear": ("#cfe2f3", 0.0, "none"),
+    "rain": ("#7d93a8", 0.25, "rain"),
+    "fog": ("#b9bec4", 0.65, "none"),
+}
+
+
+def atmosphere_spec(time_of_day: str, weather: str) -> dict[str, Any]:
+    """Deterministic presentation derived from atmosphere labels.
+
+    Unknown labels fall back to neutral values rather than raising: the saved-world API accepts
+    short free-text labels, and an unrecognised label must still produce a valid scene.
+    """
+    sky, intensity = _TIME_ATMOSPHERE.get(time_of_day.strip().lower(), ("#6b7280", 0.8))
+    fill, fog_density, precipitation = _WEATHER_ATMOSPHERE.get(
+        weather.strip().lower(), ("#9aa5b1", 0.0, "none")
+    )
+    return {
+        "sky": sky,
+        "fill": fill,
+        "intensity": intensity,
+        "fog_density": fog_density,
+        "precipitation": precipitation,
+    }
+
+
 def generate_world(template_id: str, seed: int, params: Mapping[str, Any] | None = None) -> dict[str, Any]:
     template = WORLD_TEMPLATES.get(template_id)
     if template is None:
@@ -317,6 +349,7 @@ def generate_world(template_id: str, seed: int, params: Mapping[str, Any] | None
             }
         )
     world_id = f"world-{template_id}-{seed}"
+    atmosphere = atmosphere_spec(time_of_day, weather)
     return {
         "world_id": world_id,
         "template_id": template_id,
@@ -327,9 +360,16 @@ def generate_world(template_id: str, seed: int, params: Mapping[str, Any] | None
         "generation_status": "available",
         "time_of_day": time_of_day,
         "weather": weather,
-        "palette": template["palette"],
+        "palette": [atmosphere["sky"], *template["palette"][1:]],
         "objects": objects,
-        "lighting": {"key": "warm", "fill": "cool", "intensity": 0.8},
+        "lighting": {
+            "key": atmosphere["sky"],
+            "fill": atmosphere["fill"],
+            "intensity": atmosphere["intensity"],
+            "fog_density": atmosphere["fog_density"],
+            "precipitation": atmosphere["precipitation"],
+        },
+        "atmosphere": atmosphere,
         "audio": {"ambience": template["ambience"], "spatial": False, "status": "descriptor_only"},
         "provenance": {
             "generator": "imagina.eidolon.world_grammar",
@@ -369,6 +409,8 @@ def with_authored_props(
     result = copy.deepcopy(world)
     existing = {obj["object_id"] for obj in result["objects"]}
     for index, prop in enumerate(props, start=1):
+        if not isinstance(prop, Mapping):
+            raise ValueError("authored prop must be an object")
         kind = str(prop.get("kind", "")).strip()
         label = str(prop.get("label", "")).strip()
         if kind not in AUTHORED_KINDS:
@@ -393,9 +435,20 @@ def with_authored_props(
             raise ValueError("authored prop rotation must be within ±180 degrees")
         if not math.isfinite(scale) or not 0.5 <= scale <= 2.5:
             raise ValueError("authored prop scale must be between 0.5 and 2.5")
-        object_id = f"authored-{index:02d}"
-        if object_id in existing:
-            raise ValueError(f"duplicate authored prop id: {object_id}")
+        requested_id = prop.get("object_id")
+        if requested_id is None:
+            object_id = next(
+                f"authored-{candidate:02d}"
+                for candidate in range(1, 100)
+                if f"authored-{candidate:02d}" not in existing
+            )
+        else:
+            object_id = str(requested_id)
+            if not re.fullmatch(r"authored-\d{2}", object_id):
+                raise ValueError(f"invalid authored prop id: {object_id}")
+            if object_id in existing:
+                raise ValueError(f"duplicate authored prop id: {object_id}")
+        existing.add(object_id)
         result["objects"].append(
             {
                 "object_id": object_id,
@@ -419,6 +472,7 @@ def with_authored_props(
 def authored_props(world: Mapping[str, Any]) -> list[dict[str, Any]]:
     return [
         {
+            "object_id": obj["object_id"],
             "kind": obj["kind"],
             "label": obj["label"],
             "x": obj["position"][0],
@@ -591,7 +645,19 @@ def build_custom_scenario(
         if len(title_value) > 80 or len(objective) > 300 or len(prompt) > 300:
             raise ValueError(f"stage {index + 1} text is too long")
         decision_prompt = str(stage.get("decision_prompt", "")).strip()
-        options = [str(option).strip()[:60] for option in stage.get("options", []) if str(option).strip()]
+        options: list[str] = []
+        seen_options: set[str] = set()
+        for raw_option in stage.get("options", []):
+            option = str(raw_option).strip()
+            if not option:
+                continue
+            if len(option) > 60:
+                raise ValueError(f"stage {index + 1} options must be at most 60 characters")
+            folded = option.casefold()
+            if folded in seen_options:
+                raise ValueError(f"stage {index + 1} options must be distinct")
+            seen_options.add(folded)
+            options.append(option)
         reaction_one = re.sub(r"\s+", " ", str(stage.get("reaction_one", "")).strip())
         reaction_two = re.sub(r"\s+", " ", str(stage.get("reaction_two", "")).strip())
         if len(reaction_one) > 160 or len(reaction_two) > 160:

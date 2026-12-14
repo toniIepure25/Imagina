@@ -326,7 +326,15 @@ def build_authored_protocol(payload: Mapping[str, Any], created_at: str) -> dict
     total = sum(step["duration_seconds"] for step in steps)
     if total > MAX_AUTHORED_SECONDS:
         raise ValueError(f"total duration must not exceed {MAX_AUTHORED_SECONDS} seconds")
-    for text in (title, purpose, *[step["narration"] for step in steps]):
+    texts = [
+        title,
+        purpose,
+        eligibility,
+        limitations,
+        *[step["title"] for step in steps],
+        *[step["narration"] for step in steps],
+    ]
+    for text in texts:
         for pattern in _AUTHORED_PROHIBITED:
             if re.search(pattern, text, flags=re.IGNORECASE):
                 raise ValueError(
@@ -374,6 +382,9 @@ def _public_protocol(protocol: Mapping[str, Any]) -> dict[str, Any]:
         "duration_seconds": protocol["duration_seconds"],
         "purpose": protocol["purpose"],
         "limitations": protocol["limitations"],
+        "requires_expert_authorization": bool(
+            protocol.get("requires_expert_authorization", False)
+        ),
         "authored": bool(protocol.get("authored", False)),
     }
 
@@ -389,10 +400,18 @@ def protocol_digest(
 
 
 def _check_content(protocol: Mapping[str, Any]) -> None:
+    texts = [
+        str(protocol.get("title", "")),
+        str(protocol.get("purpose", "")),
+        str(protocol.get("eligibility", "")),
+        str(protocol.get("limitations", "")),
+    ]
     for step in protocol.get("steps", []):
-        narration = str(step.get("narration", ""))
+        texts.append(str(step.get("title", "")))
+        texts.append(str(step.get("narration", "")))
+    for text in texts:
         for pattern in _PROHIBITED_PATTERNS:
-            if re.search(pattern, narration, flags=re.IGNORECASE):
+            if re.search(pattern, text, flags=re.IGNORECASE):
                 raise ValueError(f"prohibited suggestion pattern in {protocol['protocol_id']}")
 
 
@@ -412,7 +431,10 @@ def get_protocol(
     return {
         **protocol,
         "controls": ["pause", "resume", "stop"],
-        "stop_instruction": "Stop at any time by pressing Stop. No explanation is required.",
+        "stop_instruction": (
+            "End this session at any time. No explanation is required. Ending the session "
+            "stops the script and does not complete the remaining phases."
+        ),
         "consent_required": True,
         "claims": "Non-clinical guided preparation. Not hypnosis and not a treatment.",
     }

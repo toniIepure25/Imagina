@@ -56,7 +56,8 @@ async def update_session_status(
     status: str,
     started_at: datetime | None = None,
     ended_at: datetime | None = None,
-) -> None:
+    expected_status: tuple[str, ...] | None = None,
+) -> bool:
     db = await get_db()
     try:
         parts = ["status = ?"]
@@ -67,12 +68,17 @@ async def update_session_status(
         if ended_at:
             parts.append("ended_at = ?")
             params.append(ended_at.isoformat())
+        where = "session_id = ?"
         params.append(session_id)
-        await db.execute(
-            f"UPDATE sessions SET {', '.join(parts)} WHERE session_id = ?",
+        if expected_status:
+            where += f" AND status IN ({', '.join('?' for _ in expected_status)})"
+            params.extend(expected_status)
+        cursor = await db.execute(
+            f"UPDATE sessions SET {', '.join(parts)} WHERE {where}",
             params,
         )
         await db.commit()
+        return cursor.rowcount > 0
     finally:
         await db.close()
 

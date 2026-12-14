@@ -1,9 +1,11 @@
 """Request models for the unified IMAGINA platform API."""
 from __future__ import annotations
 
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from app.core.platform.json_bounds import bounded_json_mapping
 
 
 class _Strict(BaseModel):
@@ -14,33 +16,34 @@ class StageCompleteRequest(_Strict):
     stage_id: str = Field(min_length=2, max_length=60)
     decision: str | None = Field(default=None, max_length=80)
     note: str = Field(default="", max_length=500)
-    elapsed_seconds: int | None = Field(default=None, ge=0, le=86400)
+    elapsed_seconds: int | None = Field(default=None, ge=0, le=86400, strict=True)
 
 
 class PreparationStepRequest(_Strict):
     step_index: int = Field(ge=0, le=50)
-    comfort: int | None = Field(default=None, ge=0, le=10)
+    comfort: int | None = Field(default=None, ge=0, le=10, strict=True)
 
 
 class WorldPreviewRequest(_Strict):
     template_id: str = Field(min_length=2, max_length=60)
-    seed: int = Field(default=20261125, ge=-(2**31), le=2**31 - 1)
+    seed: int = Field(default=20261125, ge=-(2**31), le=2**31 - 1, strict=True)
     time_of_day: str | None = Field(default=None, max_length=40)
     weather: str | None = Field(default=None, max_length=40)
 
 
 class ApitWithdrawRequest(_Strict):
-    confirmation: str = Field(min_length=1, max_length=80)
+    confirmation: str = Field(min_length=1, max_length=100)
 
 
 class BranchWorldRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     name: str = Field(min_length=1, max_length=80)
     time_of_day: str = Field(min_length=1, max_length=32)
     weather: str = Field(min_length=1, max_length=32)
 
 
 class AuthoredWorldProp(_Strict):
+    object_id: str | None = Field(default=None, pattern=r"^authored-\d{2}$")
     kind: Literal[
         "wall",
         "window",
@@ -67,59 +70,71 @@ class AuthoredWorldProp(_Strict):
 
 
 class SaveWorldRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     name: str = Field(min_length=1, max_length=80)
     template_id: str = Field(min_length=2, max_length=60)
     seed: int = Field(default=20261125, ge=-(2**31), le=2**31 - 1)
-    time_of_day: str = Field(default="evening", max_length=40)
-    weather: str = Field(default="clear", max_length=40)
+    time_of_day: str = Field(default="evening", min_length=1, max_length=32)
+    weather: str = Field(default="clear", min_length=1, max_length=32)
     authored_props: list[AuthoredWorldProp] = Field(default_factory=list, max_length=8)
 
 
 class WorldBundleWorld(_Strict):
     name: str = Field(min_length=1, max_length=80)
     template_id: str = Field(min_length=2, max_length=60)
-    seed: int = Field(ge=-(2**31), le=2**31 - 1)
-    time_of_day: str = Field(min_length=1, max_length=40)
-    weather: str = Field(min_length=1, max_length=40)
+    seed: int = Field(ge=-(2**31), le=2**31 - 1, strict=True)
+    time_of_day: str = Field(min_length=1, max_length=32)
+    weather: str = Field(min_length=1, max_length=32)
     authored_props: list[AuthoredWorldProp] = Field(default_factory=list, max_length=8)
 
 
 class WorldBundle(_Strict):
     schema_version: Literal["imagina-world-bundle-v1"]
     world: WorldBundleWorld
-    exported_at: str | None = None
+    exported_at: str | None = Field(default=None, max_length=40)
+    revision: int | None = Field(default=None, ge=1, strict=True)
+    content_digest: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    updated_at: str | None = Field(default=None, max_length=40)
     provenance: dict[str, Any] | None = None
+
+    @field_validator("provenance")
+    @classmethod
+    def _bounded_provenance(cls, value: dict[str, Any] | None) -> dict[str, Any] | None:
+        return None if value is None else bounded_json_mapping(value, "provenance")
 
 
 class ImportWorldRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     bundle: WorldBundle
 
 
 class RenameWorldRequest(_Strict):
     name: str = Field(min_length=1, max_length=80)
+    expected_updated_at: str | None = Field(default=None, max_length=40)
 
 
 class RestoreWorldRevisionRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
-    revision: int = Field(ge=1, le=10_000)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
+    revision: int = Field(ge=1, le=10_000, strict=True)
+    expected_updated_at: str | None = Field(default=None, max_length=40)
 
 
 class EditWorldAtmosphereRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     time_of_day: str = Field(min_length=1, max_length=32)
     weather: str = Field(min_length=1, max_length=32)
+    expected_updated_at: str | None = Field(default=None, max_length=40)
 
 
 class EditWorldPropsRequest(_Strict):
-    user_id: str = Field(min_length=1, max_length=80)
+    user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     authored_props: list[AuthoredWorldProp] = Field(default_factory=list, max_length=8)
+    expected_updated_at: str | None = Field(default=None, max_length=40)
 
 
 class ProtocolPreviewRequest(_Strict):
     consent: dict[str, Any]
-    comfort_before: int = Field(default=6, ge=0, le=10)
+    comfort_before: int = Field(default=6, ge=0, le=10, strict=True)
 
 
 class ApitConsentIn(_Strict):
@@ -134,6 +149,7 @@ class ApitEnrollRequest(_Strict):
     expectation: int = Field(
         ge=1,
         le=7,
+        strict=True,
         description="Pre-assignment expected improvement, 1 none to 7 a great deal.",
     )
     consent: ApitConsentIn
@@ -142,10 +158,15 @@ class ApitEnrollRequest(_Strict):
 class ApitAssessmentRequest(_Strict):
     stage: str = Field(min_length=2, max_length=40)
     exercise_id: str = Field(min_length=2, max_length=60)
-    score: float = Field(ge=0.0, le=1.0)
-    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    score: float = Field(ge=0.0, le=1.0, strict=True)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0, strict=True)
     session_id: str | None = Field(default=None, max_length=80)
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("metadata")
+    @classmethod
+    def _bounded_metadata(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "metadata")
 
 
 class ApitTrialStartRequest(_Strict):
@@ -160,7 +181,12 @@ class ApitTrialStartRequest(_Strict):
 
 class ApitTrialAnswerRequest(_Strict):
     response: dict[str, Any]
-    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0, strict=True)
+
+    @field_validator("response")
+    @classmethod
+    def _bounded_response(cls, value: dict[str, Any]) -> dict[str, Any]:
+        return bounded_json_mapping(value, "response")
 
 
 class ApitAnalysisPlan(_Strict):
@@ -170,8 +196,10 @@ class ApitAnalysisPlan(_Strict):
     missing_data: str = Field(min_length=2, max_length=1000)
     multiplicity: str = Field(min_length=2, max_length=1000)
     exclusions: str = Field(min_length=2, max_length=1000)
-    planned_sample_per_arm: int | None = Field(default=None, ge=3, le=500)
-    interim_looks: list[int] = Field(default_factory=list, max_length=5)
+    planned_sample_per_arm: int | None = Field(default=None, ge=3, le=500, strict=True)
+    interim_looks: list[Annotated[int, Field(strict=True)]] = Field(
+        default_factory=list, max_length=5
+    )
 
     @model_validator(mode="after")
     def _validate_interim_plan(self) -> "ApitAnalysisPlan":
@@ -207,9 +235,9 @@ class ProtocolRegisterRequest(_Strict):
     user_id: str = Field(min_length=1, max_length=80, pattern=r"^[A-Za-z0-9_.:-]+$")
     contrast: str = Field(min_length=2, max_length=60)
     primary_dimension: str = Field(min_length=2, max_length=60)
-    sessions_per_arm: int = Field(ge=3, le=10)
-    retention_days: int = Field(ge=7, le=30)
-    seed: int = Field(default=20261126, ge=-(2**31), le=2**31 - 1)
+    sessions_per_arm: int = Field(ge=3, le=10, strict=True)
+    retention_days: int = Field(ge=7, le=30, strict=True)
+    seed: int = Field(default=20261126, ge=-(2**31), le=2**31 - 1, strict=True)
 
 
 class ProtocolAttachRequest(_Strict):
@@ -238,7 +266,7 @@ class ProtocolReviewRequest(_Strict):
 class AuthoredPreparationStep(_Strict):
     title: str = Field(min_length=3, max_length=60)
     narration: str = Field(min_length=20, max_length=600)
-    duration_seconds: int = Field(ge=10, le=120)
+    duration_seconds: int = Field(ge=10, le=120, strict=True)
 
 
 class AuthoredPreparationProtocolRequest(_Strict):
@@ -270,7 +298,9 @@ class CustomScenarioStage(_Strict):
     objective: str = Field(min_length=1, max_length=300)
     prompt: str = Field(min_length=1, max_length=300)
     decision_prompt: str = Field(default="", max_length=200)
-    options: list[str] = Field(default_factory=list, max_length=2)
+    options: list[Annotated[str, Field(min_length=1, max_length=60)]] = Field(
+        default_factory=list, max_length=2
+    )
     reaction_one: str = Field(default="", max_length=160)
     reaction_two: str = Field(default="", max_length=160)
 

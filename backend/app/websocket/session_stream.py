@@ -58,52 +58,68 @@ async def run_session_loop(
         await _emit(session_id, "session_error", {"message": "Session loop is already running"})
         return
 
-    if baseline is None:
-        baseline = await session_service.get_baseline(session_id)
+    session_state = {"self_report": None, "running": True, "stop_reason": None}
+    _session_states[session_id] = session_state
 
-    provider_id = "simulated.default"
+    def release() -> None:
+        if _session_states.get(session_id) is session_state:
+            _session_states.pop(session_id, None)
+
     try:
-        session_meta = await session_service.get_session(session_id)
-        provider_id = session_meta.signal_provider_id or provider_id
+        if baseline is None:
+            baseline = await session_service.get_baseline(session_id)
+
+        provider_id = "simulated.default"
+        try:
+            session_meta = await session_service.get_session(session_id)
+            provider_id = session_meta.signal_provider_id or provider_id
+        except Exception:
+            await _emit(session_id, "session_error", {"message": "Session metadata unavailable"})
+            release()
+            return
+
+        provider = get_provider(provider_id)
+        if provider is None:
+            await _emit(session_id, "session_error", {
+                "message": f"Signal provider {provider_id} is unavailable.",
+            })
+            release()
+            return
+
+        meta = provider.metadata()
+        if meta.get("window_collection_implemented") is False:
+            await _emit(session_id, "session_error", {
+                "message": f"Provider {provider_id} does not support window collection.",
+            })
+            release()
+            return
+
+        if meta.get("session_start_allowed") is False:
+            await _emit(session_id, "session_error", {
+                "message": meta.get("disabled_reason", f"Provider {provider_id} cannot run live sessions."),
+            })
+            release()
+            return
+
+        health = provider.health()
+        if health.get("session_start_allowed") is False:
+            await _emit(session_id, "session_error", {
+                "message": health.get("disabled_reason", f"Provider {provider_id} is not currently available."),
+            })
+            release()
+            return
+
+        await provider.start(session_id, scenario=scenario, seed=seed)
     except Exception:
-        pass
+        release()
+        raise
 
-    provider = get_provider(provider_id)
-    if provider is None:
-        provider = get_provider("simulated.default")
-    if provider is None:
-        await _emit(session_id, "session_error", {"message": "No signal provider available"})
-        return
-
-    meta = provider.metadata()
-    if meta.get("window_collection_implemented") is False:
-        await _emit(session_id, "session_error", {
-            "message": f"Provider {provider_id} does not support window collection.",
-        })
-        return
-
-    if meta.get("session_start_allowed") is False:
-        await _emit(session_id, "session_error", {
-            "message": meta.get("disabled_reason", f"Provider {provider_id} cannot run live sessions."),
-        })
-        return
-
-    health = provider.health()
-    if health.get("session_start_allowed") is False:
-        await _emit(session_id, "session_error", {
-            "message": health.get("disabled_reason", f"Provider {provider_id} is not currently available."),
-        })
-        return
-
-    await provider.start(session_id, scenario=scenario, seed=seed)
     feat_engine = FeatureEngine()
     state_est = StateEstimator()
     pid_iqi = PIDIQIEngine()
     curriculum = CurriculumManager(starting_level=1)
     safety = SafetyMonitor(max_duration_s=settings.max_session_duration_seconds)
     feedback_engine = FeedbackPolicyEngine()
-
-    _session_states[session_id] = {"self_report": None, "running": True, "stop_reason": None}
     start_time = utcnow()
 
     window_index = 0
@@ -180,7 +196,7 @@ async def run_session_loop(
                 )
                 pass
             await _emit(session_id, "session_stopped", {"reason": terminal_reason})
-        _session_states.pop(session_id, None)
+        release()
 
 
 def stop_session_loop(session_id: str, reason: str = "user_stop"):

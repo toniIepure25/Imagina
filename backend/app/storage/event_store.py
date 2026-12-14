@@ -50,12 +50,12 @@ async def list_events(
         if event_type:
             cursor = await db.execute(
                 "SELECT * FROM events WHERE session_id = ? AND event_type = ? "
-                "ORDER BY timestamp",
+                "ORDER BY timestamp, rowid",
                 (session_id, event_type),
             )
         else:
             cursor = await db.execute(
-                "SELECT * FROM events WHERE session_id = ? ORDER BY timestamp",
+                "SELECT * FROM events WHERE session_id = ? ORDER BY timestamp, rowid",
                 (session_id,),
             )
         rows = await cursor.fetchall()

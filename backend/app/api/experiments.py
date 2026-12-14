@@ -37,7 +37,12 @@ async def next_session(run_id: str, user_id: str | None = None):
 
 @router.post("/runs/{run_id}/attach-session", response_model=ExperimentRun)
 async def attach_session(run_id: str, data: ExperimentSessionAttach):
-    run = await experiment_service.attach_session(run_id, data.session_id, completed=data.completed)
+    try:
+        run = await experiment_service.attach_session(
+            run_id, data.session_id, completed=data.completed
+        )
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
     if not run:
         raise HTTPException(404, "Experiment run not found")
     return run

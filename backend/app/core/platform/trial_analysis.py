@@ -14,7 +14,9 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-REPORT_VERSION = "imagina-trial-analysis-v1"
+REPORT_VERSION = "imagina-trial-analysis-v2"
+CONFIDENCE_MAX = 10.0
+CALIBRATION_BINS = 5
 MAX_BOOTSTRAP = 20_000
 MIN_BOOTSTRAP = 100
 
@@ -49,6 +51,48 @@ def _bootstrap_ci(values: list[float], samples: int, rng: random.Random) -> list
     return [_percentile(means, 0.025), _percentile(means, 0.975)]
 
 
+def _calibration(pairs: list[tuple[float, float]]) -> dict[str, Any] | None:
+    """Descriptive confidence calibration on the 0-1 score scale.
+
+    Confidence is stored as an integer 0-10 and divided by 10 here. Brier score is
+    the mean squared difference between normalised confidence and score; ECE is the
+    sample-weighted mean absolute bin gap over five fixed bins. Neither is a
+    validated measure of metacognitive ability.
+    """
+    if not pairs:
+        return None
+    brier = statistics.fmean((confidence - score) ** 2 for confidence, score in pairs)
+    bins: list[list[tuple[float, float]]] = [[] for _ in range(CALIBRATION_BINS)]
+    for confidence, score in pairs:
+        index = min(int(confidence * CALIBRATION_BINS), CALIBRATION_BINS - 1)
+        bins[index].append((confidence, score))
+    ece = 0.0
+    populated = []
+    for index, bucket in enumerate(bins):
+        if not bucket:
+            continue
+        mean_confidence = statistics.fmean(item[0] for item in bucket)
+        mean_score = statistics.fmean(item[1] for item in bucket)
+        gap = abs(mean_confidence - mean_score)
+        ece += len(bucket) / len(pairs) * gap
+        populated.append(
+            {
+                "bin": f"{index / CALIBRATION_BINS:.1f}-{(index + 1) / CALIBRATION_BINS:.1f}",
+                "n": len(bucket),
+                "mean_confidence": round(mean_confidence, 4),
+                "mean_score": round(mean_score, 4),
+                "gap": round(gap, 4),
+            }
+        )
+    return {
+        "n": len(pairs),
+        "bins": CALIBRATION_BINS,
+        "brier_score": round(brier, 6),
+        "ece": round(ece, 6),
+        "reliability": populated,
+    }
+
+
 def _dimension_summary(
     values: list[float],
     rows: list[Mapping[str, Any]],
@@ -69,9 +113,16 @@ def _dimension_summary(
     phases: dict[str, int] = defaultdict(int)
     for row in rows:
         phases[str(row.get("phase") or "unknown")] += 1
+    calibration_pairs = []
+    for row in rows:
+        raw = _number(row.get("confidence"))
+        score = _number(row.get("score"))
+        if raw is not None and score is not None and 0.0 <= raw <= CONFIDENCE_MAX:
+            calibration_pairs.append((raw / CONFIDENCE_MAX, score))
     return {
         "observations": len(values),
         "mean_score": round(statistics.fmean(values), 6),
+        "calibration": _calibration(calibration_pairs),
         "median_score": round(statistics.median(values), 6),
         "sd_score": round(statistics.pstdev(values), 6) if len(values) > 1 else 0.0,
         "observed_min": round(min(values), 6),
@@ -102,8 +153,10 @@ def summarize_trials(
     invalid_scores = 0
     missing_confidence = 0
     invalid_latency = 0
+    invalid_confidence = 0
     phase_counts: dict[str, int] = defaultdict(int)
     grouped: dict[str, list[tuple[Mapping[str, Any], float]]] = defaultdict(list)
+    calibration_pairs: list[tuple[float, float]] = []
 
     for row in materialized:
         trial_id = str(row.get("trial_id") or "")
@@ -118,8 +171,13 @@ def summarize_trials(
         if score is None or not 0.0 <= score <= 1.0:
             invalid_scores += 1
             continue
-        if _number(row.get("confidence")) is None:
+        confidence = _number(row.get("confidence"))
+        if confidence is None:
             missing_confidence += 1
+        elif not 0.0 <= confidence <= CONFIDENCE_MAX:
+            invalid_confidence += 1
+        else:
+            calibration_pairs.append((confidence / CONFIDENCE_MAX, score))
         latency = _number(row.get("latency_ms"))
         if latency is not None and latency < 0:
             invalid_latency += 1
@@ -158,6 +216,11 @@ def summarize_trials(
         warnings.append(f"{missing_confidence} answered trial(s) lacked confidence.")
     if invalid_latency:
         warnings.append(f"{invalid_latency} answered trial(s) had a negative latency.")
+    if invalid_confidence:
+        warnings.append(
+            f"{invalid_confidence} answered trial(s) had confidence outside 0-10 and were "
+            "excluded from calibration."
+        )
     small = sorted(name for name, item in dimensions.items() if item["small_sample"])
     if small:
         warnings.append(
@@ -174,6 +237,7 @@ def summarize_trials(
                 for bound in _bootstrap_ci(all_values, bootstrap_samples, rng)
             ],
             "phases": dict(sorted(phase_counts.items())),
+            "calibration": _calibration(calibration_pairs),
         }
 
     return {
@@ -185,6 +249,10 @@ def summarize_trials(
             "interval": "95% percentile",
             "hypothesis_tests": False,
             "causal_inference": False,
+            "calibration": (
+                "Brier score and five-bin ECE between score and self-reported confidence/10; "
+                "descriptive only, not a validated metacognitive measure"
+            ),
         },
         "counts": {
             "rows_total": len(materialized),
@@ -193,6 +261,7 @@ def summarize_trials(
             "invalid_scores": invalid_scores,
             "missing_confidence": missing_confidence,
             "invalid_latency": invalid_latency,
+            "invalid_confidence": invalid_confidence,
             "duplicate_trial_ids": duplicate_ids,
             "dimensions": len(dimensions),
         },
@@ -250,6 +319,32 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         lines.append(
             f"| {name} | {item['observations']} | {item['mean_score']:.3f} | "
             f"{low:.3f}–{high:.3f} | {confidence} | {latency} |"
+        )
+    if report["overall"] and report["overall"]["calibration"]:
+        lines.extend(
+            [
+                "",
+                "## Confidence calibration",
+                "",
+                "Confidence is a 0-10 self-report divided by 10. Brier and ECE are descriptive",
+                "and are not validated metacognitive measures.",
+                "",
+                "| Dimension | Paired n | Brier (score) | ECE (5 bins) |",
+                "|---|---:|---:|---:|",
+            ]
+        )
+        for name, item in report["dimensions"].items():
+            calibration = item.get("calibration")
+            if calibration is None:
+                continue
+            lines.append(
+                f"| {name} | {calibration['n']} | {calibration['brier_score']:.3f} | "
+                f"{calibration['ece']:.3f} |"
+            )
+        overall_calibration = report["overall"]["calibration"]
+        lines.append(
+            f"| overall | {overall_calibration['n']} | {overall_calibration['brier_score']:.3f} | "
+            f"{overall_calibration['ece']:.3f} |"
         )
     if report["warnings"]:
         lines.extend(["", "## Warnings", ""])

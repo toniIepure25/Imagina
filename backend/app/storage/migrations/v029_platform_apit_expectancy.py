@@ -17,6 +17,16 @@ STATEMENTS = [
 
 
 async def upgrade(db) -> None:
-    for statement in STATEMENTS:
-        await db.execute(statement)
+    cursor = await db.execute("PRAGMA table_info(platform_apit_enrollments)")
+    columns = {row[1] for row in await cursor.fetchall()}
+    if "expectancy" not in columns:
+        await db.execute("ALTER TABLE platform_apit_enrollments ADD COLUMN expectancy INTEGER")
+    if "expectancy_prompt_version" not in columns:
+        await db.execute(
+            "ALTER TABLE platform_apit_enrollments ADD COLUMN expectancy_prompt_version TEXT"
+        )
+    await db.execute(
+        """CREATE INDEX IF NOT EXISTS idx_platform_apit_expectancy
+           ON platform_apit_enrollments(experiment_id, expectancy)"""
+    )
     await db.commit()
