@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { chromium, firefox, webkit } from "@playwright/test";
 
 const API = "http://127.0.0.1:8000/api/platform";
@@ -12,6 +13,21 @@ async function clickButton(page, name) {
 }
 
 async function answerCurrentTrial(page) {
+  const hideScene = page.getByRole("button", { name: /Hide scene and reconstruct/ });
+  if ((await hideScene.count()) > 0) {
+    await hideScene.first().click();
+    await page.locator("#reconstruction").waitFor();
+  }
+  const hideSequence = page.getByRole("button", { name: /Hide sequence and reconstruct/ });
+  if ((await hideSequence.count()) > 0) {
+    await hideSequence.first().click();
+    await page.locator("#sequence-answer").waitFor();
+  }
+  const hideStudy = page.getByRole("button", { name: /Hide study list and show probe/ });
+  if ((await hideStudy.count()) > 0) {
+    await hideStudy.first().click();
+    await page.getByRole("button", { name: "seen", exact: true }).waitFor();
+  }
   if ((await page.locator("#reconstruction").count()) > 0) {
     await page.locator("#reconstruction").fill("lantern: brass");
     return;
@@ -41,8 +57,31 @@ async function answerCurrentTrial(page) {
     await numbers.nth(1).fill("0");
     return;
   }
-  throw new Error("No recognized trial input on screen");
+  const visibleText = (await page.locator("body").innerText()).slice(0, 600);
+  throw new Error(`No recognized trial input on screen: ${visibleText}`);
 }
+
+async function assertSecurityHeaders(url, label) {
+  const response = await fetch(url);
+  assert.equal(response.status, 200, `${label} header probe returned ${response.status}`);
+  for (const [name, expected] of Object.entries({
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "x-frame-options": "DENY",
+    "permissions-policy": "camera=(), microphone=(), geolocation=()",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "x-permitted-cross-domain-policies": "none",
+  })) {
+    assert.equal(response.headers.get(name), expected, `${label} missing ${name}`);
+  }
+  if (label === "backend") {
+    assert.equal(response.headers.get("cache-control"), "no-store", `${label} missing cache-control`);
+  }
+}
+
+await assertSecurityHeaders("http://127.0.0.1:8000/api/health", "backend");
+await assertSecurityHeaders(`${BASE}/platform`, "frontend");
 
 const created = await fetch(`${API}/sessions`, {
   method: "POST",
@@ -55,7 +94,7 @@ const created = await fetch(`${API}/sessions`, {
       local_processing: true,
       non_clinical_acknowledgement: true,
       stop_control_acknowledgement: true,
-      optional_sensors: false,
+      optional_sensors: true,
     },
     seed: 20261125,
   }),
@@ -63,6 +102,10 @@ const created = await fetch(`${API}/sessions`, {
   assert.equal(response.status, 200, `create session returned ${response.status}`);
   return response.json();
 });
+
+const sessionProbe = await fetch(`${API}/sessions/${created.session.session_id}`);
+assert.equal(sessionProbe.status, 200, `session probe returned ${sessionProbe.status}`);
+assert.equal(sessionProbe.headers.get("cache-control"), "no-store", "session response missing cache-control");
 
 const browserName = process.env.IMAGINA_BROWSER ?? "chromium";
 const browserType = { chromium, firefox, webkit }[browserName];
@@ -104,6 +147,7 @@ await page.getByRole("heading", { name: /Adaptive Perception-to-Imagination/ }).
 await page.getByText("Enroll a local pseudonym").waitFor();
 assert.match(await page.locator("body").innerText(), /held out/i);
 
+const manifestBefore = await (await fetch(`${API}/apit/export/manifest`)).json();
 const apitParticipant = `e2e-${Date.now()}`;
 await page.getByPlaceholder("e.g. pilot-001").fill(apitParticipant);
 await page.getByLabel("Expected improvement before assignment").selectOption("6");
@@ -114,8 +158,13 @@ await page.getByText("Assigned condition").waitFor();
 await page.getByText(/expectancy 6\/7/).waitFor();
 assert.match(await page.locator("body").innerText(), /not offered/i);
 assert.match(await page.locator("body").innerText(), /interactive_perception/);
-await page.getByRole("button", { name: "Lock analysis plan" }).click();
-await page.getByText("Locked before data").waitFor();
+const lockPlan = page.getByRole("button", { name: "Lock analysis plan" });
+if (await lockPlan.count()) {
+  await lockPlan.click();
+  await page.getByText("Locked before data").waitFor();
+} else {
+  await page.getByText("Locked before data").waitFor();
+}
 assert.match(await page.locator("body").innerText(), /12 complete per arm/);
 assert.match(await page.locator("body").innerText(), /3, 6, 9 complete per arm/);
 await page.getByLabel("Stage").selectOption("retention");
@@ -135,6 +184,7 @@ await page.getByText(`Linked session ${created.session.session_id}`).waitFor();
 
 for (let index = 0; index < 3; index += 1) {
   const sequence = await page.getByTestId("apit-sequence").innerText();
+  await page.getByRole("button", { name: /Hide sequence and reconstruct/ }).click();
   await page.getByLabel("Symbol sequence").fill(sequence);
   await page.getByRole("button", { name: /^Submit trial$/ }).click();
   await page.getByText(/Trial score:/).waitFor();
@@ -157,7 +207,10 @@ const trialCsvLines = trialCsv.trim().split(/\r?\n/);
 assert.match(trialCsvLines[0], /^experiment_id,participant_id,/);
 assert.ok(trialCsvLines[0].split(",").includes("response_json"));
 assert.ok(!trialCsvLines[0].split(",").includes("answer"));
-assert.equal(trialCsvLines.length, 5);
+const participantRows = trialCsvLines
+  .slice(1)
+  .filter((line) => line.split(",")[1] === apitParticipant);
+assert.equal(participantRows.length, 4);
 
 await page.getByRole("button", { name: "Check analysis readiness" }).click();
 await page.getByText(/enrolled \d+/).waitFor();
@@ -173,10 +226,15 @@ const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 assert.equal(manifest.schema_version, "imagina-apit-manifest-v1");
 assert.match(manifest.export_digest, /^[a-f0-9]{64}$/);
 assert.match(manifest.protocol_digest, /^[a-f0-9]{64}$/);
-assert.equal(manifest.counts.trials, 4);
-assert.equal(manifest.counts.linked_sessions, 1);
-await page.getByRole("button", { name: "Create local signing key" }).click();
-await page.getByText(/Created local signing key/).waitFor();
+assert.equal(manifest.counts.trials, manifestBefore.counts.trials + 4);
+assert.equal(manifest.counts.linked_sessions, manifestBefore.counts.linked_sessions + 1);
+const createSigningKey = page.getByRole("button", { name: "Create local signing key" });
+if (await createSigningKey.count()) {
+  await createSigningKey.click();
+  await page.getByText(/Created local signing key/).waitFor();
+} else {
+  await page.getByRole("button", { name: "Download signed manifest" }).waitFor();
+}
 const [signedDownload] = await Promise.all([
   page.waitForEvent("download"),
   page.getByRole("button", { name: "Download signed manifest" }).click(),
@@ -193,6 +251,8 @@ await page.getByRole("button", { name: "Run simulated recovery" }).click();
 await page.getByText("Simulated pipeline recovery").waitFor();
 assert.match(await page.locator("body").innerText(), /Synthetic only/);
 assert.match(await page.locator("body").innerText(), /Pipeline sanity check only/);
+assert.match(await page.locator("body").innerText(), /Intervals containing zero/);
+assert.doesNotMatch(await page.locator("body").innerText(), /NaN/);
 const balance = page.getByRole("table", {
   name: /Descriptive baseline and expectancy balance/,
 });
@@ -398,6 +458,8 @@ await page.getByText(new RegExp(`Erased ${author}`)).waitFor();
 await page.goto(`${BASE}/platform/session/${created.session.session_id}`, { waitUntil: "networkidle" });
 await page.getByRole("heading", { name: "UI end-to-end rehearsal check" }).waitFor();
 
+const hideScene = page.getByRole("button", { name: /Hide scene and reconstruct/ });
+if (await hideScene.count()) await hideScene.click();
 await page.locator("#reconstruction").fill("lantern: brass\nwindow: tall");
 await clickButton(page, /Submit trial/);
 await page.getByText(/Score \d+%/).waitFor();
@@ -421,10 +483,20 @@ await page.getByText("Pacer stopped").first().waitFor();
 
 for (let index = 0; index < 6; index += 1) {
   const step = page.getByRole("button", { name: /Mark step complete/ });
-  if ((await step.count()) === 0) break;
+  if ((await step.count()) === 0 || !(await step.first().isVisible())) break;
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().includes("/preparation/steps") &&
+      response.request().method() === "POST" &&
+      response.ok(),
+    { timeout: 15000 },
+  );
   await step.first().click();
+  await saved;
   await page.waitForTimeout(400);
 }
+await page.reload({ waitUntil: "networkidle" });
+await page.getByRole("button", { name: /Continue to experience/i }).first().waitFor();
 await clickButton(page, /Continue to experience/i);
 await page.getByRole("button", { name: /Complete stage/ }).first().waitFor();
 await page.getByText("Cast · scripted reactions").waitFor();
@@ -467,6 +539,9 @@ const followup = page.getByRole("button", { name: /Complete follow-up/ });
 await followup.first().waitFor({ timeout: 8000 }).catch(() => undefined);
 if ((await followup.count()) > 0) {
   await page.getByRole("button", { name: "Load retention scene" }).click();
+  await page.getByRole("button", { name: "Hide scene and reconstruct" }).waitFor();
+  await page.locator("#retention-reconstruction").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: "Hide scene and reconstruct" }).click();
   await page.locator("#retention-reconstruction").waitFor();
   await page.locator("#retention-reconstruction").fill("lantern: brass\nwindow: tall");
   await page.getByRole("button", { name: "Submit retention reconstruction" }).click();
@@ -474,6 +549,9 @@ if ((await followup.count()) > 0) {
   const parallel = page.getByRole("button", { name: /Add an optional parallel form/ });
   if ((await parallel.count()) > 0) {
     await parallel.click();
+    await page.getByRole("button", { name: "Hide second scene and reconstruct" }).waitFor();
+    await page.locator("#retention-two-reconstruction").waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Hide second scene and reconstruct" }).click();
     await page.locator("#retention-two-reconstruction").waitFor();
     await page.locator("#retention-two-reconstruction").fill("lantern: brass\nwindow: tall");
     await page.getByRole("button", { name: "Submit parallel reconstruction" }).click();
@@ -526,7 +604,7 @@ if (fatalErrors.length) console.error("CONSOLE ERRORS: " + fatalErrors.join(" | 
 assert.equal(fatalErrors.length, 0, `console errors: ${fatalErrors.join(" | ")}`);
 
 await page.screenshot({
-  path: "D:\\ComputaCenter\\Imagina\\docs\\platform\\assets\\platform-complete.png",
+  path: fileURLToPath(new URL("../../docs/platform/assets/platform-complete.png", import.meta.url)),
   fullPage: true,
 });
 
@@ -776,6 +854,7 @@ await page.goto(`${BASE}/platform/progress`, { waitUntil: "networkidle" });
 await page.getByLabel("Local pseudonym").fill("e2e-ui-user");
 await page.getByRole("button", { name: "Load progress" }).click();
 await page.getByRole("heading", { name: "Dimension estimates" }).waitFor();
+assert.doesNotMatch(await page.locator("body").innerText(), /exact 95% interval/i);
 await page.getByRole("heading", { name: "Practice rhythm" }).waitFor();
 await page.getByText(/spacing-v1 · heuristic/).waitFor();
 await page.getByText("Suggested next").waitFor();
@@ -792,7 +871,7 @@ await page.getByRole("link", { name: "Timeline" }).first().click();
 await page.getByRole("heading", { name: "Event replay" }).waitFor();
 await page.getByText("Step 1 of", { exact: false }).waitFor();
 assert.match(await page.locator("body").innerText(), /Session created/);
-await page.getByRole("button", { name: "Next" }).click();
+await page.getByRole("button", { name: "Next", exact: true }).click();
 await page.getByText("Step 2 of", { exact: false }).waitFor();
 
 await page.goto(`${BASE}/platform/session/${created.session.session_id}`, { waitUntil: "networkidle" });
@@ -807,10 +886,34 @@ assert.ok(timedStages.length > 0);
 assert.ok(timedStages[0].payload.elapsed_seconds >= 1);
 
 await page.goto(`${BASE}/platform/sensors`, { waitUntil: "networkidle" });
-await page.getByLabel("Session ID").fill(created.session.session_id);
+const sensorSession = await fetch(`${API}/sessions`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    user_id: "e2e-ui-user",
+    workflow_id: "imagination_training",
+    goal: "Sensor replay attachment check",
+    consent: {
+      local_processing: true,
+      non_clinical_acknowledgement: true,
+      stop_control_acknowledgement: true,
+      optional_sensors: true,
+    },
+    seed: 20261125,
+  }),
+}).then((response) => {
+  assert.equal(response.status, 200, `create sensor session returned ${response.status}`);
+  return response.json();
+});
+await page.getByLabel("Session ID").fill(sensorSession.session.session_id);
 await page.getByRole("button", { name: "Load synthetic example" }).click();
 await page.getByRole("button", { name: "Import replay windows" }).click();
-await page.getByText("3 windows recorded").waitFor();
+await page
+  .getByText("3 windows recorded")
+  .waitFor({ timeout: 5000 })
+  .catch(async () => {
+    throw new Error(`sensor import failed: ${(await page.locator("body").innerText()).slice(0, 800)}`);
+  });
 assert.match(await page.locator("body").innerText(), /eye_tracking · oculomotor · simulated/);
 await page.getByText(/usable 100%/).waitFor();
 assert.match(await page.locator("body").innerText(), /Descriptive only/);

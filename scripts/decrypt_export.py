@@ -12,6 +12,7 @@ import getpass
 import json
 import os
 import sys
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,8 @@ from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ENVELOPE_VERSION = "imagina-encrypted-export-v1"
 MIN_PASSPHRASE_LENGTH = 12
+MIN_ITERATIONS = 200_000
+MAX_ITERATIONS = 1_000_000
 
 
 def _decode(value: Any, field: str) -> bytes:
@@ -44,11 +47,19 @@ def decrypt(envelope: dict[str, Any], passphrase: str) -> dict[str, Any]:
     if envelope.get("kdf") != "PBKDF2-HMAC-SHA256":
         raise ValueError("unsupported key derivation function")
     iterations = envelope.get("iterations")
-    if not isinstance(iterations, int) or iterations < 100_000:
+    if not isinstance(iterations, int) or iterations < MIN_ITERATIONS:
         raise ValueError("PBKDF2 iterations are missing or too low")
+    if iterations > MAX_ITERATIONS:
+        raise ValueError("PBKDF2 iterations exceed the supported maximum")
     salt = _decode(envelope.get("salt"), "salt")
     iv = _decode(envelope.get("iv"), "iv")
     ciphertext = _decode(envelope.get("ciphertext"), "ciphertext")
+    if len(salt) < 16:
+        raise ValueError("salt must be at least 16 bytes")
+    if len(iv) != 12:
+        raise ValueError("iv must be 12 bytes")
+    if len(ciphertext) < 16:
+        raise ValueError("ciphertext is too short")
     key = PBKDF2HMAC(
         algorithm=hashes.SHA256(),
         length=32,
@@ -63,6 +74,20 @@ def decrypt(envelope: dict[str, Any], passphrase: str) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("decrypted content is not a JSON object")
     return value
+
+
+def _write_private(path: Path, text: str) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0)
+    descriptor = os.open(path, flags, 0o600)
+    with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+        from app.core.platform.file_permissions import restrict_to_owner
+
+        restrict_to_owner(path)
+    except (ImportError, OSError):
+        pass
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -97,9 +122,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 3
-    temporary = destination.with_suffix(f"{destination.suffix}.tmp")
-    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(destination)
+    temporary = destination.with_name(f".{destination.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        _write_private(temporary, json.dumps(value, indent=2, ensure_ascii=False))
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
     print(
         f"Decrypted {source.name} -> {destination.name}. "
         "The local database remains unencrypted.",

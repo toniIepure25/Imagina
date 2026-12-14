@@ -114,6 +114,7 @@ results/.c3_strict_replay_checkpoint.pkl
 # Local pytest temp root (Windows ACL workaround)
 .pytest_tmp/
 .pytest_tmp2/
+.pytest-tmp-*/
 
 # Local agent scratch space
 .codex-tmp/

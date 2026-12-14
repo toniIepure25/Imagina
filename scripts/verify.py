@@ -23,6 +23,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -79,16 +80,18 @@ class Runner:
         if env:
             merged.update(env)
         try:
-            proc = subprocess.run(
-                cmd,
-                cwd=str(cwd),
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=merged,
-            )
+            with tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace") as output_file:
+                proc = subprocess.run(
+                    cmd,
+                    cwd=str(cwd),
+                    stdout=output_file,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    timeout=timeout,
+                    env=merged,
+                )
+                output_file.seek(0)
+                output = output_file.read()
         except FileNotFoundError:
             detail = f"command not found: {cmd[0]}"
             self.record(name, "fail" if (self.ci and critical_in_ci) else "skip", detail)
@@ -97,7 +100,6 @@ class Runner:
             self.record(name, "fail", f"timed out after {timeout}s")
             return False
         elapsed = time.monotonic() - started
-        output = (proc.stdout or "") + (proc.stderr or "")
         if proc.returncode == 0:
             self.record(name, "pass", seconds=elapsed)
             return True
@@ -199,6 +201,12 @@ def frontend_checks(runner: Runner, mode: str) -> None:
         runner.record("frontend", "fail" if runner.ci else "skip", "node_modules missing; run npm ci")
         return
 
+    runner.run(
+        "lockfile sync",
+        [find_python(), str(ROOT / "scripts" / "check_frontend_lock.py")],
+        cwd=ROOT,
+        timeout=60,
+    )
     runner.run("eslint", [npm, "run", "lint"], cwd=FRONTEND, timeout=600)
     runner.run("tsc", [npm, "run", "typecheck"], cwd=FRONTEND, timeout=600)
     runner.run("vitest", [npm, "run", "test"], cwd=FRONTEND, timeout=900)

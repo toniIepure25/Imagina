@@ -1,7 +1,8 @@
 """Generate a CycloneDX 1.5 software bill of materials for IMAGINA.
 
 The SBOM covers declared direct Python dependencies and every production package in the frontend
-lockfile. It is an inventory, not a security audit or a claim of licence compliance.
+lockfile, with licence metadata where the package declares it. It is an inventory, not a security
+audit, a transitive resolution, or a claim of licence compliance.
 """
 from __future__ import annotations
 
@@ -29,6 +30,23 @@ def _project(root: Path) -> dict[str, Any]:
         return tomllib.load(handle)["project"]
 
 
+def _python_license(name: str) -> str | None:
+    try:
+        meta = metadata.metadata(name)
+    except metadata.PackageNotFoundError:
+        return None
+    expression = meta.get("License-Expression")
+    if expression:
+        return expression
+    declared = meta.get("License")
+    if declared and len(declared) <= 120 and "\n" not in declared:
+        return declared
+    for classifier in meta.get_all("Classifier") or []:
+        if classifier.startswith("License :: OSI Approved ::"):
+            return classifier.rsplit("::", 1)[-1].strip()
+    return None
+
+
 def _python_components(root: Path) -> list[dict[str, Any]]:
     components = []
     for requirement in _project(root).get("dependencies", []):
@@ -43,20 +61,22 @@ def _python_components(root: Path) -> list[dict[str, Any]]:
                 f"declared Python dependency is not installed: {name}"
             ) from exc
         purl = f"pkg:pypi/{name.lower().replace('_', '-')}@{version}"
-        components.append(
-            {
-                "type": "library",
-                "bom-ref": purl,
-                "name": name,
-                "version": version,
-                "purl": purl,
-                "scope": "required",
-                "properties": [
-                    {"name": "imagina:ecosystem", "value": "python"},
-                    {"name": "imagina:declared", "value": requirement},
-                ],
-            }
-        )
+        component = {
+            "type": "library",
+            "bom-ref": purl,
+            "name": name,
+            "version": version,
+            "purl": purl,
+            "scope": "required",
+            "properties": [
+                {"name": "imagina:ecosystem", "value": "python"},
+                {"name": "imagina:declared", "value": requirement},
+            ],
+        }
+        license_name = _python_license(name)
+        if license_name:
+            component["licenses"] = [{"license": {"name": license_name}}]
+        components.append(component)
     return components
 
 
@@ -68,6 +88,27 @@ def _npm_integrity(value: str | None) -> list[dict[str, str]]:
     except ValueError:
         return []
     return [{"alg": "SHA-512", "content": digest.hex()}]
+
+
+def _npm_license(root: Path, package_path: str, package: dict[str, Any]) -> str | None:
+    declared = package.get("license")
+    if isinstance(declared, str) and declared:
+        return declared
+    if isinstance(declared, dict) and declared.get("type"):
+        return str(declared["type"])
+    manifest = root / "frontend" / package_path / "package.json"
+    if not manifest.is_file():
+        return None
+    try:
+        installed = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    value = installed.get("license")
+    if isinstance(value, str) and value:
+        return value
+    if isinstance(value, dict) and value.get("type"):
+        return str(value["type"])
+    return None
 
 
 def _npm_components(root: Path) -> list[dict[str, Any]]:
@@ -92,6 +133,9 @@ def _npm_components(root: Path) -> list[dict[str, Any]]:
             "scope": "required",
             "properties": [{"name": "imagina:ecosystem", "value": "npm"}],
         }
+        license_name = _npm_license(root, path, package)
+        if license_name:
+            component["licenses"] = [{"license": {"name": license_name}}]
         hashes = _npm_integrity(package.get("integrity"))
         if hashes:
             component["hashes"] = hashes
