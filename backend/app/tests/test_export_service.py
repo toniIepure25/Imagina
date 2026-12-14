@@ -203,3 +203,11 @@ class TestExportValidator:
                 assert row["data_classification"] == "synthetic"
             finally:
                 await db.close()
+
+
+def test_csv_cell_neutralizes_formula_prefixes():
+    from app.research.export_service import _csv_cell
+
+    assert _csv_cell("=SUM(1,1)") == "'=SUM(1,1)"
+    assert _csv_cell("participant") == "participant"
+    assert _csv_cell(None) is None

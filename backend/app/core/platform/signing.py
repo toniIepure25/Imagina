@@ -17,8 +17,10 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from app.core.config import settings
+from app.core.platform.file_permissions import restrict_to_owner
 
 KEY_ENV = "IMAGINA_SIGNING_KEY_PATH"
+SIGNATURE_SCOPE = "every manifest field except this signature object"
 
 
 def key_path() -> Path:
@@ -67,10 +69,7 @@ def create_key(replace_existing: bool = False) -> dict[str, Any]:
     if path.exists() and not replace_existing:
         return {**key_info(), "created": False}
     path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(path.parent, 0o700)
-    except OSError:
-        pass
+    restrict_to_owner(path.parent, directory=True)
     private = Ed25519PrivateKey.generate()
     pem = private.private_bytes(
         encoding=serialization.Encoding.PEM,
@@ -86,10 +85,7 @@ def create_key(replace_existing: bool = False) -> dict[str, Any]:
         temporary.unlink(missing_ok=True)
         raise
     os.replace(temporary, path)
-    try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+    restrict_to_owner(path)
     return {
         **key_info(),
         "created": True,
@@ -126,11 +122,22 @@ def verify_signature(payload: dict[str, Any], signature: dict[str, Any]) -> dict
                 "reason": "key_id does not match the embedded public key",
                 "key_id": actual,
             }
+        if signature.get("algorithm") != "Ed25519":
+            return {"valid": False, "reason": "unsupported signature algorithm", "key_id": actual}
+        if signature.get("scope") != SIGNATURE_SCOPE:
+            return {"valid": False, "reason": "signature scope is not recognized", "key_id": actual}
+        digest = hashlib.sha256(_canonical(payload)).hexdigest()
+        if signature.get("signed_digest") != digest:
+            return {
+                "valid": False,
+                "reason": "signed digest does not match the verified payload",
+                "key_id": actual,
+            }
         return {
             "valid": True,
             "reason": "signature matches the stored fields",
             "key_id": actual,
-            "signed_digest": hashlib.sha256(_canonical(payload)).hexdigest(),
+            "signed_digest": digest,
         }
     except Exception:
         return {
@@ -167,7 +174,7 @@ def sign_manifest(payload: dict[str, Any]) -> dict[str, Any]:
             "public_key": public_pem.decode("ascii"),
             "signed_digest": hashlib.sha256(canonical).hexdigest(),
             "signature": base64.b64encode(signature).decode("ascii"),
-            "scope": "every manifest field except this signature object",
+            "scope": SIGNATURE_SCOPE,
             "note": (
                 "Self-generated local signature. It proves integrity relative to this public key, "
                 "not authorship, identity, time, or external registration."

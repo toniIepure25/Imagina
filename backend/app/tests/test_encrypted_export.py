@@ -4,6 +4,8 @@ from __future__ import annotations
 import base64
 import importlib.util
 import json
+import os
+import stat
 import uuid
 from pathlib import Path
 
@@ -60,8 +62,22 @@ def test_rejects_wrong_passphrase_and_modified_envelope():
         decrypt_export.decrypt({**envelope, "aad": "another-version"}, PASSPHRASE)
     with pytest.raises(ValueError, match="iterations"):
         decrypt_export.decrypt({**envelope, "iterations": 1000}, PASSPHRASE)
+    with pytest.raises(ValueError, match="supported maximum"):
+        decrypt_export.decrypt({**envelope, "iterations": 1_000_001}, PASSPHRASE)
     with pytest.raises(ValueError, match="base64"):
         decrypt_export.decrypt({**envelope, "iv": "not base64"}, PASSPHRASE)
+    with pytest.raises(ValueError, match="salt must be at least"):
+        decrypt_export.decrypt(
+            {**envelope, "salt": base64.b64encode(b"short").decode("ascii")}, PASSPHRASE
+        )
+    with pytest.raises(ValueError, match="iv must be 12 bytes"):
+        decrypt_export.decrypt(
+            {**envelope, "iv": base64.b64encode(b"short").decode("ascii")}, PASSPHRASE
+        )
+    with pytest.raises(ValueError, match="ciphertext is too short"):
+        decrypt_export.decrypt(
+            {**envelope, "ciphertext": base64.b64encode(b"short").decode("ascii")}, PASSPHRASE
+        )
 
 
 def test_cli_writes_decrypted_json(monkeypatch):
@@ -74,4 +90,7 @@ def test_cli_writes_decrypted_json(monkeypatch):
     assert decrypt_export.main([str(source)]) == 0
     output = root / "export.imagina-enc.decrypted.json"
     assert json.loads(output.read_text(encoding="utf-8")) == payload
+    assert not list(root.glob(".*.tmp"))
+    if os.name == "posix":
+        assert stat.S_IMODE(output.stat().st_mode) & 0o077 == 0
     assert decrypt_export.main([str(source)]) == 3

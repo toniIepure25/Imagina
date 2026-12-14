@@ -369,6 +369,12 @@ async def _persist_export_record(
         logger.warning("Could not persist export_runs record", exc_info=True)
 
 
+def _csv_cell(value):
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 async def _export_table(
     db: aiosqlite.Connection,
     staging_dir: str,
@@ -389,7 +395,7 @@ async def _export_table(
         writer = csv.writer(f)
         writer.writerow(cols)
         for row in rows:
-            writer.writerow(list(row))
+            writer.writerow([_csv_cell(value) for value in row])
 
     return len(rows)
 

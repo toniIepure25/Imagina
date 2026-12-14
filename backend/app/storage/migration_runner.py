@@ -7,7 +7,10 @@ Each migration is a module in app.storage.migrations with:
 
 Migrations are applied in VERSION order. The schema_version table
 tracks which versions have been applied. A migration that fails
-does not advance the version.
+does not advance the version, and schema objects it newly created are
+removed so the migration can be retried; altered or dropped existing
+objects raise MigrationRollbackError because they cannot be reconstructed
+safely.
 
 Before a non-empty database is upgraded, a consistent copy is written
 with VACUUM INTO under <db_dir>/backups/. If that copy fails, the
@@ -68,7 +71,60 @@ _MIGRATION_MODULES = [
     "app.storage.migrations.v036_platform_authorization_signatures",
     "app.storage.migrations.v037_platform_protocol_sessions",
     "app.storage.migrations.v038_apit_trial_session",
+    "app.storage.migrations.v039_apit_withdrawal_slots",
+    "app.storage.migrations.v040_apit_unique_trial_index",
+    "app.storage.migrations.v041_apit_unique_stage_assessment",
+    "app.storage.migrations.v042_world_restore_provenance",
 ]
+
+class MigrationRollbackError(RuntimeError):
+    """Raised when a failed migration left schema changes that could not be undone."""
+
+
+def _quote_identifier(value: str) -> str:
+    return '"' + value.replace('"', '""') + '"'
+
+
+async def _schema_objects(db: aiosqlite.Connection) -> dict[tuple[str, str], str]:
+    cursor = await db.execute(
+        """SELECT type, name, COALESCE(sql, '') FROM sqlite_master
+           WHERE name NOT LIKE 'sqlite_%'"""
+    )
+    try:
+        rows = await cursor.fetchall()
+    finally:
+        await cursor.close()
+    return {(str(row[0]), str(row[1])): str(row[2]) for row in rows}
+
+
+async def _undo_created_schema(
+    db: aiosqlite.Connection, before: dict[tuple[str, str], str]
+) -> None:
+    """Drop objects created by a failed migration so it can be retried.
+
+    SQLite DDL is not reliably transactional under the legacy isolation mode used by
+    aiosqlite; a migration that fails after ``CREATE TABLE`` can leave the object behind
+    even after ``rollback()``. Newly created objects are safe to drop because the
+    migration never committed its version. Existing objects that were dropped or altered
+    cannot be reconstructed here, so the caller fails closed instead of silently retrying.
+    """
+    after = await _schema_objects(db)
+    created = sorted(set(after) - set(before), key=lambda item: (item[0], item[1]))
+    order = {"trigger": 0, "index": 1, "view": 2, "table": 3}
+    for object_type, name in sorted(created, key=lambda item: order.get(item[0], 4)):
+        await db.execute(f"DROP {object_type.upper()} IF EXISTS {_quote_identifier(name)}")
+    await db.commit()
+
+    remaining = await _schema_objects(db)
+    lost = sorted(set(before) - set(remaining))
+    changed = sorted(key for key in set(before) & set(remaining) if before[key] != remaining[key])
+    still_created = sorted(set(remaining) - set(before))
+    if lost or changed or still_created:
+        raise MigrationRollbackError(
+            "failed migration left schema changes that could not be undone: "
+            f"missing={lost} altered={changed} extra={still_created}"
+        )
+
 
 _VERSION_TABLE = """
 CREATE TABLE IF NOT EXISTS schema_version (
@@ -189,6 +245,11 @@ async def run_migrations(db: aiosqlite.Connection) -> int:
     await _ensure_version_table(db)
     current = await _current_version(db)
     target = latest_version()
+    if current > target:
+        raise RuntimeError(
+            f"database schema v{current:03d} is newer than this application "
+            f"(v{target:03d}); refusing to start"
+        )
     if current < target and await _has_user_tables(db):
         await backup_before_migration(db, current=current, target=target)
     applied = 0
@@ -202,6 +263,7 @@ async def run_migrations(db: aiosqlite.Connection) -> int:
             continue
 
         logger.info("Applying migration v%03d: %s", version, description)
+        before = await _schema_objects(db)
         try:
             await mod.upgrade(db)
             await db.execute(
@@ -214,6 +276,14 @@ async def run_migrations(db: aiosqlite.Connection) -> int:
         except Exception:
             logger.exception("Migration v%03d FAILED — rolling back", version)
             await db.rollback()
+            try:
+                await _undo_created_schema(db, before)
+            except MigrationRollbackError:
+                raise
+            except Exception as cleanup_error:
+                raise MigrationRollbackError(
+                    f"migration v{version:03d} failed and its partial schema could not be removed"
+                ) from cleanup_error
             raise
 
     final = await _current_version(db)

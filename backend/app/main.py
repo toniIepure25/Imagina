@@ -1,8 +1,11 @@
 import asyncio
+import math
+import re
 import sqlite3
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
@@ -32,9 +35,13 @@ from app.api.state import router as state_router
 from app.api.synthetic_runtime import router as synthetic_runtime_router
 from app.api.tasks import router as tasks_router
 from app.api.users import router as users_router
+from app.core.body_limit import BodySizeLimitMiddleware
 from app.core.config import settings
+from app.core.errors import SessionNotFoundError
+from app.core.platform.db_security import enforce_database_encryption_policy
 from app.core.platform.errors import PlatformError
 from app.services import replay_service, session_service
+from app.services.signal_simulator import SCENARIOS
 from app.storage.database import init_db
 from app.websocket.manager import ws_manager
 from app.websocket.session_stream import (
@@ -47,6 +54,7 @@ from app.websocket.session_stream import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    enforce_database_encryption_policy()
     await init_db()
     from app.api.synthetic_runtime import recover_interrupted_runs
     await recover_interrupted_runs()
@@ -79,6 +87,36 @@ app.add_middleware(
     TrustedHostMiddleware,
     allowed_hosts=[host.strip() for host in settings.allowed_hosts.split(",") if host.strip()],
 )
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=2_000_000)
+
+
+@app.middleware("http")
+async def reject_unsafe_resource_paths(request, call_next):
+    path = request.url.path
+    unsafe = "\x00" in path or "\\" in path
+    if not unsafe:
+        for segment in path.split("/"):
+            if segment in {".", ".."} or re.match(r"^[A-Za-z]:", segment):
+                unsafe = True
+                break
+    if unsafe:
+        return JSONResponse({"detail": "unsafe resource path"}, status_code=400)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def local_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+    response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+    response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
+    if request.url.path.startswith("/api/"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
 
 
 @app.middleware("http")
@@ -119,6 +157,21 @@ app.include_router(platform_router)
 app.add_exception_handler(sqlite3.Error, storage_error_handler)
 
 
+def _finite_error_value(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    if isinstance(value, dict):
+        return {key: _finite_error_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite_error_value(item) for item in value]
+    return value
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error_handler(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": _finite_error_value(exc.errors())})
+
+
 @app.exception_handler(PlatformError)
 async def platform_error_handler(request: Request, exc: PlatformError):
     return JSONResponse(
@@ -129,6 +182,13 @@ async def platform_error_handler(request: Request, exc: PlatformError):
 
 @app.websocket("/ws/sessions/{session_id}")
 async def websocket_session(ws: WebSocket, session_id: str):
+    allowed_origins = {
+        origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()
+    }
+    origin = ws.headers.get("origin")
+    if origin is not None and origin not in allowed_origins:
+        await ws.close(code=1008)
+        return
     await ws_manager.connect(session_id, ws)
     loop_task: asyncio.Task | None = None
     try:
@@ -144,12 +204,40 @@ async def websocket_session(ws: WebSocket, session_id: str):
                         {"message": "Session loop is already running"},
                     )
                     continue
-                session = await session_service.get_session(session_id)
+                if replay_service.is_replay_running(session_id):
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": "Replay is already running"},
+                    )
+                    continue
+                try:
+                    session = await session_service.get_session(session_id)
+                except SessionNotFoundError:
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": "Session not found"},
+                    )
+                    continue
                 scenario = data.get("scenario") or session.scenario or "improving_user"
+                if not isinstance(scenario, str) or scenario not in SCENARIOS:
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": f"Unknown scenario: {scenario}"},
+                    )
+                    continue
                 seed = data.get("seed", 42)
-                baseline = data.get("baseline")
+                if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2_147_483_647:
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": "seed must be an integer between 0 and 2147483647"},
+                    )
+                    continue
                 loop_task = asyncio.create_task(
-                    run_session_loop(session_id, scenario, seed, baseline)
+                    run_session_loop(session_id, scenario, seed)
                 )
 
             elif msg_type == "self_report":
@@ -159,9 +247,23 @@ async def websocket_session(ws: WebSocket, session_id: str):
                 stop_session_loop(session_id)
 
             elif msg_type == "start_replay":
+                if is_session_loop_running(session_id) or replay_service.is_replay_running(session_id):
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": "A session or replay is already running"},
+                    )
+                    continue
                 speed = data.get("speed", 1.0)
+                if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not 0.1 <= float(speed) <= 10:
+                    await ws_manager.send(
+                        session_id,
+                        "session_error",
+                        {"message": "speed must be a number between 0.1 and 10"},
+                    )
+                    continue
                 loop_task = asyncio.create_task(
-                    replay_service.replay_to_websocket(session_id, speed)
+                    replay_service.replay_to_websocket(session_id, float(speed))
                 )
 
             elif msg_type == "pause_replay":
@@ -185,8 +287,9 @@ async def websocket_session(ws: WebSocket, session_id: str):
     except Exception:
         pass
     finally:
-        stop_session_loop(session_id, reason="disconnect")
-        replay_service.stop_replay(session_id)
-        ws_manager.disconnect(session_id)
+        if ws_manager.is_current(session_id, ws):
+            stop_session_loop(session_id, reason="disconnect")
+            replay_service.stop_replay(session_id)
+        ws_manager.disconnect(session_id, ws)
         if loop_task and not loop_task.done():
             loop_task.cancel()

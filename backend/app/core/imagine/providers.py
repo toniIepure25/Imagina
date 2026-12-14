@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 import httpx
 
@@ -113,7 +113,7 @@ class RemoteDiffusionProvider:
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
                 response = await client.get(
-                    f"{self.base_url}/v1/jobs/{remote_id}",
+                    f"{self.base_url}/v1/jobs/{quote(remote_id, safe='')}",
                     headers=self._headers(),
                 )
         except httpx.HTTPError as exc:
@@ -138,7 +138,7 @@ class RemoteDiffusionProvider:
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
                 response = await client.post(
-                    f"{self.base_url}/v1/jobs/{remote_id}/cancel",
+                    f"{self.base_url}/v1/jobs/{quote(remote_id, safe='')}/cancel",
                     headers=self._headers(),
                 )
         except httpx.HTTPError as exc:
