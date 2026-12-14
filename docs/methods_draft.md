@@ -107,7 +107,7 @@ Perceived contingency ratings were compared across conditions to assess blinding
 Full Information Maximum Likelihood (FIML) within the LMM framework.
 
 ### Software
-- IMAGINA platform: version 0.5.0 (Python 3.10+, Node 20+)
+- IMAGINA platform: version 0.5.0 (Python 3.11+, Node 20+)
 - Statistical analysis: R 4.x with lme4, ggplot2, emmeans
 - Data preparation: Python with pandas
 

@@ -6,7 +6,7 @@
 > **Critical disclaimers:**
 > - Primary outcome: objective imagery reconstruction error (composite, frozen).
 > - Objective behavioral task battery implemented (4 task families, Gate C0).
-> - Sample size estimated via simulation-based power analysis (Monte Carlo).
+> - Sample size estimated with an analytic noncentral-F model and checked by Monte Carlo.
 > - No human data collection is authorized.
 > - Confirmatory analysis is executable on synthetic data (statsmodels MixedLM).
 > - Counterbalancing uses balanced Williams crossover sequences.
@@ -84,14 +84,16 @@ Latin square (3! = 6 orders) with block randomization. Participants experience a
 ## Sampling Plan
 
 ### Sample Size Rationale
-Based on approximate within-subjects F-test power analysis:
-- Effect size: Cohen's d = 0.50 (medium)
-- Alpha: 0.05 (two-tailed)
+Based on the analytic noncentral-F model in `power_analysis.required_sample_size()`:
+- Alternative: one condition x time cell mean shifted by d = 0.50 total-score SD; other cells unchanged
+- Alpha: 0.05 (upper-tail interaction F test)
 - Power: 0.80
-- Assumed correlation between conditions: rho = 0.50
+- Assumed subject correlation: rho = 0.50
 - Dropout rate: 15%
 
-Estimated N = [computed by `power_analysis.required_sample_size()`]
+Estimated N = 65 participants (55 completers; 15% attrition), 585 planned sessions.
+This is a planning calculation under an additive subject-intercept model, not a simulation result.
+Use `simulate_power()` to check a different covariance structure before freezing the protocol.
 
 ### Stopping Rule
 Data collection continues until the target N is reached or the study period ends.
@@ -164,11 +166,12 @@ Complete-case sensitivity analysis as robustness check.
 Balanced Williams crossover sequences (6 orders for 3 conditions).
 
 ### Stopping Rule
-Data collection continues until target N (simulation-derived) is reached.
+Data collection continues until the target N from the frozen analysis plan is reached.
 
 ### Sample Size
-Determined by simulation-based power analysis (Monte Carlo, not formula).
-See `docs/science/simulation_report.md`.
+Determined by the analytic noncentral-F calculation, then checked with `simulate_power()` for the
+chosen covariance structure. No sample size is final until the analysis plan and covariance
+assumptions are frozen. See `docs/science/simulation_report.md`.
 
 ---
 

@@ -8,7 +8,7 @@ IMAGINA V2.1 supports optional real EEG integration via Lab Streaming Layer (LSL
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - liblsl system library (required by pylsl)
 - An LSL-compatible stream source (e.g., Muse with a streaming app, OpenBCI, or a signal generator like `lsl.example`)
 
