@@ -14,7 +14,7 @@ Scientific framing: Mental imagery overlaps with perception but is noisier, less
 
 ```
 Imagina/
-├── backend/                   # Python 3.10+ / FastAPI
+├── backend/                   # Python 3.11+ / FastAPI
 │   ├── app/
 │   │   ├── api/               # REST endpoints (11 routers)
 │   │   ├── core/              # Config, constants, time, errors

@@ -807,11 +807,13 @@ requires a health check. Do not claim the release is verified until CI passes.
 
 ## RISK-068: Public surface lacks automated accessibility and real customer discovery
 
-**Risk:** The new landing has a Playwright smoke test but no axe/WCAG gate, screen-reader pass, or
-contrast audit. The business workspace has a discovery protocol but zero interviews, LOIs, or pilots.
+**Risk:** The new landing has a Playwright smoke test and, since Round 35, a computed-contrast gate
+over 11 platform pages in three browsers, but no axe/WCAG gate or screen-reader pass. The business
+workspace has a discovery protocol but zero interviews, LOIs, or pilots.
 **Impact:** Medium for funding due diligence; high if the deck implies traction or accessibility
 conformance that does not exist.
-**Mitigation:** `docs/operations/ACCESSIBILITY.md` and `business/CUSTOMER_DISCOVERY.md` state the gaps.
+**Mitigation:** `docs/phase2/BROWSER_VALIDATION.md` records 34 contrast checks with zero failures;
+`docs/operations/ACCESSIBILITY.md` and `business/CUSTOMER_DISCOVERY.md` state the remaining gaps.
 The deck and one-pager say pre-traction. Add axe and interview records before claiming otherwise.
 **Status:** Open.
 
@@ -1198,5 +1200,47 @@ compliance artifact.
 **Mitigation:** The document carries explicit coverage and limitation properties, `RELEASE.md` states
 the same boundary, and the release manifest marks its quick-gate field as not run by the script.
 **Owner:** Release engineering.
-**Status:** Open; add a Python lock/transitive inventory, vulnerability scanning, and licence review
-before any distribution claim.
+**Status:** Partially mitigated 2026-12-03: `backend/constraints/security.txt` constrains the vulnerable
+runtime transitives and both Dockerfiles apply it. The SBOM still does not enumerate Python transitives
+and no licence review exists; add a hash lock and licence audit before any distribution claim.
+---
+
+## RISK-097: Session read, export, and delete remain pseudonym-unscoped
+
+**Risk:** The local API resolves session operations by 128-bit session id without requiring the
+requesting pseudonym. Worlds, scenarios, protocols, and erase are owner-scoped, but sessions are not.
+**Impact:** Medium in a local single-user deployment; high if the API is ever exposed to more than one
+local account or a network.
+**Mitigation:** Documented in `docs/phase2/SECURITY_PRIVACY_AUDIT.md` as accepted local risk. Session
+ids are random and the product promises a local single-user boundary.
+**Owner:** Platform security.
+**Status:** Accepted local risk; must be fixed before any shared or authenticated deployment.
+
+---
+
+## RISK-098: Beta summaries still treat continuous scores as successes
+
+**Risk:** `DimensionStat` sums fractional scores into a Beta posterior. The exact interval is now
+correct for that Bernoulli-style summary, but the summary is not a likelihood for continuous F1 or
+k-of-L scores.
+**Impact:** Medium for the interpretation of uncertainty; the interval can be read as a calibrated
+posterior for a score it does not model.
+**Mitigation:** `MEASUREMENT_VALIDITY_MATRIX.md` and `ROUND2_REPAIR_LOG.md` state the limitation; the
+UI does not present the interval as a validated ability estimate.
+**Owner:** Measurement engineering.
+**Status:** Mitigated for the interval calculation; the likelihood model remains open.
+
+---
+
+## RISK-099: `verify.py --quick` pytest subprocess terminates without a summary
+
+**Risk:** Two quick-verification runs after the chance-calibration slice ended at 41–72% of the
+`core or research` selection with no pytest failure summary, while an independent full merge-gate
+run passed all 1,391 tests in the same tree.
+**Impact:** Medium for developer-loop confidence; the wrapper can report a failure with no
+actionable test identity.
+**Mitigation:** The wrapper now streams child stdout/stderr to a temporary file instead of a pipe.
+`python scripts/verify.py --quick` then passed its 1,406-test backend selection in 1094.2s; a
+direct pytest diagnostic with the wrapper's temp environment also passed all 1,391 tests present at that time.
+**Owner:** Test infrastructure.
+**Status:** Repaired; pipe-capture termination was the isolated cause.

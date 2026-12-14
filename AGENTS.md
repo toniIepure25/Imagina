@@ -38,7 +38,7 @@ If you are unsure whether a claim is allowed, consult `docs/scientific_claims.md
 ## System Architecture
 
 ```
-backend/   — FastAPI (Python 3.10+), port 8000
+backend/   — FastAPI (Python 3.11+), port 8000
 frontend/  — Next.js 16 + TypeScript + Tailwind 4 + React Three Fiber, port 3000
 docs/      — Architecture, metrics, ethics, claims, demo script, experiments
 data/      — Local SQLite database, exports

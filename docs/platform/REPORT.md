@@ -5,6 +5,10 @@
 **Claim ceiling:** `L1_BEHAVIORAL_ASSISTED`
 **Repository:** `D:\ComputaCenter\Imagina`, branch `main`, uncommitted working tree
 
+> **Historical Phase I snapshot.** This report records the state through round 96 (migration head 38,
+> 1,347 backend and 180 frontend tests). It is retained for provenance and is superseded by the
+> Phase II evidence package in [`docs/phase2/MASTER_VALIDATION_REPORT.md`](../phase2/MASTER_VALIDATION_REPORT.md).
+
 ---
 
 ## 1. Executive summary

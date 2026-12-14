@@ -3163,3 +3163,50 @@ the verification gate.
 **Consequences.** A release tree can be inventoried and its manifest checked offline. The SBOM omits
 Python transitives, vulnerability status, licences, and reproducible-build attestations; the
 signature proves no identity or time. Those remain release-engineering work.
+### ADR-143 - APIT withdrawal tombstones retain slots without retaining participant IDs
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** Allocating a block position from the live enrollment count let a later participant reuse
+the slot of someone who withdrew. Keeping the withdrawn participant's pseudonym in a tombstone
+would preserve the slot but retain an identifier after withdrawal.
+
+**Decision.** Store only a random tombstone id, experiment, protocol version, block index, block
+position, and withdrawal time. The allocator counts live enrollments plus tombstones. The table
+contains no participant id.
+
+**Consequences.** Slot integrity survives withdrawal and pseudonym erase, but the tombstone cannot
+identify who withdrew. Any audit that needs that link must use a separate consented record; it must
+not be reconstructed from the tombstone.
+
+### ADR-144 - APIT outcome stages use a common fixed difficulty
+
+**Status:** Accepted (2026-12-02)
+
+**Context.** The adaptive staircase was applied to baseline, transfer, and retention, so the arms
+were measured on different difficulty scales and the primary contrast was confounded with the
+manipulation.
+
+**Decision.** Apply the staircase only to supported and independent practice stages. Baseline,
+transfer, and retention use a common fixed difficulty of 0.5. The protocol text advertises only the
+administered outcome dimensions.
+
+**Consequences.** The primary contrast is no longer contaminated by arm-specific outcome difficulty.
+The adaptive manipulation is now confined to practice, and the design still cannot separate
+scaffold persistence from adaptivity.
+
+---
+
+## D-2026-12-04-APIT-INTERVAL: studentized bootstrap for the unadjusted APIT contrast
+
+**Decision.** The unadjusted adaptive-minus-control difference, paired changes, and the
+baseline-adjusted contrast use a fixed-seed studentized bootstrap-t interval instead of a percentile
+interval. The adjusted interval uses an analytic standard error for the group-intercept model.
+
+**Reason.** At eight per arm the percentile interval excluded zero in 9.0% of 200 null simulations.
+Studentizing reduced that to 5.5%. The adjusted contrast moved from 7.5% to 3.0% null rejection,
+at the cost of wider intervals and lower detection of a simulated 0.35 effect (76% unadjusted and
+84.5% adjusted).
+
+**Boundary.** These are synthetic pipeline checks. They do not establish power for a real study,
+model dropout or protocol deviations, or provide human evidence.

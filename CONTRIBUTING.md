@@ -14,7 +14,7 @@ reproducibility, and claim discipline** at least as much as on feature velocity.
 ## Setup
 
 ```bash
-# Backend (Python 3.10+; 3.12 recommended)
+# Backend (Python 3.11+; 3.12 recommended)
 cd backend
 
 # Reproducible resolve from backend/uv.lock (recommended)

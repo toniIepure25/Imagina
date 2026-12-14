@@ -122,13 +122,13 @@ Read the detailed [architecture](docs/platform/ARCHITECTURE.md) and [north star]
 
 ## Quick start
 
-**Requirements:** Python 3.10+ and Node.js 20+ (Next.js 16).
+**Requirements:** Python 3.11+ and Node.js 20+ (Next.js 16).
 
 ### 1. Backend
 
 ```powershell
 cd backend
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[dev,science]"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
