@@ -244,4 +244,3 @@ source verifiable. World export includes the current revision, content digest an
 regenerates the recipe and rejects a bundle whose digest does not match. The current revision summary
 includes revision, updated_at and content_digest. These are specification-integrity controls, not
 evidence about a person's imagination.
-
